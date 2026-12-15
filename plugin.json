@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dossier",
+  "version": "0.5.0",
+  "description": "Explore system behavior with Spock and support decisions with evidence and optional Lean proofs.",
+  "repository": "https://github.com/0xh3lios/dossier",
+  "license": "CC0-1.0",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/workspace/SKILL.md",
+      "interface": {
+        "displayName": "Dossier",
+        "shortDescription": "Explore behavior with Spock and inspect Lean proofs",
+        "category": "Developer Tools",
+        "capabilities": ["Read", "Write"],
+        "defaultPrompt": [
+          "Set up Dossier here and identify shared project conventions.",
+          "Develop a full dossier for this module. Identify any rule that needs a Lean proof.",
+          "Use the existing model to compare two alternatives from the same checkpoint."
+        ]
+      }
+    }
+  }
+}

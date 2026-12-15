@@ -1,0 +1,13 @@
+{
+  "review": {
+    "id": "authority-scope",
+    "inputs": {
+      "guidance/authority-scope/entry.json": "c1bb8e95180546144bec321dd1f2e8b0d9e1e816ca98000b6a23a1db0587262c",
+      "source:src/osm.sol#L53-L60": "2c3be90439588315d497f9993d13e66cd2a1294f4bec9bc30cde92899db4f8d5",
+      "source:src/osm.sol#L85-L88": "1848277c884a42ee37263396b144ad6e29d56158b480fbbe74360ef1e75a6021",
+      "source:src/osm.sol#L157-L177": "c88896b2e7a8a1ec570965e53da21d843b47cf560f6494dedfb5661ddf2c519a"
+    },
+    "reviewedAt": "2026-12-14T20:14:02.114Z"
+  },
+  "checksum": "d1f55365e38b6e04240bb6139a51979a090d8f79a473a5f576aa4a4f4b9f9ea8"
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "authority",
+  "title": "Ward authority and reader permission",
+  "summary": "A ward can grant reader permission. Reading a quote requires a separate entry in bud.",
+  "owner": "Oracle workspace maintainers",
+  "scope": "Administrative calls and quote access in the OSM. Each deployment and caller needs separate evidence.",
+  "guidance": [
+    "Identify the caller, target, operation and guard. For a deployment, record the network, address and checkpoint.",
+    "Check wards for an administrative call and bud for a quote read. If the caller must first acquire permission, include the grant as a separate action in the model."
+  ],
+  "limitations": [
+    "The cited guards apply to the pinned OSM. Other contracts may use different rules. Current permissions require evidence from the deployment."
+  ],
+  "reviewWhen": [
+    "The implementation changes an authorization guard or introduces delegation.",
+    "A new installation uses a different caller or proxy arrangement."
+  ],
+  "sources": [
+    "src/osm.sol#L53-L60",
+    "src/osm.sol#L85-L88",
+    "src/osm.sol#L157-L177"
+  ],
+  "references": []
+}

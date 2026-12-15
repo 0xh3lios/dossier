@@ -1,0 +1,28 @@
+{
+  "receipt": {
+    "address": "evidence/pool/capacity",
+    "inputs": {
+      "@record": "ab69ee95c47f017c9b77e82cfffbc9a0034b2548c85fa48d67770734fffffe0c",
+      "lean/lean-toolchain": "fcc614286cf29276686395507025fd5e0b9cb69764e6a601a393e5c3f2e62342",
+      "lean/lakefile.toml": "3b18dbe636ca199cd4722e7c9ecb2ec7005da9a84a1efa91f14c09c299b2ee8d",
+      "lean/lake-manifest.json": "497a5c0c981de9c3f75dd539dce82f01b53edeca9eda211814373950d6045f10",
+      "lean/Pool.lean": "dc8bc54b6abf58a9ac3daee5e5a668471ede562743da03742e6ba48a81e196ac"
+    },
+    "recordedAt": "2026-12-15T03:19:56.681Z",
+    "status": "proved",
+    "basis": "Lean checked the named theorem and reported its type and axioms.",
+    "proof": {
+      "toolchain": "leanprover/lean4:v4.24.0",
+      "version": "Lean (version 4.24.0, arm64-apple-darwin23.6.0, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+      "module": "Pool",
+      "declaration": "Pool.capacity",
+      "type": "∀ (locked free due : Nat) (calls : List Pool.Call),\n  have t := Pool.run { locked := locked, free := free, due := due } calls;\n  t.paid + min (t.locked + t.free) t.due = min (locked + free + t.added) due ∧\n    (locked + free + t.added < due → 0 < t.due)",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  },
+  "checksum": "d39abc7e5fc31c2a62d410e26e69d3d1d6da262220f88a9eb43796c4af730310"
+}

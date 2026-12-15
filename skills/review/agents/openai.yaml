@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Dossier Changes"
+  short_description: "Review Lean proofs, assumptions and the effects of a change"
+  default_prompt: "Use $review to challenge this conclusion against its assumptions, evidence and current implementation and identify what still applies."

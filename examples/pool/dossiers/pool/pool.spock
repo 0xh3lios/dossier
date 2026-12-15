@@ -1,0 +1,81 @@
+const LOCKED: Int;
+const FREE: Int;
+const DUE: Int;
+
+struct Pool {
+    locked: Int,
+    free: Int,
+    due: Int,
+    received: Bool,
+}
+
+impl Pool {
+    action open() -> Pool {
+        Pool { locked: LOCKED, free: FREE, due: DUE, received: false }
+    }
+
+    action release(self, amount: Int) -> Pool {
+        require 0 < amount && amount <= self.locked;
+        Self {
+            ..self,
+            locked: self.locked - amount,
+            free: self.free + amount,
+        }
+    }
+
+    action pay(self, amount: Int) -> Pool {
+        require 0 < amount && amount <= self.free && amount <= self.due;
+        Self {
+            ..self,
+            free: self.free - amount,
+            due: self.due - amount,
+        }
+    }
+
+    action contribute(self, amount: Int) -> Pool {
+        require 0 < amount;
+        Self {
+            ..self,
+            free: self.free + amount,
+            received: true,
+        }
+    }
+
+    action ordinary(self) -> Pool {
+        let n = one_of({1, 2});
+        any { self.release(n), self.pay(n), self }
+    }
+
+    action once(self) -> Pool {
+        require !self.received;
+        self.contribute(1)
+    }
+
+    action assisted(self) -> Pool {
+        any { self.ordinary(), self.once() }
+    }
+
+    fn settled(self) -> Bool {
+        self.due == 0
+    }
+
+    fn payable() -> Temporal {
+        possibly(Pool::settled)
+    }
+}
+
+model short {
+    const LOCKED = 1;
+    const FREE = 0;
+    const DUE = 2;
+    init = Pool::open;
+    next = Pool::ordinary;
+    properties = [Pool::payable];
+    expect = property(Pool::payable);
+}
+
+model funded {
+    ..short;
+    next = Pool::assisted;
+    expect = ok;
+}

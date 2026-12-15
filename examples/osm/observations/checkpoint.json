@@ -1,0 +1,24 @@
+{
+  "kind": "recorded",
+  "deployment": "pip-sky",
+  "block": {
+    "network": "ethereum",
+    "number": 26038516,
+    "hash": "0x337a7dab78eef75ada4350cc4d1fb18fb4ef36a700a2680ed53825cc21b7b10e",
+    "address": "0x511485bbd96e7e3a056a8d1b84c5071071c52d6f"
+  },
+  "asOf": "2026-09-23T06:53:11.000Z",
+  "source": "Ethereum block 26038516 (0x337a7dab78eef75ada4350cc4d1fb18fb4ef36a700a2680ed53825cc21b7b10e), PIP_SKY 0x511485bbd96e7e3a056a8d1b84c5071071c52d6f. Slots 1–4 and historical calls. Reader 0x0c13ff3dc02e85ac169c4099c09c9b388f2943fd, ward 0xbe8e3e3618f7474f8cb1d074a26affef007e98fb. Prices in 10^-10 USD per SKY.",
+  "values": {
+    "current": 714999886,
+    "next": 720800000,
+    "currentValid": true,
+    "nextValid": true,
+    "stopped": false,
+    "reader": true,
+    "ward": true,
+    "hop": 3600,
+    "zzz": 1790143200,
+    "now": 1790146391
+  }
+}

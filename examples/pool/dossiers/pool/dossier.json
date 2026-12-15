@@ -1,0 +1,130 @@
+{
+  "kind": "codebase",
+  "title": "Withdrawal pool",
+  "revision": "Pool revision 1",
+  "summary": "The pool holds one releasable unit against a two-unit claim. Even after release it needs another unit to pay in full.",
+  "scope": "One claim, a fixed reservation and indivisible units. Inputs are illustrative.",
+  "limitations": [
+    "No caller obligations, fees, competing withdrawals or external asset transfers."
+  ],
+  "facts": [
+    {
+      "id": "capacity",
+      "kind": "theorem",
+      "title": "Payment and remaining capacity account for every unit",
+      "statement": "In any finite sequence, payments already made plus the lesser of remaining resources and debt equal the lesser of total resources supplied and initial debt. If resources still fall short, some debt remains.",
+      "assumptions": [
+        "Natural units. Release moves funds from locked to free. Payment consumes free units and reduces debt equally. Contributions add free units. Other calls leave the ledger unchanged."
+      ],
+      "limits": [
+        "A fee, a change to the reservation or a competing claim needs a new argument. The identity gives no schedule."
+      ],
+      "files": [
+        "lean/lean-toolchain",
+        "lean/lakefile.toml",
+        "lean/lake-manifest.json",
+        "lean/Pool.lean"
+      ],
+      "project": "lean",
+      "module": "Pool",
+      "declaration": "Pool.capacity"
+    },
+    {
+      "id": "balance",
+      "kind": "calculation",
+      "title": "One locked unit is available for this claim",
+      "statement": "The gross locked balance exceeds the reservation by one raw unit. There are no free units and two remain due.",
+      "assumptions": [
+        "The supplied decimal counts are exact and use the same unit."
+      ],
+      "limits": [
+        "The input is illustrative. It has no deployment or time provenance."
+      ],
+      "files": [
+        "observation.json",
+        "calculate.mjs"
+      ],
+      "method": "node calculate.mjs",
+      "output": "balance.json"
+    },
+    {
+      "id": "exercise",
+      "kind": "execution",
+      "title": "The pool refuses an overpayment and accepts a funded payment",
+      "statement": "After release the pool refuses payment of two, pays one and refuses another. On a fresh instance a contribution of one after release permits payment of two.",
+      "assumptions": [
+        "Both runs use Pool revision 1 with the same four illustrative starting amounts."
+      ],
+      "limits": [
+        "Seven calls in local JavaScript. These executions cover two specific orders."
+      ],
+      "files": [
+        "observation.json",
+        "pool.mjs",
+        "exercise.mjs"
+      ],
+      "method": "node exercise.mjs",
+      "output": "exercise.json"
+    }
+  ],
+  "modules": [
+    {
+      "id": "claims",
+      "title": "Claim payment",
+      "behaviors": [
+        {
+          "id": "payment",
+          "title": "Payment spends only free units and reduces the outstanding claim",
+          "description": "Release shifts locked units into the free balance. A payment can consume any positive amount up to the lesser of the free balance and the amount due. A contribution supplies new free units.",
+          "refusal": "An invalid request returns false and leaves all balances unchanged.",
+          "unchanged": [
+            "Payment leaves locked units untouched. Release and contribution leave the amount due unchanged."
+          ],
+          "sources": [
+            "pool.mjs"
+          ],
+          "support": [
+            {
+              "record": "evidence/pool/capacity",
+              "relation": "reviewed",
+              "basis": "Map locked, free and due directly. Count successful payments and contributions along the path. An excluded refusal preserves these balances. Spock’s received flag limits contributions in this study. The theorem allows every nonnegative amount and finite sequence."
+            },
+            {
+              "record": "evidence/pool/balance",
+              "relation": "reviewed",
+              "basis": "The initial locked value excludes the fixed reservation. Subtract the raw decimal amounts before converting the small difference to a model integer."
+            },
+            {
+              "record": "evidence/pool/exercise",
+              "relation": "differential",
+              "basis": "Compare the successful calls and ending balances with the corresponding model paths. Failed JavaScript attempts preserve all three balances. Spock represents their balance effect by inaction."
+            }
+          ],
+          "checks": [
+            {
+              "id": "short",
+              "title": "A sequence can pay the claim in full",
+              "intent": "possibility",
+              "boundary": "Release and payment of one or two units, or inaction, with no contributions. These amounts include every positive transfer the starting ledger can accept.",
+              "spec": "dossiers/pool/pool.spock",
+              "model": "short",
+              "snapshot": "balance.json",
+              "mapping": "dossiers/pool/mapping.json",
+              "startTrace": "start.jsonl",
+              "evidence": [
+                "observation.json",
+                "calculate.mjs",
+                "exercise.mjs"
+              ],
+              "implementationEvidence": [
+                "pool.mjs",
+                "exercise.mjs",
+                "exercise.json"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

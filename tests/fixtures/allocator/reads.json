@@ -1,0 +1,37 @@
+{
+  "kind": "recorded",
+  "deployment": "bloom",
+  "block": {
+    "network": "ethereum",
+    "number": 26037945,
+    "hash": "0x733739695c8482e25380ff68294847533aaea1d91c83225957b771b5442aa6f1",
+    "address": "0x26512a41c8406800f21094a7a7a0f980f6e25d43"
+  },
+  "asOf": "2026-09-23T04:57:59.000Z",
+  "source": "Ethereum historical eth_call at the recorded block, raw integer units. See README.md for the getter map.",
+  "values": {
+    "ilk": "ALLOCATOR-BLOOM-A",
+    "buffer": "0x629ad4d779f46b8a1491d3f76f7e97cb04d8b1cd",
+    "vat": "0x35d1b3f3d7966a1dfe207aa4514c12a259a0492b",
+    "jug": "0x19c0976f590d67707e62397c87829d896dc0f1f1",
+    "usds": "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
+    "join": "0x3c0f895007ca717aa01c8693e59df1e8c3777feb",
+    "roles": "0x9a865a710399cea85dbd9144b7a09c889e94e803",
+    "caller": "0x1369f7b2b38c76b6478c0f0e66d94923421891ba",
+    "spender": "0x491edfb0b8b608044e227225c715981a30f3a44e",
+    "art": "1662286988113497000000000000",
+    "rate": "1000000000000000000000000000",
+    "dust": "0",
+    "live": true,
+    "base": "0",
+    "duty": "1000000000000000000000000000",
+    "rho": "1790112431",
+    "decimals": 18,
+    "bufferWad": "0",
+    "callerWard": true,
+    "callerWipeRole": false,
+    "bufferToVault": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+    "vaultToJoin": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+    "bufferToSpender": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+  }
+}

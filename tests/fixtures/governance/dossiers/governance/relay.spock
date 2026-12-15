@@ -1,0 +1,136 @@
+// One plotted plan, one source execution attempt and at most one target call.
+// sent and landing track evidence across transactions, not relay storage.
+type Landing =
+    | Waiting
+    | Reverted
+    | Succeeded
+
+struct Route {
+    etaReached: Bool,
+    ward: Bool,
+    planned: Bool,
+    refused: Bool,
+    sent: Bool,
+    landing: Landing,
+    observed: Bool,
+}
+
+impl Route {
+    action plotted() -> Route {
+        Route {
+            etaReached: false,
+            ward: true,
+            planned: true,
+            refused: false,
+            sent: false,
+            landing: Waiting,
+            observed: false,
+        }
+    }
+
+    action reach_eta(self) -> Route {
+        require self.planned && !self.etaReached;
+        Self {
+            ..self,
+            etaReached: true,
+        }
+    }
+
+    // A separate L1 relay ward can revoke the proxy even after dispatch.
+    action deny(self) -> Route {
+        require self.ward && self.landing == Waiting;
+        Self {
+            ..self,
+            ward: false,
+        }
+    }
+
+    // Public DSPause.exec. A failed relay call rolls back plan consumption.
+    action execute(self) -> Route {
+        require self.planned;
+        if self.etaReached && self.ward {
+            Self {
+                ..self,
+                planned: false,
+                sent: true,
+            }
+        } else {
+            Self {
+                ..self,
+                refused: true,
+            }
+        }
+    }
+
+    // The destination relay authenticates the message's origin. It does
+    // not query the L1 proxy's present ward status. Target success varies.
+    action relay(self) -> Route {
+        require self.sent && self.landing == Waiting;
+        let outcome = one_of({Reverted, Succeeded});
+        Self {
+            ..self,
+            landing: outcome,
+        }
+    }
+
+    // Independent destination block chosen for review after dispatch.
+    action observe(self) -> Route {
+        require self.sent;
+        Self {
+            ..self,
+            observed: true,
+        }
+    }
+
+    fn done(self) -> Bool {
+        self.refused || self.observed
+    }
+
+    action step(self) -> Route {
+        require !self.done();
+        any { self.reach_eta(), self.deny(), self.execute(), self.relay(), self.observe() }
+    }
+
+    fn boundaries(self, after: Route) -> Bool {
+        (after.sent && !self.sent ==> self.planned && self.etaReached && self.ward)
+        && (self.sent ==> after.sent)
+        && (after.sent == !after.planned)
+        && (after.observed ==> self.sent)
+        && (after.landing != self.landing ==> self.sent && self.landing == Waiting)
+        && (after.refused ==> after.planned && !after.sent && (!self.etaReached || !self.ward))
+    }
+
+    fn early() -> Temporal {
+        possibly(fn(s: Route) { s.refused && !s.etaReached && s.ward })
+    }
+
+    fn revoked_before_send() -> Temporal {
+        possibly(fn(s: Route) { s.refused && s.etaReached && !s.ward })
+    }
+
+    fn revoked_after_send() -> Temporal {
+        possibly(fn(s: Route) { s.observed && !s.ward && s.landing == Succeeded })
+    }
+
+    fn outstanding() -> Temporal {
+        possibly(fn(s: Route) { s.observed && s.landing == Waiting })
+    }
+
+    fn target_failed() -> Temporal {
+        possibly(fn(s: Route) { s.observed && s.landing == Reverted })
+    }
+}
+
+model relay {
+    init = Route::plotted;
+    next = Route::step;
+    terminal = Route::done;
+    step_properties = [Route::boundaries];
+    properties = [
+        Route::early,
+        Route::revoked_before_send,
+        Route::revoked_after_send,
+        Route::outstanding,
+        Route::target_failed,
+    ];
+}

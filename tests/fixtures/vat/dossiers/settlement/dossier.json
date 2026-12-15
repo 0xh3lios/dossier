@@ -1,0 +1,50 @@
+{
+  "kind": "system",
+  "title": "Jug, Vat and Vow settlement",
+  "summary": "An accrued fee adds internal Dai to the Vow. Canceling debt requires another call.",
+  "revision": "29ad8577ac9cb2c358ab36169d5930b13da79ac6",
+  "scope": "Finite design exercise with one ilk, one positive fee and a single mature debt batch.",
+  "actors": {
+    "Jug": "Authorized to change the Vat rate and credit fees to the Vow.",
+    "Vat": "Records the rate, total debt, unbacked debt and Vow balances.",
+    "Vow": "Owns the internal Dai and sin. Checks eligibility and calls Vat.heal.",
+    "Caller": "Can request fee accrual, queue release and settlement in separate calls."
+  },
+  "state": {
+    "queued": "Vow.Sin, the portion of vat.sin(Vow) still waiting for release.",
+    "vow_dai": "Internal Dai on the Vow account.",
+    "vow_sin": "The Vow account's outstanding obligation, including queued debt."
+  },
+  "relationships": [
+    "Jug.drip and its Vat.fold share one atomic step.",
+    "Vow.flog releases a mature batch. Vow.heal and its Vat.heal share a separate step."
+  ],
+  "modules": [{
+    "id": "fees",
+    "title": "Fee settlement",
+    "behaviors": [{
+      "id": "credit",
+      "title": "Accruing fees credits the Vow while leaving its debt outstanding",
+      "description": "A one-unit rate increase on two normalized units adds two units to both Vat debt and the Vow balance. A caller can release the mature batch before or after accrual. Settlement spends the credit and reduces the obligation by the same amount.",
+      "participants": ["Jug", "Vat", "Vow", "Caller"],
+      "assumptions": ["The Vat is live. The Vow owns all unbacked debt and none is in auction. The full batch has matured."],
+      "unchanged": ["Accrual leaves Vat vice, Vow sin and the queued amount intact."],
+      "refusal": "Settlement cannot exceed either the Vow balance or its released debt. The model omits refused calls.",
+      "limitations": ["Abstract units only. The model fixes the rate increment and omits compounding, authority changes and unrelated calls."],
+      "checks": [
+        {
+          "id": "balance", "title": "The debt identity survives every permitted step",
+          "scope": "design", "intent": "safety", "spec": "dossiers/settlement/fees.spock", "model": "accounting"
+        },
+        {
+          "id": "automatic", "title": "The rate increase alone clears the Vow obligation",
+          "scope": "design", "intent": "safety", "spec": "dossiers/settlement/fees.spock", "model": "automatic"
+        },
+        {
+          "id": "path", "title": "A caller can reach full settlement",
+          "scope": "design", "intent": "possibility", "spec": "dossiers/settlement/fees.spock", "model": "option"
+        }
+      ]
+    }]
+  }]
+}

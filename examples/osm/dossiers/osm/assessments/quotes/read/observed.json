@@ -1,0 +1,39 @@
+{
+  "assessment": {
+    "address": "osm/quotes/read/observed",
+    "implementation": {
+      "inputs": {
+        "@model": "92f194500f34332bb17376367a23048ad8a7c54e5256342126b168580fcbb289",
+        "@context": "709876bbc5c434a5e574488715f48a16e73e4f4c481269cf77781bb7815ee0ec",
+        "@claim": "258f11a26c8c012b0225cfc5e3bd517c6e3da6181ce0cf6b0d3228cbbb8d0122",
+        "source:src/osm.sol#L77-L88": "a5feb97ceb007ef024163883071857bc55362da45f3474cc48d12ecf7acfa617",
+        "source:src/osm.sol#L142-L153": "077fadfc838b0a60fbbe928094fd013e62b47550af0d7f679db6791f8f3296ad",
+        "evidence:test/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
+        "evidence:test/run.sh": "85179c96800968093c8cd31d15efb75c9e8da99026ff46be51c1993baa467bfe",
+        "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
+        "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
+      },
+      "engine": "0.17.0",
+      "basis": "The model reads the current and staged buffers separately and applies the reader guard to both getters. A permitted reader in the local EVM obtained both original quote values and validity flags.",
+      "assessedAt": "2026-12-15T00:35:10.699Z",
+      "outcome": "c47025bc5d50496fb76e52cd0e20b2b657c8c3c1572e3b2c852a2c353acac5a2"
+    },
+    "operation": {
+      "inputs": {
+        "@model": "92f194500f34332bb17376367a23048ad8a7c54e5256342126b168580fcbb289",
+        "@mapping:dossiers/osm/spec/checkpoint.json": "6002af189b8c8d656ffcc8b6ecf66c9ed787d91aeff6783d16f4416e3798797b",
+        "@snapshot:observations/checkpoint.json": "bbe4059f305029d504257d783c306e08c94ae65c79d61de066d5122d55753029",
+        "@claim": "258f11a26c8c012b0225cfc5e3bd517c6e3da6181ce0cf6b0d3228cbbb8d0122",
+        "deployment:pip-sky": "ef45fefc3511fcf64f53f98edbef16e8110f0974091d5fc89f9f6eefb3e4869a",
+        "evidence:observations/reads.json": "74fb19b998f0dcaefed0916939536ec73a1b9061e836af3adb6969cb7bd35e28",
+        "evidence:observations/decode.mjs": "5a70c40cb1b276e89d203503fa17708ed64ed482a9eeca0d2a0f386b51f50ff4",
+        "evidence:observations/README.md": "342728001bd78c9c85513701d6e6c4f238f6774f3d330efba3bbb0dd8d1f6334"
+      },
+      "engine": "0.17.0",
+      "basis": "At Ethereum block 26,038,516 the storage slots and historical getter values agree exactly after scaling. Both projections share the reader and ward lookups. The trace checks the starting state only.",
+      "assessedAt": "2026-12-15T02:42:29.123Z",
+      "outcome": "c47025bc5d50496fb76e52cd0e20b2b657c8c3c1572e3b2c852a2c353acac5a2"
+    }
+  },
+  "checksum": "733ee4cb2ae996292903bf8031d5a2b70989c64f7f253d52515e343bb3dac474"
+}

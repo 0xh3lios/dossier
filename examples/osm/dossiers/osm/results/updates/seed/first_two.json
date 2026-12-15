@@ -1,0 +1,275 @@
+{
+  "result": {
+    "engine": "0.17.0",
+    "checkedAt": "2026-12-14T20:14:02.800Z",
+    "inputs": {
+      "@check": "28799b471c5b22d1cd0712638136dcce9ebfc0cd3fd09a58792cf1b0780695ce",
+      "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744"
+    },
+    "digest": "68397e5af6cafa6312613cc4c700c2b049bf8b1ace258ce645e6009250f4979a",
+    "status": "holds",
+    "report": {
+      "version": 1,
+      "spec": "dossiers/osm/spec/osm.spock",
+      "model": "first_two",
+      "outcome": {
+        "kind": "ok"
+      },
+      "distinct": 4,
+      "generated": 4,
+      "depth": 4,
+      "seconds": 0.012245666,
+      "unchecked": [],
+      "trace": [],
+      "witnesses": [
+        {
+          "name": "Oracle::promotion",
+          "kind": "reachability",
+          "trace": [
+            {
+              "action": null,
+              "args": [],
+              "state": {
+                "current": 0,
+                "next": 0,
+                "currentValid": false,
+                "nextValid": false,
+                "stopped": false,
+                "reader": true,
+                "ward": true,
+                "zzz": 0,
+                "now": 3600,
+                "last": "Initial",
+                "reverted": false
+              }
+            },
+            {
+              "action": "Oracle::poke",
+              "args": [
+                11,
+                true
+              ],
+              "state": {
+                "current": 0,
+                "next": 11,
+                "currentValid": false,
+                "nextValid": true,
+                "stopped": false,
+                "reader": true,
+                "ward": true,
+                "zzz": 3600,
+                "now": 3600,
+                "last": {
+                  "Poke": [
+                    11,
+                    true
+                  ]
+                },
+                "reverted": false
+              }
+            },
+            {
+              "action": "Oracle::wait",
+              "args": [],
+              "state": {
+                "current": 0,
+                "next": 11,
+                "currentValid": false,
+                "nextValid": true,
+                "stopped": false,
+                "reader": true,
+                "ward": true,
+                "zzz": 3600,
+                "now": 7200,
+                "last": "Wait",
+                "reverted": false
+              }
+            },
+            {
+              "action": "Oracle::poke",
+              "args": [
+                12,
+                true
+              ],
+              "state": {
+                "current": 11,
+                "next": 12,
+                "currentValid": true,
+                "nextValid": true,
+                "stopped": false,
+                "reader": true,
+                "ward": true,
+                "zzz": 7200,
+                "now": 7200,
+                "last": {
+                  "Poke": [
+                    12,
+                    true
+                  ]
+                },
+                "reverted": false
+              }
+            }
+          ]
+        }
+      ],
+      "expected": "ok",
+      "expectation_matched": true,
+      "passed": true
+    },
+    "detail": "Spock checked 4 distinct states in this model.",
+    "native": {
+      "model": "first_two",
+      "init": "Oracle::checkpoint",
+      "next": "Oracle::seed",
+      "assumptions": [],
+      "properties": [
+        {
+          "name": "Oracle::reads_agree",
+          "kind": "invariant"
+        },
+        {
+          "name": "Oracle::first_staged",
+          "kind": "invariant"
+        },
+        {
+          "name": "Oracle::promotion",
+          "kind": "temporal"
+        }
+      ],
+      "predicates": [
+        "Oracle::first_quote"
+      ],
+      "deadlock": true,
+      "terminal": "Oracle::first_quote",
+      "fields": [
+        {
+          "name": "current",
+          "type": "Int"
+        },
+        {
+          "name": "next",
+          "type": "Int"
+        },
+        {
+          "name": "currentValid",
+          "type": "Bool"
+        },
+        {
+          "name": "nextValid",
+          "type": "Bool"
+        },
+        {
+          "name": "stopped",
+          "type": "Bool"
+        },
+        {
+          "name": "reader",
+          "type": "Bool"
+        },
+        {
+          "name": "ward",
+          "type": "Bool"
+        },
+        {
+          "name": "zzz",
+          "type": "Int"
+        },
+        {
+          "name": "now",
+          "type": "Int"
+        },
+        {
+          "name": "last",
+          "type": "Call"
+        },
+        {
+          "name": "reverted",
+          "type": "Bool"
+        }
+      ],
+      "opportunities": {
+        "actions": 2,
+        "guards": 1,
+        "writes": 19
+      },
+      "truncated": false,
+      "actions": [
+        {
+          "name": "Oracle::poke",
+          "parameters": [
+            {
+              "name": "sample",
+              "type": "Int"
+            },
+            {
+              "name": "valid",
+              "type": "Bool"
+            }
+          ],
+          "guards": []
+        },
+        {
+          "name": "Oracle::wait",
+          "parameters": [],
+          "guards": [
+            "self.now < self.zzz + HOP"
+          ]
+        }
+      ],
+      "constants": [
+        {
+          "name": "CURRENT",
+          "type": "Int",
+          "value": "0"
+        },
+        {
+          "name": "NEXT",
+          "type": "Int",
+          "value": "0"
+        },
+        {
+          "name": "CURRENT_VALID",
+          "type": "Bool",
+          "value": "false"
+        },
+        {
+          "name": "NEXT_VALID",
+          "type": "Bool",
+          "value": "false"
+        },
+        {
+          "name": "STOPPED",
+          "type": "Bool",
+          "value": "false"
+        },
+        {
+          "name": "READER",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "WARD",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "HOP",
+          "type": "Int",
+          "value": "3600"
+        },
+        {
+          "name": "ZZZ",
+          "type": "Int",
+          "value": "0"
+        },
+        {
+          "name": "NOW",
+          "type": "Int",
+          "value": "3600"
+        }
+      ]
+    }
+  },
+  "checksum": "da9e197c816126996ba77cce4e301e8bce1e4f87fd346d4fc1a8a7b4e19fc7bf"
+}

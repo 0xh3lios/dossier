@@ -1,0 +1,65 @@
+{
+  "title": "Quote validity after stop() or void()",
+  "objective": "Compare the validity flag that peek() returns to a permitted PIP_SKY reader immediately after stop() and after void().",
+  "question": "Can an authorized reader still obtain a valid current quote immediately after updates are stopped?",
+  "baseline": "osm/operations/stop/validity",
+  "assumptions": [
+    "Both cases use the same PIP_SKY checkpoint, permitted reader and authorized ward. Only the requested operation changes."
+  ],
+  "limitations": [
+    "The recorded reads establish the starting state. Both calls are hypothetical.",
+    "The model excludes downstream use of the quotes, the timing of an intervention and the ward’s intent."
+  ],
+  "groups": [
+    {
+      "id": "control",
+      "title": "Effect of the ward action",
+      "premises": [
+        "Same PIP_SKY checkpoint, permitted reader and ward. The ward acts once before the next read."
+      ],
+      "outcomes": [
+        "Current validity returned by peek()",
+        "Update status"
+      ],
+      "alternatives": [
+        {
+          "check": "osm/operations/stop/validity",
+          "change": "Stop updates with stop()"
+        },
+        {
+          "check": "clear",
+          "change": "Stop updates and clear both slots with void()"
+        }
+      ],
+      "sameBindings": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear",
+      "title": "Clearing makes the current quote invalid for the permitted reader",
+      "intent": "safety",
+      "boundary": "The ward calls void() once from the same running state as the baseline. The check requires void() to succeed, updates to stop and the same reader’s next peek() to return a false validity flag.",
+      "spec": "dossiers/osm/spec/osm.spock",
+      "model": "clear",
+      "snapshot": "observations/checkpoint.json",
+      "evidence": [
+        "observations/reads.json",
+        "observations/decode.mjs",
+        "observations/README.md"
+      ],
+      "implementationEvidence": [
+        "test/OSM.t.sol",
+        "test/run.sh",
+        "test/value.sol",
+        "test/README.md"
+      ],
+      "mapping": "dossiers/osm/spec/checkpoint.json",
+      "startTrace": "observations/peek.jsonl"
+    }
+  ],
+  "conclusion": {
+    "text": "From the PIP_SKY state at Ethereum block 26,038,516, stop() would preserve both valid quotes. The permitted reader would still see 0.0714999886 USD per SKY in peek() and 0.07208 USD per SKY in peep(). A call to void() from the same state would clear both quotes. Both getters would return (0, false) and read() would revert. The recorded reads establish the starting state only.",
+    "comparison": "38b7e0daa5d1d634fabfde8bc72189e438fc832dcecefe81309002a55525ad47"
+  }
+}

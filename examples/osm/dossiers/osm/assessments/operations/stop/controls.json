@@ -1,0 +1,26 @@
+{
+  "assessment": {
+    "address": "osm/operations/stop/controls",
+    "implementation": {
+      "inputs": {
+        "@model": "c87b5bd517b8f4ae26467deb21625d38980da3176dfa5e6e3ecf5bdb3f41d1c6",
+        "@context": "d945085dc79c56b58981eeed3a2439c5b7eb0ae7dfcd83cd04cbc6190e5ac391",
+        "@claim": "38f56f18769f3f3b50a5b34fef3d5f85eb9c0a83c87b0baf0dc14818f0f19d67",
+        "source:src/osm.sol#L53-L64": "a41ca97dd4a1a77ceea24ef61e83af09db015330c60e9079cb457e35931c03db",
+        "source:src/osm.sol#L77-L88": "a5feb97ceb007ef024163883071857bc55362da45f3474cc48d12ecf7acfa617",
+        "source:src/osm.sol#L97-L102": "0843806099f7f5c13539f82649908e5b9d6d64c361f5d1295ee86a2e57206150",
+        "source:src/osm.sol#L122-L125": "08fe4ec4752a6a607c533cb01f895df6b75070e8fc6012f2e3a880e7bd6ffb83",
+        "source:src/osm.sol#L131-L153": "0941df94ac3d66fee5da431e8e348d4a9dafc3a67773f34b1d783e09659aeb40",
+        "evidence:test/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
+        "evidence:test/run.sh": "85179c96800968093c8cd31d15efb75c9e8da99026ff46be51c1993baa467bfe",
+        "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
+        "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
+      },
+      "engine": "0.17.0",
+      "basis": "The pinned functions preserve both slots on stop and start, and clear both on void. Local executions covered both control paths and an unauthorized stop with fixed roles.",
+      "assessedAt": "2026-12-15T00:35:11.018Z",
+      "outcome": "3837291161069feda1cbdcfae798ec52f987262c03a04e45e23d6f90f1c4571b"
+    }
+  },
+  "checksum": "bc3cca9657dfd72c3f1d8428d41bd3bb8a61aafe741ad58994abade10d739366"
+}

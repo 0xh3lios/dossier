@@ -1,0 +1,10 @@
+{
+  "kind": "illustrative",
+  "asOf": "Pool revision 1, before the first call",
+  "source": "observation.json in raw units. Subtract the fixed reservation before binding locked funds.",
+  "values": {
+    "locked": 1,
+    "free": 0,
+    "due": 2
+  }
+}

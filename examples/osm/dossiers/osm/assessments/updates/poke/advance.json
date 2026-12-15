@@ -1,0 +1,42 @@
+{
+  "assessment": {
+    "address": "osm/updates/poke/advance",
+    "implementation": {
+      "inputs": {
+        "@model": "8e80869b01a48f980d7f0041261081b7b48dfabdc1ef0cd4f9ff3a2f295e62aa",
+        "@context": "8e6ca0fe7e1074d59ba96de9418388a9817633d0bd005a0326a24a06a79b130e",
+        "@claim": "bb2abf7d5bdda1c0a5386734703256d48a1e9bcd0157ab6fb03bd4c287871756",
+        "source:src/osm.sol#L62-L83": "2f1777a7e3ae12dea376a31bb6cc174322b6873f346727f9eb3f3a9112571c2c",
+        "source:src/osm.sol#L108-L120": "e2b4af35d50c1b74f4d76c538583727a02c1cbc258a4119122ae5847097df8aa",
+        "source:src/osm.sol#L127-L140": "eec61134ff8ef5c3ec5f0f496753582957b66079acaf94dffb368cf502e63bd1",
+        "evidence:test/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
+        "evidence:test/run.sh": "85179c96800968093c8cd31d15efb75c9e8da99026ff46be51c1993baa467bfe",
+        "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
+        "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
+      },
+      "engine": "0.17.0",
+      "basis": "The timing guard permits a running OSM to update at zzz + hop. In the local EVM an early call reverted and a valid sample at the gate promoted the staged quote.",
+      "assessedAt": "2026-12-15T00:35:10.883Z",
+      "outcome": "9d335e3cfb657202da044ea43dd98a7b99d7b6a3bf6a4b9be95c7e90cb5f0296"
+    },
+    "operation": {
+      "inputs": {
+        "@model": "8e80869b01a48f980d7f0041261081b7b48dfabdc1ef0cd4f9ff3a2f295e62aa",
+        "@mapping:dossiers/osm/spec/checkpoint.json": "6002af189b8c8d656ffcc8b6ecf66c9ed787d91aeff6783d16f4416e3798797b",
+        "@snapshot:observations/checkpoint.json": "bbe4059f305029d504257d783c306e08c94ae65c79d61de066d5122d55753029",
+        "@claim": "bb2abf7d5bdda1c0a5386734703256d48a1e9bcd0157ab6fb03bd4c287871756",
+        "deployment:pip-sky": "ef45fefc3511fcf64f53f98edbef16e8110f0974091d5fc89f9f6eefb3e4869a",
+        "@startTrace:observations/peek.jsonl": "a89fe0f53d99f1f04cb6953ac7e29f2a0b5e68b1f730a2aa34c18b20451015a8",
+        "evidence:observations/reads.json": "74fb19b998f0dcaefed0916939536ec73a1b9061e836af3adb6969cb7bd35e28",
+        "evidence:observations/decode.mjs": "5a70c40cb1b276e89d203503fa17708ed64ed482a9eeca0d2a0f386b51f50ff4",
+        "evidence:observations/README.md": "342728001bd78c9c85513701d6e6c4f238f6774f3d330efba3bbb0dd8d1f6334",
+        "@replay": "c51b78b484281bd2610ee58722199cbe2d3f5451695b834a28f20ff353aa5070"
+      },
+      "engine": "0.17.0",
+      "basis": "The recorded clock reads place the gate 409 seconds ahead. A block at the gate, a caller and an upstream sample equal to the current value are assumptions. The initial replay matched the getter fields with Oracle::checkpoint. Timing comes from the bound clock values.",
+      "assessedAt": "2026-12-15T02:42:29.190Z",
+      "outcome": "9d335e3cfb657202da044ea43dd98a7b99d7b6a3bf6a4b9be95c7e90cb5f0296"
+    }
+  },
+  "checksum": "9fa4a32f48a318090cc7a727c8787fc44fb5cd1edff680b43042af05f5993be3"
+}

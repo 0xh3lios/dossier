@@ -1,0 +1,4 @@
+interface:
+  display_name: "Explore Dossier"
+  short_description: "Trace a saved answer to rules, Lean proofs and concrete cases"
+  default_prompt: "Use $explore to explain this answer, the evidence behind it and any assumptions that limit reuse."

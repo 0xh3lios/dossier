@@ -1,0 +1,411 @@
+// One OSM, a fixed administrative caller and a fixed reader. Values are integer
+// samples. No truncation, arithmetic overflow, role changes or upstream reverts.
+// last and reverted record call outcomes. They are not contract storage.
+const CURRENT: Int;
+const NEXT: Int;
+const CURRENT_VALID: Bool;
+const NEXT_VALID: Bool;
+const STOPPED: Bool;
+const READER: Bool;
+const WARD: Bool;
+const HOP: Int;
+const ZZZ: Int;
+const NOW: Int;
+
+type Call =
+    | Initial
+    | Stop
+    | Start
+    | Clear
+    | Wait
+    | Poke(Int, Bool)
+
+struct Oracle {
+    current: Int,
+    next: Int,
+    currentValid: Bool,
+    nextValid: Bool,
+    stopped: Bool,
+    reader: Bool,
+    ward: Bool,
+    zzz: Int,
+    now: Int,
+    last: Call,
+    reverted: Bool,
+}
+
+impl Oracle {
+    action checkpoint() -> Oracle {
+        Oracle {
+            current: CURRENT,
+            next: NEXT,
+            currentValid: CURRENT_VALID,
+            nextValid: NEXT_VALID,
+            stopped: STOPPED,
+            reader: READER,
+            ward: WARD,
+            zzz: ZZZ,
+            now: NOW,
+            last: Initial,
+            reverted: false,
+        }
+    }
+
+    // Separate an absent sample from a valid zero. One second before, exactly
+    // at, and just after the gate are distinct classes. Include a skipped hop.
+    action cases() -> Oracle {
+        let s = Oracle::checkpoint();
+        let stopped = one_of({false, true});
+        let reader = one_of({false, true});
+        let ward = one_of({false, true});
+        let c = one_of({false, true});
+        let n = one_of({false, true});
+        let current = one_of({0, 11});
+        let next = one_of({0, 12});
+        let now = one_of({ZZZ + HOP - 1, ZZZ + HOP, ZZZ + HOP + 1, ZZZ + 2 * HOP + 1});
+        Self {
+            ..s,
+            current: if c { current } else { 0 },
+            next: if n { next } else { 0 },
+            currentValid: c,
+            nextValid: n,
+            stopped,
+            reader,
+            ward,
+            now,
+        }
+    }
+
+    // None denotes a revert. Some((0, false)) is a successful read of an empty slot.
+    fn peek(self) -> Option<(Int, Bool)> {
+        if self.reader { Some((self.current, self.currentValid)) } else { None }
+    }
+
+    fn peep(self) -> Option<(Int, Bool)> {
+        if self.reader { Some((self.next, self.nextValid)) } else { None }
+    }
+
+    fn read(self) -> Option<Int> {
+        if self.reader && self.currentValid { Some(self.current) } else { None }
+    }
+
+    fn reads_agree(self) -> Bool {
+        if self.reader {
+            self.peek() == Some((self.current, self.currentValid))
+            && self.peep() == Some((self.next, self.nextValid))
+            && (self.read() != None) == self.currentValid
+            && (self.currentValid ==> self.read() == Some(self.current))
+        } else {
+            self.peek() == None && self.peep() == None && self.read() == None
+        }
+    }
+
+    action stop(self) -> Oracle {
+        if self.ward {
+            Self {
+                ..self,
+                stopped: true,
+                last: Stop,
+                reverted: false,
+            }
+        } else {
+            Self {
+                ..self,
+                reverted: true,
+                last: Stop,
+            }
+        }
+    }
+
+    action start(self) -> Oracle {
+        if self.ward {
+            Self {
+                ..self,
+                stopped: false,
+                last: Start,
+                reverted: false,
+            }
+        } else {
+            Self {
+                ..self,
+                reverted: true,
+                last: Start,
+            }
+        }
+    }
+
+    action clear(self) -> Oracle {
+        if self.ward {
+            Self {
+                ..self,
+                current: 0,
+                next: 0,
+                currentValid: false,
+                nextValid: false,
+                stopped: true,
+                last: Clear,
+                reverted: false,
+            }
+        } else {
+            Self {
+                ..self,
+                reverted: true,
+                last: Clear,
+            }
+        }
+    }
+
+    action request_stop(self) -> Oracle {
+        require self.last == Initial;
+        self.stop()
+    }
+
+    action request_clear(self) -> Oracle {
+        require self.last == Initial;
+        self.clear()
+    }
+
+    action control(self) -> Oracle {
+        require self.last == Initial;
+        any { self.stop(), self.start(), self.clear() }
+    }
+
+    fn same_buffers(self, after: Oracle) -> Bool {
+        after.current == self.current
+        && after.next == self.next
+        && after.currentValid == self.currentValid
+        && after.nextValid == self.nextValid
+    }
+
+    fn same_context(self, after: Oracle) -> Bool {
+        self.ward == after.ward && self.reader == after.reader && self.now == after.now
+    }
+
+    fn control_effects(self, after: Oracle) -> Bool {
+        self.same_context(after)
+        && after.zzz == self.zzz
+        && (after.reverted == !self.ward)
+        && if !self.ward {
+            self.same_buffers(after) && self.stopped == after.stopped
+        } else {
+            (after.stopped == (after.last != Start))
+            && if after.last == Clear {
+                !after.currentValid && !after.nextValid && after.current == 0 && after.next == 0
+            } else {
+                self.same_buffers(after)
+            }
+        }
+    }
+
+    action poke(self, sample: Int, valid: Bool) -> Oracle {
+        let attempt = Self {
+            ..self,
+            last: Poke(sample, valid),
+            reverted: false,
+        };
+        if self.stopped || self.now < self.zzz + HOP {
+            Self {
+                ..attempt,
+                reverted: true,
+            }
+        } else if valid {
+            Self {
+                ..attempt,
+                current: self.next,
+                currentValid: self.nextValid,
+                next: sample,
+                nextValid: true,
+                zzz: self.now - self.now % HOP,
+            }
+        } else {
+            attempt
+        }
+    }
+
+    action attempt(self) -> Oracle {
+        require self.last == Initial;
+        any value in {0, 13},
+        ok in {false, true} {
+            self.poke(value, ok)
+        }
+    }
+
+    fn update_effects(self, after: Oracle) -> Bool {
+        let blocked = self.stopped || self.now - self.zzz < HOP;
+        self.same_context(after)
+        && after.stopped == self.stopped
+        && after.reverted == blocked
+        && match after.last {
+            Poke(value, ok) => if blocked || !ok {
+                self.same_buffers(after) && self.zzz == after.zzz
+            } else {
+                after.current == self.next
+                && after.currentValid == self.nextValid
+                && after.nextValid
+                && after.next == value
+                && after.zzz % HOP == 0
+                && after.zzz <= self.now
+                && self.now - after.zzz < HOP
+            },
+            _ => false,
+        }
+    }
+
+    fn finished(self) -> Bool {
+        self.last != Initial
+    }
+
+    // Two successful updates from the empty buffers of a fresh OSM.
+    action seed(self) -> Oracle {
+        require !self.currentValid;
+        if !self.nextValid {
+            self.poke(11, true)
+        } else if self.now < self.zzz + HOP {
+            self.wait()
+        } else {
+            self.poke(12, true)
+        }
+    }
+
+    action wait(self) -> Oracle {
+        require self.now < self.zzz + HOP;
+        Self {
+            ..self,
+            now: self.zzz + HOP,
+            last: Wait,
+        }
+    }
+
+    fn first_quote(self) -> Bool {
+        self.currentValid && self.current == 11 && self.nextValid && self.next == 12
+    }
+
+    fn first_staged(self) -> Bool {
+        (self.now == HOP && self.last != Initial)
+        ==> self.peek() == Some((0, false))
+        && self.peep() == Some((11, true))
+        && self.read() == None
+    }
+
+    fn promotion() -> Temporal {
+        possibly(Oracle::first_quote)
+    }
+
+    // A valid upstream response is a choice of environment. The boundary is
+    // the first eligible timestamp. No block at that exact time is guaranteed.
+    // An upstream price equal to CURRENT is a hypothetical valid sample.
+    action before_or_at_gate(self) -> Oracle {
+        require self.last == Initial || self.last == Wait;
+        any { self.wait(), self.poke(0, false), self.poke(CURRENT, true) }
+    }
+
+    fn at_gate() -> Temporal {
+        possibly(
+            fn(s: Oracle) {
+                s.now == ZZZ + HOP
+                && s.zzz == s.now
+                && !s.reverted
+                && s.currentValid
+                && s.current == NEXT
+                && s.nextValid
+                && s.next == CURRENT
+            }
+        )
+    }
+
+    fn requested(self) -> Bool {
+        self.last != Initial && self.last != Wait
+    }
+
+    fn no_valid_quote(self) -> Bool {
+        self.finished()
+        ==> !self.reverted
+        && self.stopped
+        && match self.peek() {
+            Some((_, valid)) => !valid,
+            None => false,
+        }
+    }
+}
+
+fn can_compare() -> Bool {
+    WARD && READER && CURRENT_VALID && !STOPPED
+}
+
+fn waiting() -> Bool {
+    HOP > 0 && NOW >= ZZZ && NOW < ZZZ + HOP && !STOPPED && NEXT_VALID
+}
+
+// Small defaults for direct Spock use. Operational checks override these
+// constants with the values bound to the selected checkpoint.
+model observed {
+    const CURRENT = 11;
+    const NEXT = 12;
+    const CURRENT_VALID = true;
+    const NEXT_VALID = true;
+    const STOPPED = false;
+    const READER = true;
+    const WARD = true;
+    const ZZZ = 3600;
+    const NOW = 7199;
+    const HOP = 3600;
+    init = Oracle::checkpoint;
+    next = Oracle::control;
+    terminal = Oracle::finished;
+    invariants = [Oracle::reads_agree];
+}
+
+model access {
+    ..observed;
+    init = Oracle::cases;
+}
+
+model controls {
+    ..access;
+    step_properties = [Oracle::control_effects];
+}
+
+model updates {
+    ..access;
+    next = Oracle::attempt;
+    step_properties = [Oracle::update_effects];
+}
+
+model first_two {
+    ..observed;
+    const CURRENT = 0;
+    const NEXT = 0;
+    const CURRENT_VALID = false;
+    const NEXT_VALID = false;
+    const ZZZ = 0;
+    const NOW = 3600;
+    next = Oracle::seed;
+    terminal = Oracle::first_quote;
+    invariants = [
+        Oracle::reads_agree,
+        Oracle::first_staged,
+    ];
+    properties = [Oracle::promotion];
+}
+
+model stop {
+    ..observed;
+    next = Oracle::request_stop;
+    assumptions = [can_compare];
+    invariants = [Oracle::no_valid_quote];
+    expect = invariant(Oracle::no_valid_quote);
+}
+
+model clear {
+    ..stop;
+    next = Oracle::request_clear;
+    expect = ok;
+}
+
+model advance {
+    ..observed;
+    next = Oracle::before_or_at_gate;
+    terminal = Oracle::requested;
+    assumptions = [waiting];
+    properties = [Oracle::at_gate];
+}

@@ -1,0 +1,326 @@
+{
+  "result": {
+    "engine": "0.17.0",
+    "checkedAt": "2026-12-15T02:41:43.982Z",
+    "inputs": {
+      "@check": "140b5afd0bf71249de1eed334cce011441749ed7d475db66e517aa4c4485e8b1",
+      "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744",
+      "@boundModel": "331cec236c7114bb93ec8f0318f2088739eae220f508547f956d0ec85efd4c7a"
+    },
+    "digest": "8e80869b01a48f980d7f0041261081b7b48dfabdc1ef0cd4f9ff3a2f295e62aa",
+    "status": "holds",
+    "report": {
+      "version": 1,
+      "spec": "dossiers/osm/spec/osm.spock",
+      "model": "dossier_snapshot",
+      "outcome": {
+        "kind": "ok"
+      },
+      "distinct": 6,
+      "generated": 6,
+      "depth": 3,
+      "seconds": 0.011579583,
+      "unchecked": [],
+      "trace": [],
+      "witnesses": [
+        {
+          "name": "Oracle::at_gate",
+          "kind": "reachability",
+          "trace": [
+            {
+              "action": null,
+              "args": [],
+              "state": {
+                "current": 714999886,
+                "next": 720800000,
+                "currentValid": true,
+                "nextValid": true,
+                "stopped": false,
+                "reader": true,
+                "ward": true,
+                "zzz": 1790143200,
+                "now": 1790146391,
+                "last": "Initial",
+                "reverted": false
+              }
+            },
+            {
+              "action": "Oracle::wait",
+              "args": [],
+              "state": {
+                "current": 714999886,
+                "next": 720800000,
+                "currentValid": true,
+                "nextValid": true,
+                "stopped": false,
+                "reader": true,
+                "ward": true,
+                "zzz": 1790143200,
+                "now": 1790146800,
+                "last": "Wait",
+                "reverted": false
+              }
+            },
+            {
+              "action": "Oracle::poke",
+              "args": [
+                714999886,
+                true
+              ],
+              "state": {
+                "current": 720800000,
+                "next": 714999886,
+                "currentValid": true,
+                "nextValid": true,
+                "stopped": false,
+                "reader": true,
+                "ward": true,
+                "zzz": 1790146800,
+                "now": 1790146800,
+                "last": {
+                  "Poke": [
+                    714999886,
+                    true
+                  ]
+                },
+                "reverted": false
+              }
+            }
+          ]
+        }
+      ],
+      "expected": "ok",
+      "expectation_matched": true,
+      "passed": true
+    },
+    "detail": "Spock checked 6 distinct states in this model.",
+    "native": {
+      "model": "dossier_snapshot",
+      "init": "Oracle::checkpoint",
+      "next": "Oracle::before_or_at_gate",
+      "assumptions": [
+        "waiting"
+      ],
+      "properties": [
+        {
+          "name": "Oracle::reads_agree",
+          "kind": "invariant"
+        },
+        {
+          "name": "Oracle::at_gate",
+          "kind": "temporal"
+        }
+      ],
+      "predicates": [],
+      "deadlock": true,
+      "terminal": "Oracle::requested",
+      "fields": [
+        {
+          "name": "current",
+          "type": "Int"
+        },
+        {
+          "name": "next",
+          "type": "Int"
+        },
+        {
+          "name": "currentValid",
+          "type": "Bool"
+        },
+        {
+          "name": "nextValid",
+          "type": "Bool"
+        },
+        {
+          "name": "stopped",
+          "type": "Bool"
+        },
+        {
+          "name": "reader",
+          "type": "Bool"
+        },
+        {
+          "name": "ward",
+          "type": "Bool"
+        },
+        {
+          "name": "zzz",
+          "type": "Int"
+        },
+        {
+          "name": "now",
+          "type": "Int"
+        },
+        {
+          "name": "last",
+          "type": "Call"
+        },
+        {
+          "name": "reverted",
+          "type": "Bool"
+        }
+      ],
+      "opportunities": {
+        "actions": 2,
+        "guards": 1,
+        "writes": 19
+      },
+      "truncated": false,
+      "actions": [
+        {
+          "name": "Oracle::poke",
+          "parameters": [
+            {
+              "name": "sample",
+              "type": "Int"
+            },
+            {
+              "name": "valid",
+              "type": "Bool"
+            }
+          ],
+          "guards": []
+        },
+        {
+          "name": "Oracle::wait",
+          "parameters": [],
+          "guards": [
+            "self.now < self.zzz + HOP"
+          ]
+        }
+      ],
+      "constants": [
+        {
+          "name": "CURRENT",
+          "type": "Int",
+          "value": "714999886"
+        },
+        {
+          "name": "NEXT",
+          "type": "Int",
+          "value": "720800000"
+        },
+        {
+          "name": "CURRENT_VALID",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "NEXT_VALID",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "STOPPED",
+          "type": "Bool",
+          "value": "false"
+        },
+        {
+          "name": "READER",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "WARD",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "HOP",
+          "type": "Int",
+          "value": "3600"
+        },
+        {
+          "name": "ZZZ",
+          "type": "Int",
+          "value": "1790143200"
+        },
+        {
+          "name": "NOW",
+          "type": "Int",
+          "value": "1790146391"
+        }
+      ]
+    },
+    "startReplay": {
+      "digest": "a89fe0f53d99f1f04cb6953ac7e29f2a0b5e68b1f730a2aa34c18b20451015a8",
+      "status": "matches",
+      "report": {
+        "version": 1,
+        "spec": "dossiers/osm/spec/osm.spock",
+        "model": "dossier_start",
+        "trace": "observations/peek.jsonl",
+        "outcome": {
+          "kind": "matches"
+        },
+        "states": 1,
+        "matched": 1,
+        "most": 1,
+        "generated": 1,
+        "seconds": 0.008323875,
+        "behavior": [
+          {
+            "line": 1,
+            "action": null,
+            "args": [],
+            "state": {
+              "current": 714999886,
+              "next": 720800000,
+              "currentValid": true,
+              "nextValid": true,
+              "stopped": false,
+              "reader": true,
+              "ward": true,
+              "zzz": 1790143200,
+              "now": 1790146391,
+              "last": "Initial",
+              "reverted": false
+            }
+          }
+        ],
+        "coverage": {
+          "actions": [],
+          "leaf_actions": [
+            "Oracle::poke",
+            "Oracle::wait"
+          ],
+          "missing_actions": [
+            "Oracle::poke",
+            "Oracle::wait"
+          ],
+          "observed_fields": [
+            "current",
+            "currentValid",
+            "next",
+            "nextValid",
+            "reader",
+            "stopped",
+            "ward"
+          ],
+          "spec_fields": [
+            "current",
+            "next",
+            "currentValid",
+            "nextValid",
+            "stopped",
+            "reader",
+            "ward",
+            "zzz",
+            "now",
+            "last",
+            "reverted"
+          ],
+          "missing_fields": [
+            "zzz",
+            "now",
+            "last",
+            "reverted"
+          ],
+          "stutters": 0
+        }
+      },
+      "detail": "At least one behavior matches all recorded observations."
+    }
+  },
+  "checksum": "f8bab5c1e3ea1201ab79c651b6a4f7c700eec088bbf8b6060215c8f0b0307811"
+}

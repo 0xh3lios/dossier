@@ -1,0 +1,4 @@
+interface:
+  display_name: "Investigate with Dossier"
+  short_description: "Test a new sequence, schedule or premise with existing rules"
+  default_prompt: "Use $investigate to test this question against the existing rules and show which assumptions the answer depends on."

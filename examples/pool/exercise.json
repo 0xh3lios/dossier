@@ -1,0 +1,86 @@
+{
+  "start": {
+    "locked": "1",
+    "free": "0",
+    "due": "2"
+  },
+  "calls": [
+    {
+      "path": "short",
+      "method": "release",
+      "amount": "1",
+      "result": true,
+      "state": {
+        "locked": "0",
+        "free": "1",
+        "due": "2"
+      }
+    },
+    {
+      "path": "short",
+      "method": "pay",
+      "amount": "2",
+      "result": false,
+      "state": {
+        "locked": "0",
+        "free": "1",
+        "due": "2"
+      }
+    },
+    {
+      "path": "short",
+      "method": "pay",
+      "amount": "1",
+      "result": true,
+      "state": {
+        "locked": "0",
+        "free": "0",
+        "due": "1"
+      }
+    },
+    {
+      "path": "short",
+      "method": "pay",
+      "amount": "1",
+      "result": false,
+      "state": {
+        "locked": "0",
+        "free": "0",
+        "due": "1"
+      }
+    },
+    {
+      "path": "funded",
+      "method": "release",
+      "amount": "1",
+      "result": true,
+      "state": {
+        "locked": "0",
+        "free": "1",
+        "due": "2"
+      }
+    },
+    {
+      "path": "funded",
+      "method": "contribute",
+      "amount": "1",
+      "result": true,
+      "state": {
+        "locked": "0",
+        "free": "2",
+        "due": "2"
+      }
+    },
+    {
+      "path": "funded",
+      "method": "pay",
+      "amount": "2",
+      "result": true,
+      "state": {
+        "locked": "0",
+        "free": "0",
+        "due": "0"
+      }
+    }
+  ]
+}

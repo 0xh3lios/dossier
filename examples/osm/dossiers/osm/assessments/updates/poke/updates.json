@@ -1,0 +1,24 @@
+{
+  "assessment": {
+    "address": "osm/updates/poke/updates",
+    "implementation": {
+      "inputs": {
+        "@model": "c3b8ee7df6b32070bffa7852fa6603a8d2bc50e7d23fa14e8ee4bebb1aefcaf0",
+        "@context": "8e6ca0fe7e1074d59ba96de9418388a9817633d0bd005a0326a24a06a79b130e",
+        "@claim": "cd44981ec39fed6d96a7b43384571ef03fd74ad863d0dcc4e8b50fe12d11ffed",
+        "source:src/osm.sol#L62-L83": "2f1777a7e3ae12dea376a31bb6cc174322b6873f346727f9eb3f3a9112571c2c",
+        "source:src/osm.sol#L108-L120": "e2b4af35d50c1b74f4d76c538583727a02c1cbc258a4119122ae5847097df8aa",
+        "source:src/osm.sol#L127-L140": "eec61134ff8ef5c3ec5f0f496753582957b66079acaf94dffb368cf502e63bd1",
+        "evidence:test/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
+        "evidence:test/run.sh": "85179c96800968093c8cd31d15efb75c9e8da99026ff46be51c1993baa467bfe",
+        "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
+        "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
+      },
+      "engine": "0.17.0",
+      "basis": "The local EVM exercised a stopped call, early refusal, an invalid response, a valid retry at the same timestamp and a late update. These are samples of the modeled branches with a fixed interval.",
+      "assessedAt": "2026-12-15T00:35:10.804Z",
+      "outcome": "4487818a19ba6694ada7cae04b388c7dcc93c89e6298ced864f11de751796aeb"
+    }
+  },
+  "checksum": "3aacaf994b4213d3b3dcfbec400e2e4c24bea610facd39dfdbc44944d756c853"
+}

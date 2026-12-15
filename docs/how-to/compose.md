@@ -1,0 +1,107 @@
+# Run two operations against the same balance
+
+[Documentation](../README.md) · [Develop a codebase dossier](commission.md) · [Spock in Dossier](../reference/spock.md)
+
+A pool owes two units. It can release locked funds and pay the claim in installments. The payment must spend the balance left by the release. If a payment check starts with its own funded account, it tells us nothing about that connection.
+
+Ask [Author](../../skills/author/SKILL.md) to try the example in a temporary directory with [Spock](workspace.md#prepare-the-cli). It writes no Dossier records.
+
+> Run the three pool models below. Show the balances after each call. With one unit locked, can we still make a partial payment? Keep the operations unchanged.
+
+## Put the amount on the operation
+
+`release(amount)` moves units from `locked` to `free`. Add `pay(amount)` to the same `Pool`. It reduces both `free` and `due`, leaving `locked` untouched. The search chooses one or two units in `next`. A later check can change the amounts or order there without rewriting either guard.
+
+<details>
+<summary>Complete pool.spock example</summary>
+
+```spock
+const LOCKED: Int;
+
+struct Pool {
+    locked: Int,
+    free: Int,
+    due: Int,
+}
+
+impl Pool {
+    action release(self, amount: Int) -> Pool {
+        require 0 < amount && amount <= self.locked;
+        Self {
+            ..self,
+            locked: self.locked - amount,
+            free: self.free + amount,
+        }
+    }
+
+    action pay(self, amount: Int) -> Pool {
+        require 0 < amount && amount <= self.free && amount <= self.due;
+        Self {
+            ..self,
+            free: self.free - amount,
+            due: self.due - amount,
+        }
+    }
+
+    action open() -> Pool {
+        Pool { locked: LOCKED, free: 0, due: 2 }
+    }
+
+    action next(self) -> Pool {
+        let amount = one_of({1, 2});
+        any { self.release(amount), self.pay(amount) }
+    }
+
+    fn settled(self) -> Bool {
+        self.due == 0
+    }
+
+    fn partial(self) -> Bool {
+        self.due == 1
+    }
+
+    fn can_pay_one() -> Temporal {
+        possibly(Pool::partial)
+    }
+
+    fn payable() -> Temporal {
+        possibly(Pool::settled)
+    }
+}
+
+model funded {
+    const LOCKED = 2;
+    init = Pool::open;
+    next = Pool::next;
+    deadlock = false;
+    properties = [Pool::payable];
+}
+
+model short {
+    ..funded;
+    const LOCKED = 1;
+    expect = property(Pool::payable);
+}
+
+model installment {
+    ..short;
+    properties = [Pool::can_pay_one];
+    expect = ok;
+}
+```
+
+Save the block as `pool.spock` in a temporary directory. From the plugin directory run `node_modules/.bin/spock check --no-cache --json /path/to/pool.spock` with the actual path.
+
+</details>
+
+## Change one premise at a time
+
+| Model | Change | Outcome |
+| --- | --- | --- |
+| `funded` | Start with two units locked and none free. | `release(2) → pay(2)` settles the claim. |
+| `short` | Lower the starting locked balance to one. | No admitted sequence settles the claim. |
+| `installment` | Keep the shortfall and ask whether one unit can be paid. | `release(1) → pay(1)` leaves one unit due. |
+
+Read `outcome` and `witnesses` in the [native report](../reference/spock.md#paths-in-a-native-report). All three runs meet their expectations. The `short` model expects its property to fail. The last witness takes `(locked, free, due)` from `(1, 0, 2)` through `(0, 1, 2)` to `(0, 0, 1)`.
+
+These are hypothetical starts. The guards exclude unsuccessful attempts, and `deadlock = false` permits a state with no available move. The witnesses establish possibility. For a real pool, [compare each step with the implementation](author.md#run-and-assess-one-check). If it requires payment in full, the installment path is spurious. Correct the shared payment rule and revisit every dependent check.

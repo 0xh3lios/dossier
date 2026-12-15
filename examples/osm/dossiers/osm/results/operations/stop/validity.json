@@ -1,0 +1,273 @@
+{
+  "result": {
+    "engine": "0.17.0",
+    "checkedAt": "2026-12-15T02:41:44.120Z",
+    "inputs": {
+      "@check": "d56a61d3b84819bca5c45c0cb709e38834e627e3c5904b6e3dda3b5bb985a056",
+      "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744",
+      "@boundModel": "64c49fec394dcaaa9f8389f2545e7a188a1a0ce89e4d39bc912a64642bd42b3f"
+    },
+    "digest": "4ede16697207dbe67b4ded45b576635df5c6198ed65fd4395900c26396809ea9",
+    "status": "violated",
+    "report": {
+      "version": 1,
+      "spec": "dossiers/osm/spec/osm.spock",
+      "model": "dossier_snapshot",
+      "outcome": {
+        "kind": "invariant",
+        "name": "Oracle::no_valid_quote"
+      },
+      "distinct": 2,
+      "generated": 2,
+      "depth": 2,
+      "seconds": 0.003688208,
+      "unchecked": [],
+      "trace": [
+        {
+          "action": null,
+          "args": [],
+          "state": {
+            "current": 714999886,
+            "next": 720800000,
+            "currentValid": true,
+            "nextValid": true,
+            "stopped": false,
+            "reader": true,
+            "ward": true,
+            "zzz": 1790143200,
+            "now": 1790146391,
+            "last": "Initial",
+            "reverted": false
+          }
+        },
+        {
+          "action": "Oracle::stop",
+          "args": [],
+          "state": {
+            "current": 714999886,
+            "next": 720800000,
+            "currentValid": true,
+            "nextValid": true,
+            "stopped": true,
+            "reader": true,
+            "ward": true,
+            "zzz": 1790143200,
+            "now": 1790146391,
+            "last": "Stop",
+            "reverted": false
+          }
+        }
+      ],
+      "expected": "invariant(Oracle::no_valid_quote)",
+      "expectation_matched": true,
+      "passed": false
+    },
+    "detail": "Spock found a violation of Oracle::no_valid_quote.",
+    "native": {
+      "model": "dossier_snapshot",
+      "init": "Oracle::checkpoint",
+      "next": "Oracle::request_stop",
+      "assumptions": [
+        "can_compare"
+      ],
+      "properties": [
+        {
+          "name": "Oracle::no_valid_quote",
+          "kind": "invariant"
+        }
+      ],
+      "predicates": [],
+      "deadlock": true,
+      "terminal": "Oracle::finished",
+      "fields": [
+        {
+          "name": "current",
+          "type": "Int"
+        },
+        {
+          "name": "next",
+          "type": "Int"
+        },
+        {
+          "name": "currentValid",
+          "type": "Bool"
+        },
+        {
+          "name": "nextValid",
+          "type": "Bool"
+        },
+        {
+          "name": "stopped",
+          "type": "Bool"
+        },
+        {
+          "name": "reader",
+          "type": "Bool"
+        },
+        {
+          "name": "ward",
+          "type": "Bool"
+        },
+        {
+          "name": "zzz",
+          "type": "Int"
+        },
+        {
+          "name": "now",
+          "type": "Int"
+        },
+        {
+          "name": "last",
+          "type": "Call"
+        },
+        {
+          "name": "reverted",
+          "type": "Bool"
+        }
+      ],
+      "opportunities": {
+        "actions": 1,
+        "guards": 0,
+        "writes": 10
+      },
+      "truncated": false,
+      "actions": [
+        {
+          "name": "Oracle::stop",
+          "parameters": [],
+          "guards": []
+        }
+      ],
+      "constants": [
+        {
+          "name": "CURRENT",
+          "type": "Int",
+          "value": "714999886"
+        },
+        {
+          "name": "NEXT",
+          "type": "Int",
+          "value": "720800000"
+        },
+        {
+          "name": "CURRENT_VALID",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "NEXT_VALID",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "STOPPED",
+          "type": "Bool",
+          "value": "false"
+        },
+        {
+          "name": "READER",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "WARD",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "HOP",
+          "type": "Int",
+          "value": "3600"
+        },
+        {
+          "name": "ZZZ",
+          "type": "Int",
+          "value": "1790143200"
+        },
+        {
+          "name": "NOW",
+          "type": "Int",
+          "value": "1790146391"
+        }
+      ]
+    },
+    "startReplay": {
+      "digest": "a89fe0f53d99f1f04cb6953ac7e29f2a0b5e68b1f730a2aa34c18b20451015a8",
+      "status": "matches",
+      "report": {
+        "version": 1,
+        "spec": "dossiers/osm/spec/osm.spock",
+        "model": "dossier_start",
+        "trace": "observations/peek.jsonl",
+        "outcome": {
+          "kind": "matches"
+        },
+        "states": 1,
+        "matched": 1,
+        "most": 1,
+        "generated": 1,
+        "seconds": 0.00371775,
+        "behavior": [
+          {
+            "line": 1,
+            "action": null,
+            "args": [],
+            "state": {
+              "current": 714999886,
+              "next": 720800000,
+              "currentValid": true,
+              "nextValid": true,
+              "stopped": false,
+              "reader": true,
+              "ward": true,
+              "zzz": 1790143200,
+              "now": 1790146391,
+              "last": "Initial",
+              "reverted": false
+            }
+          }
+        ],
+        "coverage": {
+          "actions": [],
+          "leaf_actions": [
+            "Oracle::stop"
+          ],
+          "missing_actions": [
+            "Oracle::stop"
+          ],
+          "observed_fields": [
+            "current",
+            "currentValid",
+            "next",
+            "nextValid",
+            "reader",
+            "stopped",
+            "ward"
+          ],
+          "spec_fields": [
+            "current",
+            "next",
+            "currentValid",
+            "nextValid",
+            "stopped",
+            "reader",
+            "ward",
+            "zzz",
+            "now",
+            "last",
+            "reverted"
+          ],
+          "missing_fields": [
+            "zzz",
+            "now",
+            "last",
+            "reverted"
+          ],
+          "stutters": 0
+        }
+      },
+      "detail": "At least one behavior matches all recorded observations."
+    }
+  },
+  "checksum": "3bc89a9ed7ca98497c2c082aa826bdeefbf0f1ab9e6ba96175755f24de6e152c"
+}

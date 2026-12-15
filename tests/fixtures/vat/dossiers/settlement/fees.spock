@@ -1,0 +1,92 @@
+// One ilk with Art = 2. The Vow owns all sin, with no debt in auctions.
+struct Ledger {
+    rate: Int,
+    debt: Int,
+    vice: Int,
+    vow_dai: Int,
+    vow_sin: Int,
+    queued: Int,
+}
+
+impl Ledger {
+    action open() -> Ledger {
+        Ledger { rate: 2, debt: 6, vice: 2, vow_dai: 0, vow_sin: 2, queued: 2 }
+    }
+
+    // Jug.drip calls Vat.fold atomically. One positive increment is available.
+    action drip(self) -> Ledger {
+        require self.rate == 2;
+        let delta = 1;
+        let credit = 2 * delta;
+        Self {
+            ..self,
+            rate: self.rate + delta,
+            debt: self.debt + credit,
+            vow_dai: self.vow_dai + credit,
+        }
+    }
+
+    // The queued batch is mature. Vow.flog releases it without paying it.
+    action flog(self) -> Ledger {
+        require self.queued > 0;
+        Self {
+            ..self,
+            queued: 0,
+        }
+    }
+
+    // Vow.heal invokes Vat.heal as the owner of both balances.
+    action heal(self) -> Ledger {
+        let amount = one_of(1..=2);
+        require amount <= self.vow_dai;
+        require amount <= self.vow_sin - self.queued;
+        Self {
+            ..self,
+            debt: self.debt - amount,
+            vice: self.vice - amount,
+            vow_dai: self.vow_dai - amount,
+            vow_sin: self.vow_sin - amount,
+        }
+    }
+
+    action next(self) -> Ledger {
+        any { self.drip(), self.flog(), self.heal() }
+    }
+
+    fn balanced(self) -> Bool {
+        self.debt == self.vice + 2 * self.rate
+        && self.vice == self.vow_sin
+        && self.vow_sin >= self.queued
+        && self.vow_dai == self.debt - 6
+    }
+
+    fn drip_settles(self) -> Bool {
+        self.rate == 2 || self.vow_sin == 0
+    }
+
+    fn settled(self) -> Bool {
+        self.vow_sin == 0
+    }
+
+    fn can_settle() -> Temporal {
+        possibly(Ledger::settled)
+    }
+}
+
+model accounting {
+    init = Ledger::open;
+    next = Ledger::next;
+    terminal = Ledger::settled;
+    invariants = [Ledger::balanced];
+}
+
+model automatic {
+    ..accounting;
+    invariants = [Ledger::drip_settles];
+    expect = invariant(Ledger::drip_settles);
+}
+
+model option {
+    ..accounting;
+    properties = [Ledger::can_settle];
+}

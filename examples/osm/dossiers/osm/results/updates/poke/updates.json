@@ -1,0 +1,170 @@
+{
+  "result": {
+    "engine": "0.17.0",
+    "checkedAt": "2026-12-14T20:14:02.621Z",
+    "inputs": {
+      "@check": "0ca45d747dd9d83cff03b52bec00fa62f4048947fd7b75facd34708ca26f5ecc",
+      "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744"
+    },
+    "digest": "c3b8ee7df6b32070bffa7852fa6603a8d2bc50e7d23fa14e8ee4bebb1aefcaf0",
+    "status": "holds",
+    "report": {
+      "version": 1,
+      "spec": "dossiers/osm/spec/osm.spock",
+      "model": "updates",
+      "outcome": {
+        "kind": "ok"
+      },
+      "distinct": 1296,
+      "generated": 1664,
+      "depth": 2,
+      "seconds": 0.014508416,
+      "unchecked": [],
+      "trace": [],
+      "expected": "ok",
+      "expectation_matched": true,
+      "passed": true
+    },
+    "detail": "Spock checked 1296 distinct states in this model.",
+    "native": {
+      "model": "updates",
+      "init": "Oracle::cases",
+      "next": "Oracle::attempt",
+      "assumptions": [],
+      "properties": [
+        {
+          "name": "Oracle::reads_agree",
+          "kind": "invariant"
+        },
+        {
+          "name": "Oracle::update_effects",
+          "kind": "step property"
+        }
+      ],
+      "predicates": [],
+      "deadlock": true,
+      "terminal": "Oracle::finished",
+      "fields": [
+        {
+          "name": "current",
+          "type": "Int"
+        },
+        {
+          "name": "next",
+          "type": "Int"
+        },
+        {
+          "name": "currentValid",
+          "type": "Bool"
+        },
+        {
+          "name": "nextValid",
+          "type": "Bool"
+        },
+        {
+          "name": "stopped",
+          "type": "Bool"
+        },
+        {
+          "name": "reader",
+          "type": "Bool"
+        },
+        {
+          "name": "ward",
+          "type": "Bool"
+        },
+        {
+          "name": "zzz",
+          "type": "Int"
+        },
+        {
+          "name": "now",
+          "type": "Int"
+        },
+        {
+          "name": "last",
+          "type": "Call"
+        },
+        {
+          "name": "reverted",
+          "type": "Bool"
+        }
+      ],
+      "opportunities": {
+        "actions": 1,
+        "guards": 0,
+        "writes": 8
+      },
+      "truncated": false,
+      "actions": [
+        {
+          "name": "Oracle::poke",
+          "parameters": [
+            {
+              "name": "sample",
+              "type": "Int"
+            },
+            {
+              "name": "valid",
+              "type": "Bool"
+            }
+          ],
+          "guards": []
+        }
+      ],
+      "constants": [
+        {
+          "name": "CURRENT",
+          "type": "Int",
+          "value": "11"
+        },
+        {
+          "name": "NEXT",
+          "type": "Int",
+          "value": "12"
+        },
+        {
+          "name": "CURRENT_VALID",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "NEXT_VALID",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "STOPPED",
+          "type": "Bool",
+          "value": "false"
+        },
+        {
+          "name": "READER",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "WARD",
+          "type": "Bool",
+          "value": "true"
+        },
+        {
+          "name": "HOP",
+          "type": "Int",
+          "value": "3600"
+        },
+        {
+          "name": "ZZZ",
+          "type": "Int",
+          "value": "3600"
+        },
+        {
+          "name": "NOW",
+          "type": "Int",
+          "value": "7199"
+        }
+      ]
+    }
+  },
+  "checksum": "1acf915f0272987ba4de3369977e14047ebd1bf14024d9fe0425e6b0ab263e56"
+}

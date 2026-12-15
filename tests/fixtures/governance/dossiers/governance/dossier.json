@@ -1,0 +1,45 @@
+{
+  "kind": "system",
+  "title": "Sky governance through LayerZero",
+  "summary": "A successful source execution consumes the plan. The target call happens separately.",
+  "revision": "ds-pause f43edc1c0305b3210cdd7ad524f9639a70da371c and lz-governance-relay ff964bb030fd84f6f0d9718aa585fc90fdc9989e",
+  "scope": "One plotted plan, one execution attempt and at most one authenticated destination attempt.",
+  "actors": {
+    "Pause": "Allows public execution of the plotted plan from its ETA onward.",
+    "Proxy": "Calls the source relay from the delegated spell.",
+    "Admin": "May revoke the proxy's source relay authorization.",
+    "Destination": "Authenticates the incoming message and delegates the requested call."
+  },
+  "state": {
+    "ward": "Whether the proxy can call the source relay.",
+    "sent": "The source transaction completed with a successful send.",
+    "landing": "The destination call is still outstanding, reverted or succeeded.",
+    "observed": "An independent destination block chosen for review after dispatch has been reached."
+  },
+  "relationships": [
+    "Plan consumption and a successful send share one source transaction.",
+    "Destination execution and the review block can occur in either order."
+  ],
+  "modules": [{
+    "id": "relay", "title": "Remote instruction",
+    "behaviors": [{
+      "id": "dispatch",
+      "title": "Revoking source authority can prevent dispatch while a sent instruction can still land",
+      "description": "Before dispatch the proxy needs relay authorization. Once sent, the message can reach a destination relay that accepts the origin even if the source ward has since changed.",
+      "participants": ["Pause", "Proxy", "Admin", "Destination"],
+      "assumptions": [
+        "The plan matches its code and arguments. The spell propagates relay errors. Funding, route and peer configuration suffice.",
+        "A separate authorized admin can deny the proxy. The receiver supplies the expected message origin."
+      ],
+      "refusal": "An early execution or a denied proxy leaves the plan intact.",
+      "unchanged": ["A destination revert leaves the source plan consumed."],
+      "limitations": ["No delivery guarantee, retries, fee model, target state verification or deployment evidence."],
+      "checks": [{
+        "id": "outcomes",
+        "title": "Waiting, a reverted call and a successful call are each possible at review",
+        "scope": "design", "intent": "possibility",
+        "spec": "dossiers/governance/relay.spock", "model": "relay"
+      }]
+    }]
+  }]
+}

@@ -1,0 +1,43 @@
+# Read-only MCP
+
+[Documentation](../README.md) · [CLI and Explorer](cli.md) · [Evidence records](evidence.md)
+
+Use this optional connection when an agent needs to inspect a Dossier workspace through the Model Context Protocol. It reads the same records as the CLI and Explorer. With a project open in Codex or Claude Code, the skills can also use the CLI directly.
+
+## Connection
+
+Configure a local [stdio client](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#stdio) to start one process for the intended project. Supply absolute paths for that installation. The following values open the bundled pool.
+
+| Setting | Value |
+| --- | --- |
+| Command | `node` |
+| Arguments, in order | `/absolute/path/to/dossier/bin/dossier`, `mcp`, `--root`, `/absolute/path/to/dossier/examples/pool` |
+| Transport | Standard input and output, MCP version `2025-11-25` |
+| Runtime | [Node.js](cli.md#runtime) alone for reading |
+
+For your own project, change the last argument to the directory containing the central `dossiers/` folder. The server requires an explicit root. Tools cannot switch roots. The client starts and stops the process. No port or automatic client registration is involved. Keep stdout available for protocol messages.
+
+Only connect a client permitted to read the project. Tools can return complete records, traces and cited files. A line citation can expose the entire source file. The server offers no build, proof, model execution, attestation or editing command. It does not update the index.
+
+## Tools
+
+| Name | Arguments | Result |
+| --- | --- | --- |
+| `dossier_search` | Optional `query`, `kind`, `limit`, `offset` | `hits` with record addresses, summaries and status |
+| `dossier_read` | `address` | Scoped catalog with applicable dossiers, investigations, guidance and evidence |
+| `dossier_related` | `address` or a `file:<path>` value for that argument, optional `limit`, `offset` | `links` with source, relation and target |
+| `dossier_source` | `path` | `path` and `text` for a currently cited file, including a Lean module |
+| `dossier_impact` | Dossier, check, investigation or evidence `address` | Affected checks, reviews, gaps and withdrawn findings |
+
+List queries default to 30 records. The maximum is 200. Results provide structured content and the same JSON as text. A tool that cannot read the requested record reports an error. A stale record is a successful lookup whose evidence needs review.
+
+## A proof and its consumers
+
+> Find the theorem about payment capacity. Does it cover a new fee that the pool pays before the claimant? Which decision would we have to revisit? Use saved records only.
+
+1. Call `dossier_search` with `{"kind":"theorem","query":"Pool.capacity"}`. Pass the returned address to `dossier_read`.
+2. Check `evidence[0].status` before reading the historical receipt. Compare `receipt.proof.type`, the assumptions and the limits. Open `lean/Pool.lean` with `dossier_source` to inspect the permitted calls.
+3. Follow `usedBy` or call `dossier_related` on the theorem. Read `investigations/funding` and its support links. A fee reduces the available funds without paying down the claim. The theorem omits that transition.
+4. Use `dossier_impact` for changes already reflected in the files. A hypothetical fee can put a question outside the theorem even while every receipt remains current.
+
+For a new proof or an updated comparison, use [Author and Review](../how-to/prove.md) in a workspace with the required tools.

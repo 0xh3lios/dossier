@@ -1,0 +1,25 @@
+{
+  "assessment": {
+    "address": "osm/updates/seed/first_two",
+    "implementation": {
+      "inputs": {
+        "@model": "68397e5af6cafa6312613cc4c700c2b049bf8b1ace258ce645e6009250f4979a",
+        "@context": "dee34b18655349985b36bf95c2ec9f0ba8257b241209a8e9a2a67fb760f00b93",
+        "@claim": "a9d097a34f7306f009684ed3d8d51302302d32af7d636b9810c457841585d398",
+        "guidance:authority-scope": "f937182ae9133b0dcb41a7827478f27340c2313fe850b3fcf29ff48c71353df6",
+        "source:src/osm.sol#L62-L88": "7fd4a3cca3f023d6be18e0f6d4e0e57f752a25eba06957882b0551a15c1bb79a",
+        "source:src/osm.sol#L108-L115": "e7ab1da04baba07b12cac757af45e809ed9e92d3414d292a28e3bf9c53d1cddf",
+        "source:src/osm.sol#L127-L153": "5efaa59a88395818699d0e304760adca5a4521f56602286037a2cdeb9a58a475",
+        "evidence:test/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
+        "evidence:test/run.sh": "85179c96800968093c8cd31d15efb75c9e8da99026ff46be51c1993baa467bfe",
+        "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
+        "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
+      },
+      "engine": "0.17.0",
+      "basis": "The reader guard is independent of ward authority. The local EVM tested an allowed reader after each eligible update from cleared buffers, plus refusal and restoration of access. In the model fixed reader permission and successful samples 11 and 12 suffice for the first promotion. This says nothing about obtaining that permission or the feed supplying valid prices.",
+      "assessedAt": "2026-12-15T00:35:10.949Z",
+      "outcome": "a64bee2127155475ab195f3ad669d2924402968bbe3947845e590ec53938a804"
+    }
+  },
+  "checksum": "d5343065e1c45e691462dca4084e8b90418c4c2873ea1ff16884c0ec443e04be"
+}

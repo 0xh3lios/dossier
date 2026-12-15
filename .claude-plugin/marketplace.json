@@ -1,0 +1,12 @@
+{
+  "name": "dossier",
+  "owner": { "name": "dossier" },
+  "description": "Maintain shared context, document behavior, establish checkpoints and investigate decisions with Spock and optional Lean proofs.",
+  "plugins": [
+    {
+      "name": "dossier",
+      "source": "./",
+      "description": "Explore system behavior with Spock and support decisions with evidence and optional Lean proofs."
+    }
+  ]
+}

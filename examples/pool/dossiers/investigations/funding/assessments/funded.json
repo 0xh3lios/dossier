@@ -1,0 +1,54 @@
+{
+  "assessment": {
+    "address": "investigations/funding/funded",
+    "implementation": {
+      "inputs": {
+        "@model": "f3a3224bad4cd98069c4cbbeca032a0462e9171fa85d8d337eb83a2be948bc2d",
+        "@context": "9bca4b7b9d0f9c0c947ccb0f177d16abdece8837d8065a807cfeb15246851e68",
+        "@claim": "e85d3d52f785b1aeba845fffc5a67c6f4c53688ced8154a5e8ec61ec9677464a",
+        "source:pool.mjs": "8226c7a97c80a771cc14669c887d92b19e14a2ff58100c88042342b6bf8c3f0c",
+        "evidence:pool.mjs": "1d67dc92a56aa1494567fc81a97fe3484c4195e8341d3c7064fa40ee6c6e1416",
+        "evidence:exercise.mjs": "0bd5aaf33e23af9dcde2b2a5a76f85d15fbb4f82c513e392875cb2ff85db937a",
+        "evidence:exercise.json": "ab7c0cd045dc242a79af888332fa1c71f2797b1520fdbe3d570e79dbfb4f692c"
+      },
+      "engine": "0.17.0",
+      "basis": "The funded path in exercise.json reproduces the Spock witness against Pool revision 1. Release(1) makes one unit free, contribution adds another and pay(2) leaves zero due. The received flag constrains only the search. The implementation permits further contributions.",
+      "assessedAt": "2026-12-15T03:20:42.476Z",
+      "outcome": "2f6c4db0551fe7a311645c85f7252fbeda7c7e287a6b4ea7518b8b88696446a3"
+    },
+    "operation": {
+      "inputs": {
+        "@model": "f3a3224bad4cd98069c4cbbeca032a0462e9171fa85d8d337eb83a2be948bc2d",
+        "@mapping:dossiers/pool/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
+        "@snapshot:balance.json": "9591dc9bdc382746b65462900038d57b7de6fb828b9867741336079386b17c4e",
+        "@claim": "e85d3d52f785b1aeba845fffc5a67c6f4c53688ced8154a5e8ec61ec9677464a",
+        "@startTrace:start.jsonl": "ed8bf174682215b3b33148d2060d707510e25fa67efc904de74059bd63a739a8",
+        "evidence:observation.json": "aa960e717865f0d36b40307226890581b6c609b56c181dbdb2f832a0b4cfde93",
+        "evidence:calculate.mjs": "372dd69eb66c12642690859ef0bf72bcc1afff4748a7ac03803e72890bb48cf0",
+        "evidence:exercise.mjs": "0bd5aaf33e23af9dcde2b2a5a76f85d15fbb4f82c513e392875cb2ff85db937a",
+        "@replay": "964871c31a407ebf39b0a858403855376dc57eb6e612edcef427eac254a80b1c"
+      },
+      "engine": "0.17.0",
+      "basis": "Both raw decimal amounts exceed safe integer precision. BigInt subtraction leaves one locked unit. The JavaScript getter independently matches the three bound balances at Pool::open. The fourth field tracks a modeled choice. No deployment was observed.",
+      "assessedAt": "2026-12-15T03:20:42.793Z",
+      "outcome": "2f6c4db0551fe7a311645c85f7252fbeda7c7e287a6b4ea7518b8b88696446a3"
+    },
+    "reasoning": {
+      "inputs": {
+        "@model": "f3a3224bad4cd98069c4cbbeca032a0462e9171fa85d8d337eb83a2be948bc2d",
+        "evidence/pool/balance": "8a16880e45482991a4309395e2fb98d4e441dc41ffe4610cc7f96e0f5d44ad47",
+        "evidence/pool/exercise": "fc0939063c4a9f8109853afae0e49213870e9f5046dcb5fb3b1c4f46a04f757b",
+        "@support": "c7d14bf062b7e23bb1d2b2ba6c9aceb3332dacc97d5beed9c60be67a046594d3",
+        "@claim": "e85d3d52f785b1aeba845fffc5a67c6f4c53688ced8154a5e8ec61ec9677464a",
+        "@context": "9bca4b7b9d0f9c0c947ccb0f177d16abdece8837d8065a807cfeb15246851e68",
+        "@mapping:dossiers/pool/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
+        "@snapshot:balance.json": "9591dc9bdc382746b65462900038d57b7de6fb828b9867741336079386b17c4e"
+      },
+      "engine": "0.17.0",
+      "basis": "The calculation supplies one releasable unit. The funded JavaScript exercise and Spock witness agree after each successful call. This establishes one path and assumes an external contribution is available. It supplies no guarantee that payment occurs.",
+      "assessedAt": "2026-12-15T03:25:08.471Z",
+      "outcome": "2f6c4db0551fe7a311645c85f7252fbeda7c7e287a6b4ea7518b8b88696446a3"
+    }
+  },
+  "checksum": "0bf0daf7730cf8300ce70388caac85e4eb5cb806e2c831f5f77331d4c8109048"
+}

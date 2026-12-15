@@ -1,0 +1,115 @@
+// One lot equals the entire wipe amount computed for the selected urn.
+const FUNDED: Bool;
+const WIPE_ACCESS: Bool;
+const WIPE_ALLOWANCES: Bool;
+const OTHER_ALLOWANCE: Bool;
+const ALLOW_TOPUP: Bool;
+const RESERVE: Bool;
+
+struct Buffer {
+    requested: Bool,
+    cash: Bool,
+    spent: Bool,
+    paid: Bool,
+}
+
+impl Buffer {
+    action open() -> Buffer {
+        Buffer { requested: false, cash: FUNDED, spent: false, paid: false }
+    }
+
+    // Requests and responses are explicit environment choices. A refusal
+    // allows another request. There is at most one successful contribution.
+    action request(self) -> Buffer {
+        require !self.requested && !self.cash && !self.spent && !self.paid;
+        Self {
+            ..self,
+            requested: true,
+        }
+    }
+
+    action decline(self) -> Buffer {
+        require self.requested;
+        Self {
+            ..self,
+            requested: false,
+        }
+    }
+
+    action contribute(self) -> Buffer {
+        require ALLOW_TOPUP && self.requested;
+        Self {
+            ..self,
+            requested: false,
+            cash: true,
+        }
+    }
+
+    // Conditional on an executable alternative use, beyond the allowance alone.
+    action other_use(self) -> Buffer {
+        require self.cash && OTHER_ALLOWANCE && !RESERVE;
+        Self {
+            ..self,
+            cash: false,
+            spent: true,
+        }
+    }
+
+    action wipe(self) -> Buffer {
+        require self.cash && WIPE_ACCESS && WIPE_ALLOWANCES;
+        Self {
+            ..self,
+            cash: false,
+            paid: true,
+        }
+    }
+
+    action next(self) -> Buffer {
+        any { self.request(), self.decline(), self.contribute(), self.other_use(), self.wipe() }
+    }
+
+    fn settled(self) -> Bool {
+        self.paid
+    }
+
+    fn possible() -> Temporal {
+        possibly(Buffer::settled)
+    }
+
+    fn preserved() -> Temporal {
+        always(possibly(Buffer::settled))
+    }
+
+    fn guaranteed() -> Temporal {
+        inevitably(Buffer::settled)
+    }
+}
+
+model possible {
+    const ALLOW_TOPUP = true;
+    const RESERVE = false;
+    init = Buffer::open;
+    next = Buffer::next;
+    deadlock = false;
+    properties = [Buffer::possible];
+}
+
+model alone {
+    ..possible;
+    const ALLOW_TOPUP = false;
+}
+
+model shared {
+    ..possible;
+    properties = [Buffer::preserved];
+}
+
+model reserved {
+    ..shared;
+    const RESERVE = true;
+}
+
+model progress {
+    ..reserved;
+    properties = [Buffer::guaranteed];
+}

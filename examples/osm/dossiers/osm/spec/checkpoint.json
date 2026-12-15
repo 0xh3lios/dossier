@@ -1,0 +1,21 @@
+{
+  "init": "Oracle::checkpoint",
+  "bind": {
+    "CURRENT": "current",
+    "NEXT": "next",
+    "CURRENT_VALID": "currentValid",
+    "NEXT_VALID": "nextValid",
+    "STOPPED": "stopped",
+    "READER": "reader",
+    "WARD": "ward",
+    "ZZZ": "zzz",
+    "NOW": "now",
+    "HOP": "hop"
+  },
+  "assumptions": [
+    "The reader and ward retain their recorded permissions during the modeled call."
+  ],
+  "unknowns": [
+    "The checkpoint leaves the next source response and the timing of a future call open."
+  ]
+}

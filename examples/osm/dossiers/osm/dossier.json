@@ -1,0 +1,420 @@
+{
+  "kind": "codebase",
+  "title": "Oracle Security Module",
+  "summary": "The OSM holds a current quote and stages the next one. A ward can stop updates without clearing either quote. A separate call clears both.",
+  "revision": "ec26fd0e081dc815ca50064130fba5cdfde0cddb",
+  "scope": "One OSM, its source feed, callers and administrative controls. The historical example covers PIP_SKY at Ethereum block 26,038,516.",
+  "coverageGoal": {
+    "target": "Explain how each quote becomes readable and what changes when a ward intervenes between updates.",
+    "remaining": [
+      "Model a ward revoking reader permission between updates and check the reader’s next call.",
+      "Trace the first update after a source change with a sample from the old source still staged."
+    ]
+  },
+  "actors": {
+    "Reader": "An address with bud set to 1 can read quotes. The reader can be a contract.",
+    "Ward": "An address with wards set to 1 can administer the OSM. A ward needs separate read permission to inspect quotes.",
+    "Keeper": "Any address can call poke(). The model makes no guarantee that a caller acts.",
+    "Source": "The configured upstream feed supplies a value and a validity flag."
+  },
+  "state": {
+    "cur": "Current value and validity returned by peek().",
+    "nxt": "Staged value and validity returned by peep().",
+    "stopped": "A value of 1 blocks updates. Each quote keeps its own validity flag.",
+    "zzz and hop": "A valid update sets zzz to the start of the current interval. The next update becomes eligible at zzz + hop if the OSM is running.",
+    "bud and wards": "Independent reader and administrative permissions."
+  },
+  "relationships": [
+    "The OSM calls peek() on its configured source. Permitted downstream readers call peek(), peep() or read() on the OSM.",
+    "A change to an OSM quote alone leaves downstream use unknown. Each consumer needs separate evidence."
+  ],
+  "limitations": [
+    "The finite models use fixed reader and ward permissions and one source. They exclude source reverts, truncation, overflow and reentrancy.",
+    "The checkpoint covers one deployment at one block. A quote can remain valid as it ages."
+  ],
+  "deployments": {
+    "pip-sky": {
+      "name": "PIP_SKY · SKY/USD",
+      "network": "ethereum",
+      "address": "0x511485bbd96e7e3a056a8d1b84c5071071c52d6f",
+      "revision": "ec26fd0e081dc815ca50064130fba5cdfde0cddb",
+      "description": "The recorded executable comparison matches the pinned source after excluding compiler metadata. The metadata differs. Original build provenance remains unresolved. One model unit is 10⁻¹⁰ USD per SKY."
+    }
+  },
+  "conditions": [
+    {
+      "id": "readable",
+      "title": "Readable current quote",
+      "meaning": "The caller has reader permission and the current slot is valid. The caller can use read() even while updates are stopped.",
+      "behaviors": [
+        "quotes/permissions",
+        "quotes/read",
+        "operations/stop"
+      ],
+      "predicates": [
+        "Oracle::reads_agree"
+      ],
+      "limits": [
+        "Validity alone says nothing about the age of the quote."
+      ]
+    },
+    {
+      "id": "staged",
+      "title": "First sample staged",
+      "meaning": "After a valid first update from empty slots, the next slot holds the sample and the current slot is still invalid. A permitted reader can inspect the staged sample with peep().",
+      "behaviors": [
+        "updates/seed",
+        "updates/poke",
+        "quotes/read"
+      ],
+      "predicates": [
+        "Oracle::first_staged",
+        "Oracle::first_quote"
+      ],
+      "limits": [
+        "Time alone cannot promote the sample."
+      ]
+    },
+    {
+      "id": "eligible",
+      "title": "Update interval elapsed",
+      "meaning": "The current time has reached the stored timestamp plus the configured interval. A successful promotion also requires updates to be running and a valid source response.",
+      "behaviors": [
+        "updates/clock",
+        "updates/poke",
+        "operations/stop"
+      ],
+      "predicates": [
+        "Oracle::update_effects"
+      ]
+    },
+    {
+      "id": "stopped",
+      "title": "Updates stopped",
+      "meaning": "The stop flag blocks poke(). A ward can reach this state with stop() while preserving the buffers or with void() while clearing both.",
+      "behaviors": [
+        "operations/stop",
+        "updates/poke",
+        "quotes/read"
+      ],
+      "predicates": [
+        "Oracle::control_effects",
+        "Oracle::same_buffers"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "quotes",
+      "title": "Quote access",
+      "behaviors": [
+        {
+          "id": "read",
+          "title": "A permitted reader can inspect the current and staged quotes separately",
+          "description": "peek() returns the current value and its validity flag. peep() returns the staged pair. read() returns the current value only when its flag is true.",
+          "participants": [
+            "Reader",
+            "Ward"
+          ],
+          "sources": [
+            "src/osm.sol#L77-L88",
+            "src/osm.sol#L142-L153"
+          ],
+          "refusal": "All three calls revert without reader permission. If the current slot is empty, a permitted reader gets (0, false) from peek() and a revert from read().",
+          "unchanged": [
+            "Reads leave both buffers and the update clock intact."
+          ],
+          "checks": [
+            {
+              "id": "access",
+              "title": "Reader permission and quote validity determine which reads succeed",
+              "scope": "design",
+              "intent": "safety",
+              "boundary": "The model varies reader and ward permissions, the stopped flag and both slots before and after one administrative call. Each slot can be empty, valid at zero or valid at a representative positive value.",
+              "spec": "dossiers/osm/spec/osm.spock",
+              "model": "access",
+              "evidence": [
+                "test/OSM.t.sol",
+                "test/run.sh",
+                "test/value.sol",
+                "test/README.md"
+              ]
+            },
+            {
+              "id": "observed",
+              "title": "The recorded PIP_SKY reads agree with the stored quotes and stopped flag",
+              "intent": "conformance",
+              "boundary": "One observation at Ethereum block 26,038,516 covers both getters from the permitted reader and the stopped flag. The trace contains no state transition.",
+              "spec": "dossiers/osm/spec/osm.spock",
+              "model": "observed",
+              "snapshot": "observations/checkpoint.json",
+              "evidence": [
+                "observations/reads.json",
+                "observations/decode.mjs",
+                "observations/README.md"
+              ],
+              "mode": "trace",
+              "trace": "observations/peek.jsonl",
+              "implementationEvidence": [
+                "test/OSM.t.sol",
+                "test/run.sh",
+                "test/value.sol",
+                "test/README.md"
+              ],
+              "mapping": "dossiers/osm/spec/checkpoint.json"
+            }
+          ],
+          "implications": [
+            "A reader must check the flag to distinguish a valid zero quote from an empty slot."
+          ]
+        },
+        {
+          "id": "permissions",
+          "guidance": [
+            "authority-scope"
+          ],
+          "title": "A ward can grant and revoke reader permission",
+          "description": "kiss() sets bud to 1 for a nonzero address. diss() sets it to 0. Each operation also accepts a batch of addresses.",
+          "participants": [
+            "Ward",
+            "Reader"
+          ],
+          "sources": [
+            "src/osm.sol#L53-L60",
+            "src/osm.sol#L157-L177"
+          ],
+          "limitations": [
+            "The local contract tests cover individual grants and revocations. The model fixes reader permission and excludes batch changes."
+          ],
+          "checks": [],
+          "refusal": "Both operations revert for callers without ward authority. A zero address in a batch of grants makes the entire call revert."
+        }
+      ]
+    },
+    {
+      "id": "updates",
+      "title": "Quote updates",
+      "coverageGoal": {
+        "target": "Establish when a staged quote can become current, including after a change to the update interval.",
+        "remaining": [
+          "Change hop between updates. Check that zzz stays fixed and compare poke() just before and at the new deadline."
+        ]
+      },
+      "behaviors": [
+        {
+          "id": "poke",
+          "title": "A valid update copies the staged slot into the current slot",
+          "description": "When the OSM is running, poke() can call the source at or after zzz + hop. A valid response copies the value and flag from nxt into cur, stages the new sample and sets zzz to the start of the current interval. With both slots empty, the first valid update stages a quote and leaves cur empty.",
+          "participants": [
+            "Keeper",
+            "Source",
+            "Reader"
+          ],
+          "sources": [
+            "src/osm.sol#L62-L83",
+            "src/osm.sol#L108-L120",
+            "src/osm.sol#L127-L140"
+          ],
+          "refusal": "An early call or a call while stopped reverts. If the source returns a false validity flag, poke() completes without updating the OSM.",
+          "unchanged": [
+            "A rejected call or an invalid sample leaves both quotes and zzz unchanged."
+          ],
+          "checks": [
+            {
+              "id": "updates",
+              "title": "Only an eligible call with a valid sample updates the buffers and clock",
+              "scope": "design",
+              "intent": "safety",
+              "boundary": "One poke() attempt per case, with valid and invalid samples before, at and after an aligned interval boundary. The cases include a skipped interval.",
+              "spec": "dossiers/osm/spec/osm.spock",
+              "model": "updates",
+              "evidence": [
+                "test/OSM.t.sol",
+                "test/run.sh",
+                "test/value.sol",
+                "test/README.md"
+              ]
+            },
+            {
+              "id": "advance",
+              "title": "The staged PIP_SKY quote can become current at 07:00 UTC",
+              "intent": "possibility",
+              "boundary": "The first eligible timestamp falls 409 seconds after the checkpoint. The model assumes a block at that time, a caller and a hypothetical valid sample equal to the recorded current price.",
+              "spec": "dossiers/osm/spec/osm.spock",
+              "model": "advance",
+              "snapshot": "observations/checkpoint.json",
+              "evidence": [
+                "observations/reads.json",
+                "observations/decode.mjs",
+                "observations/README.md"
+              ],
+              "implementationEvidence": [
+                "test/OSM.t.sol",
+                "test/run.sh",
+                "test/value.sol",
+                "test/README.md"
+              ],
+              "mapping": "dossiers/osm/spec/checkpoint.json",
+              "startTrace": "observations/peek.jsonl"
+            }
+          ],
+          "implications": [
+            "After an invalid sample, a caller can retry at the same timestamp. A valid sample on that retry can make a previously staged quote current."
+          ]
+        },
+        {
+          "id": "seed",
+          "title": "Two valid updates establish the first current quote",
+          "description": "With both slots empty, the first valid update stages a quote. The next valid update makes it current. Waiting alone leaves both slots unchanged.",
+          "participants": [
+            "Keeper",
+            "Source",
+            "Reader"
+          ],
+          "sources": [
+            "src/osm.sol#L62-L88",
+            "src/osm.sol#L108-L115",
+            "src/osm.sol#L127-L153"
+          ],
+          "checks": [
+            {
+              "id": "first_two",
+              "guidance": [
+                "authority-scope"
+              ],
+              "title": "A permitted reader can read the first sample after two valid updates",
+              "scope": "design",
+              "intent": "possibility",
+              "boundary": "The model starts with empty slots and a permitted reader. Two valid samples arrive one interval apart.",
+              "spec": "dossiers/osm/spec/osm.spock",
+              "model": "first_two",
+              "evidence": [
+                "test/OSM.t.sol",
+                "test/run.sh",
+                "test/value.sol",
+                "test/README.md"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "clock",
+          "title": "A ward can change the update interval while preserving the stored timestamp",
+          "description": "step() sets hop to a positive number of seconds. The next valid update aligns zzz to the new interval.",
+          "participants": [
+            "Ward",
+            "Keeper"
+          ],
+          "sources": [
+            "src/osm.sol#L112-L120",
+            "src/osm.sol#L127-L140"
+          ],
+          "refusal": "A zero interval reverts.",
+          "limitations": [
+            "The timing checks use a fixed interval. Changes to hop between updates remain unmodeled."
+          ],
+          "checks": [],
+          "unchanged": [
+            "step() leaves zzz unchanged."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "title": "Suspension, clearing and restart",
+      "behaviors": [
+        {
+          "id": "stop",
+          "title": "Stopping updates preserves both quotes",
+          "description": "A ward can call stop() to block poke(). A permitted reader can still inspect both slots with peek() and peep(). The same reader needs a valid current quote for read() to succeed. A ward can call void() to stop updates and clear both slots, or start() to allow updates again.",
+          "participants": [
+            "Ward",
+            "Reader",
+            "Keeper"
+          ],
+          "sources": [
+            "src/osm.sol#L53-L64",
+            "src/osm.sol#L77-L88",
+            "src/osm.sol#L97-L102",
+            "src/osm.sol#L122-L125",
+            "src/osm.sol#L131-L153"
+          ],
+          "unchanged": [
+            "stop() preserves both values and validity flags, reader permissions and zzz.",
+            "start() preserves the contents of both buffers, including empty slots after void()."
+          ],
+          "refusal": "Each administrative call reverts without ward authority. Immediately after void(), read() reverts even for a permitted reader.",
+          "assumptions": [
+            "The reader inspects the quotes immediately after one administrative action, with no intervening update or permission change."
+          ],
+          "checks": [
+            {
+              "id": "controls",
+              "title": "Only wards can stop, restart or clear the OSM, and only clearing empties both slots",
+              "scope": "design",
+              "intent": "safety",
+              "boundary": "The model tries one administrative call for every combination of reader and ward permissions, the stopped flag and representative slot contents.",
+              "spec": "dossiers/osm/spec/osm.spock",
+              "model": "controls",
+              "evidence": [
+                "test/OSM.t.sol",
+                "test/run.sh",
+                "test/value.sol",
+                "test/README.md"
+              ]
+            },
+            {
+              "id": "validity",
+              "title": "Stopping makes the current quote invalid for the permitted reader",
+              "intent": "safety",
+              "boundary": "The model starts from the recorded running PIP_SKY state. A ward calls stop() once. The check requires a successful stop and a false validity flag from the permitted reader’s next peek().",
+              "spec": "dossiers/osm/spec/osm.spock",
+              "model": "stop",
+              "snapshot": "observations/checkpoint.json",
+              "evidence": [
+                "observations/reads.json",
+                "observations/decode.mjs",
+                "observations/README.md"
+              ],
+              "implementationEvidence": [
+                "test/OSM.t.sol",
+                "test/run.sh",
+                "test/value.sol",
+                "test/README.md"
+              ],
+              "mapping": "dossiers/osm/spec/checkpoint.json",
+              "startTrace": "observations/peek.jsonl"
+            }
+          ],
+          "implications": [
+            "A permitted reader can still obtain an old quote with a true validity flag after stop(). After void(), restarting alone leaves the reader without a valid current quote."
+          ]
+        },
+        {
+          "id": "administration",
+          "guidance": [
+            "authority-scope"
+          ],
+          "title": "A ward can grant or revoke ward authority and replace the source",
+          "description": "rely() grants ward authority. deny() revokes it. change() sets the upstream address.",
+          "participants": [
+            "Ward",
+            "Source"
+          ],
+          "sources": [
+            "src/osm.sol#L53-L60",
+            "src/osm.sol#L104-L106"
+          ],
+          "limitations": [
+            "Changes to the set of wards and migration to a new source are outside the current model."
+          ],
+          "checks": [],
+          "unchanged": [
+            "Changing the source leaves the current and staged quotes in place."
+          ]
+        }
+      ]
+    }
+  ]
+}

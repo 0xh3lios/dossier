@@ -1,0 +1,82 @@
+{
+  "title": "Full payment with one additional unit",
+  "objective": "Determine whether making one extra unit available permits full payment from the same starting balances.",
+  "baseline": "pool/claims/payment/short",
+  "assumptions": [
+    "The extra unit can be contributed once. A caller can leave the pool idle."
+  ],
+  "limitations": [
+    "An available payment can remain unrequested."
+  ],
+  "support": [
+    {
+      "record": "evidence/pool/capacity",
+      "relation": "reviewed",
+      "basis": "Map locked, free and due directly. Count successful payments and contributions along the path. An excluded refusal preserves these balances. Spock’s received flag limits contributions in this study. The theorem allows every nonnegative amount and finite sequence."
+    }
+  ],
+  "groups": [
+    {
+      "id": "funding",
+      "title": "Effect of a contribution",
+      "premises": [
+        "One locked unit, no free funds and two units due."
+      ],
+      "sameBindings": true,
+      "outcomes": [
+        "Full payment possible",
+        "Outstanding amount"
+      ],
+      "alternatives": [
+        {
+          "check": "pool/claims/payment/short",
+          "change": "Use only existing assets"
+        },
+        {
+          "check": "funded",
+          "change": "Allow one contribution of one unit"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "funded",
+      "title": "A sequence can pay the claim in full",
+      "intent": "possibility",
+      "scope": "counterfactual",
+      "boundary": "The same release, payment and inaction choices, plus an optional one-unit contribution at most once.",
+      "spec": "dossiers/pool/pool.spock",
+      "model": "funded",
+      "snapshot": "balance.json",
+      "mapping": "dossiers/pool/mapping.json",
+      "startTrace": "start.jsonl",
+      "evidence": [
+        "observation.json",
+        "calculate.mjs",
+        "exercise.mjs"
+      ],
+      "implementationEvidence": [
+        "pool.mjs",
+        "exercise.mjs",
+        "exercise.json"
+      ],
+      "support": [
+        {
+          "record": "evidence/pool/balance",
+          "relation": "reviewed",
+          "basis": "The initial locked value excludes the fixed reservation. Subtract the raw decimal amounts before converting the small difference to a model integer."
+        },
+        {
+          "record": "evidence/pool/exercise",
+          "relation": "differential",
+          "basis": "Compare the successful calls and ending balances with the corresponding model paths. Failed JavaScript attempts preserve all three balances. Spock represents their balance effect by inaction."
+        }
+      ]
+    }
+  ],
+  "conclusion": {
+    "text": "The pool can release one unit against two due. Release and payment alone cannot cover the shortfall, even with partial payments. A single contribution of one unit permits full payment. Release one, contribute one and pay two. The same sequence succeeded on the illustrative JavaScript pool. A caller may still leave the claim unpaid.",
+    "comparison": "ffa51beca75532947f9f10d727df73c64f0748bf5d44be188f4cc2b8ddff0c23"
+  }
+}

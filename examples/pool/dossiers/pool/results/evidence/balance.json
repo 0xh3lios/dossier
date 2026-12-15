@@ -1,0 +1,15 @@
+{
+  "receipt": {
+    "address": "evidence/pool/balance",
+    "inputs": {
+      "@record": "3ec50fc1a54d02fdfcabd44b8c10278858bc342c8ddfb6e61806a62a47a7920f",
+      "observation.json": "aa960e717865f0d36b40307226890581b6c609b56c181dbdb2f832a0b4cfde93",
+      "calculate.mjs": "372dd69eb66c12642690859ef0bf72bcc1afff4748a7ac03803e72890bb48cf0",
+      "balance.json": "57f2b2a47893403b68299f9a28d3df7f14af1f45976625c0eb291daabcb0c553"
+    },
+    "recordedAt": "2026-12-15T03:19:59.714Z",
+    "status": "calculated",
+    "basis": "Recomputed the difference with BigInt from observation.json before converting it to a safe integer. The output is one locked unit, zero free and two due. These are illustrative balances."
+  },
+  "checksum": "f1589fc24db4fe18260d57705e1a129b851d83d0f2ea2e83143ae4295985349e"
+}

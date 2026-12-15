@@ -1,0 +1,10 @@
+{
+  "init": "Pool::open",
+  "bind": {
+    "LOCKED": "locked",
+    "FREE": "free",
+    "DUE": "due"
+  },
+  "assumptions": ["The reservation remains unavailable to this claim."],
+  "unknowns": ["The availability of an external contributor is hypothetical."]
+}

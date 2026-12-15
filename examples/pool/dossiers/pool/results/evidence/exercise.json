@@ -1,0 +1,16 @@
+{
+  "receipt": {
+    "address": "evidence/pool/exercise",
+    "inputs": {
+      "@record": "951dc6544607ebdcdcb8549650718636d854096b0f43200ffa9195f2e6a52e0f",
+      "observation.json": "aa960e717865f0d36b40307226890581b6c609b56c181dbdb2f832a0b4cfde93",
+      "pool.mjs": "1d67dc92a56aa1494567fc81a97fe3484c4195e8341d3c7064fa40ee6c6e1416",
+      "exercise.mjs": "0bd5aaf33e23af9dcde2b2a5a76f85d15fbb4f82c513e392875cb2ff85db937a",
+      "exercise.json": "ab7c0cd045dc242a79af888332fa1c71f2797b1520fdbe3d570e79dbfb4f692c"
+    },
+    "recordedAt": "2026-12-15T03:20:00.018Z",
+    "status": "executed",
+    "basis": "Ran exercise.mjs and inspected all seven call results in exercise.json. The two refusals leave all three balances unchanged. The funded path ends with nothing due."
+  },
+  "checksum": "beaeed2431b3ff2374694f38cedd3fbea878dd6288c98f95c320671f5b5890ff"
+}

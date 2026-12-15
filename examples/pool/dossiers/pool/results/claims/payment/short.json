@@ -1,0 +1,196 @@
+{
+  "result": {
+    "engine": "0.17.0",
+    "checkedAt": "2026-12-15T03:20:08.002Z",
+    "inputs": {
+      "@check": "406a7e0ed63148b73bde68655cc8ee2e495ffd1c051089dcbc0277db63118c95",
+      "file:dossiers/pool/pool.spock": "176075a18309a7ff2df03dc076123f670e6de9b536e570383ebf3fa8f8910fdb",
+      "@boundModel": "3a4e343ff34e5d6f65aacf303902ddfb6543da99ce98beafa66df6b97dc9f318"
+    },
+    "digest": "bbb67305cbf9d834d88e2cccadcc0fe52c74af70b4dcaa74d59864693f1b02b2",
+    "status": "violated",
+    "report": {
+      "version": 1,
+      "spec": "dossiers/pool/pool.spock",
+      "model": "dossier_snapshot",
+      "outcome": {
+        "kind": "property",
+        "name": "Pool::payable"
+      },
+      "distinct": 3,
+      "generated": 9,
+      "depth": 3,
+      "seconds": 0.002838458,
+      "unchecked": [],
+      "trace": [
+        {
+          "action": null,
+          "args": [],
+          "state": {
+            "locked": 1,
+            "free": 0,
+            "due": 2,
+            "received": false
+          }
+        }
+      ],
+      "trace_kind": "branching_prefix",
+      "expected": "property(Pool::payable)",
+      "expectation_matched": true,
+      "passed": false
+    },
+    "detail": "Spock found a violation of Pool::payable.",
+    "native": {
+      "model": "dossier_snapshot",
+      "init": "Pool::open",
+      "next": "Pool::ordinary",
+      "assumptions": [],
+      "properties": [
+        {
+          "name": "Pool::payable",
+          "kind": "temporal"
+        }
+      ],
+      "predicates": [
+        "Pool::settled"
+      ],
+      "deadlock": true,
+      "fields": [
+        {
+          "name": "locked",
+          "type": "Int"
+        },
+        {
+          "name": "free",
+          "type": "Int"
+        },
+        {
+          "name": "due",
+          "type": "Int"
+        },
+        {
+          "name": "received",
+          "type": "Bool"
+        }
+      ],
+      "opportunities": {
+        "actions": 3,
+        "guards": 5,
+        "writes": 12
+      },
+      "truncated": false,
+      "actions": [
+        {
+          "name": "Pool::release",
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "Int"
+            }
+          ],
+          "guards": [
+            "0 < amount",
+            "amount <= self.locked"
+          ]
+        },
+        {
+          "name": "Pool::pay",
+          "parameters": [
+            {
+              "name": "amount",
+              "type": "Int"
+            }
+          ],
+          "guards": [
+            "0 < amount",
+            "amount <= self.free",
+            "amount <= self.due"
+          ]
+        },
+        {
+          "name": "Pool::ordinary",
+          "parameters": [],
+          "guards": []
+        }
+      ],
+      "constants": [
+        {
+          "name": "LOCKED",
+          "type": "Int",
+          "value": "1"
+        },
+        {
+          "name": "FREE",
+          "type": "Int",
+          "value": "0"
+        },
+        {
+          "name": "DUE",
+          "type": "Int",
+          "value": "2"
+        }
+      ]
+    },
+    "startReplay": {
+      "digest": "ed8bf174682215b3b33148d2060d707510e25fa67efc904de74059bd63a739a8",
+      "status": "matches",
+      "report": {
+        "version": 1,
+        "spec": "dossiers/pool/pool.spock",
+        "model": "dossier_start",
+        "trace": "start.jsonl",
+        "outcome": {
+          "kind": "matches"
+        },
+        "states": 1,
+        "matched": 1,
+        "most": 1,
+        "generated": 1,
+        "seconds": 0.003030084,
+        "behavior": [
+          {
+            "line": 1,
+            "action": null,
+            "args": [],
+            "state": {
+              "locked": 1,
+              "free": 0,
+              "due": 2,
+              "received": false
+            }
+          }
+        ],
+        "coverage": {
+          "actions": [],
+          "leaf_actions": [
+            "Pool::release",
+            "Pool::pay",
+            "Pool::ordinary"
+          ],
+          "missing_actions": [
+            "Pool::release",
+            "Pool::pay",
+            "Pool::ordinary"
+          ],
+          "observed_fields": [
+            "due",
+            "free",
+            "locked"
+          ],
+          "spec_fields": [
+            "locked",
+            "free",
+            "due",
+            "received"
+          ],
+          "missing_fields": [
+            "received"
+          ],
+          "stutters": 0
+        }
+      },
+      "detail": "At least one behavior matches all recorded observations."
+    }
+  },
+  "checksum": "d9a7d46d2891539395269cad64c2fdcf1cfc69eb742b63f597df9a0597a3757b"
+}
