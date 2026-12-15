@@ -31,7 +31,7 @@ export function views(page: Page): View[] {
     case "investigation":
       list.push(["", "Overview"]);
       if (page.investigation.checks.length + page.investigation.references.length)
-        list.push(["compare", "Compare"], ["checks", "All checks", page.investigation.checks.length + page.investigation.references.length]);
+        list.push(["compare", "Compare"], ["checks", "Propositions", page.investigation.checks.length + page.investigation.references.length]);
   }
   list.push(["connections", "Connections"]);
   return list;

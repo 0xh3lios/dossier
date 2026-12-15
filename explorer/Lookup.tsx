@@ -10,15 +10,17 @@ import { kinds, type SearchHit } from "../src/records.ts";
 import type { Catalog } from "../src/types.ts";
 import { type Filter, loadSource, participantMatches, searchPage, sourceUrl, useRequest } from "./api.ts";
 import { helpFor } from "./help.ts";
-import { hitLabel, hitPath, type Page } from "./reader.ts";
+import { hitLabel, hitPath, recordGroup, type Page } from "./reader.ts";
 
 const icons = {
+  relationship: ArrowUpRight,
   theorem: FileText, execution: SquareCheck, calculation: FileCode,
   dossier: Folder, section: ListTree, behavior: Workflow, check: SquareCheck, investigation: ScanSearch, guidance: BookOpen,
 };
 const filters = {
+  relationship: "Relationships",
   theorem: "Theorems", calculation: "Calculations", execution: "Executions",
-  dossier: "Dossiers", section: "Sections", behavior: "Behaviors", check: "Checks",
+  dossier: "Dossiers", section: "Sections", behavior: "Behaviors", check: recordGroup("check"),
   investigation: "Investigations", guidance: "Guidance",
 };
 

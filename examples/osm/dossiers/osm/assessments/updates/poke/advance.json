@@ -14,10 +14,10 @@
         "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
         "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The timing guard permits a running OSM to update at zzz + hop. In the local EVM an early call reverted and a valid sample at the gate promoted the staged quote.",
-      "assessedAt": "2026-12-15T00:35:10.883Z",
-      "outcome": "9d335e3cfb657202da044ea43dd98a7b99d7b6a3bf6a4b9be95c7e90cb5f0296"
+      "assessedAt": "2026-12-15T16:03:46.487Z",
+      "outcome": "f679d81965e90da94384c195d5cf7bc75978ee37e8d3d2318466dd33b8670c2b"
     },
     "operation": {
       "inputs": {
@@ -32,11 +32,11 @@
         "evidence:observations/README.md": "342728001bd78c9c85513701d6e6c4f238f6774f3d330efba3bbb0dd8d1f6334",
         "@replay": "c51b78b484281bd2610ee58722199cbe2d3f5451695b834a28f20ff353aa5070"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The recorded clock reads place the gate 409 seconds ahead. A block at the gate, a caller and an upstream sample equal to the current value are assumptions. The initial replay matched the getter fields with Oracle::checkpoint. Timing comes from the bound clock values.",
-      "assessedAt": "2026-12-15T02:42:29.190Z",
-      "outcome": "9d335e3cfb657202da044ea43dd98a7b99d7b6a3bf6a4b9be95c7e90cb5f0296"
+      "assessedAt": "2026-12-15T16:03:46.487Z",
+      "outcome": "f679d81965e90da94384c195d5cf7bc75978ee37e8d3d2318466dd33b8670c2b"
     }
   },
-  "checksum": "9fa4a32f48a318090cc7a727c8787fc44fb5cd1edff680b43042af05f5993be3"
+  "checksum": "f0bfa64e65bd794b1baca31a37f7e130e0d5e374b05af38ab7ca3aa164e440cd"
 }

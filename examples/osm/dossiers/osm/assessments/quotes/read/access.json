@@ -13,11 +13,11 @@
         "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
         "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The reader guard and all three return conditions follow the cited Solidity. The local EVM exercised denied and restored access, empty buffers and both populated quotes. Valid zero is a model case.",
-      "assessedAt": "2026-12-15T00:35:10.614Z",
-      "outcome": "6f7b95b3ce252f474a72515266759570fc0780811243f45f8a0826ef58e2d8a2"
+      "assessedAt": "2026-12-15T16:03:46.481Z",
+      "outcome": "a1a47c81abf2a29bcd7dd313a70c2a1ec9c53940bdf2ba9a4fa00728098a40b1"
     }
   },
-  "checksum": "c23cd7dca967875b38a6dbf1429334c0513ff1de173c3e69befd899f4ef0cdfc"
+  "checksum": "1dd3870cf7ebb21b01e0f029f7c1f8363b715474fb030ff5f16f89b350f19066"
 }

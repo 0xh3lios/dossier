@@ -42,8 +42,9 @@ test("explicit execution saves selected Spock settings and indexes only current 
   const poke = native.actions.find(a => a.name === "Oracle::poke")!;
   assert.deepEqual(poke.parameters, [{name:"sample",type:"Int"}, {name:"valid",type:"Bool"}]);
   assert.deepEqual(native.actions.find(a => a.name === "Oracle::wait")?.guards, ["self.now < self.zzz + HOP"]);
-  assert.ok(native.opportunities.guards > 0);
-  assert.ok(native.opportunities.writes > 0);
+  assert.equal(native.opportunities, undefined);
+  assert.ok(native.actions.some(a => a.name === native.next));
+  assert.ok(!native.actions.some(a => a.name === "Oracle::request_stop"));
   assert.equal(native.truncated, false);
   const find = () => search(root, "Oracle first_staged", {kind: "check"}).map(c => c.address);
   assert.ok(find().includes(seed));

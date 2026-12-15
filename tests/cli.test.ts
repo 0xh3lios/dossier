@@ -27,7 +27,7 @@ function run(root: string, status: number, ...args: string[]) {
 
 test("first use creates empty inventory and allows an inquiry without a baseline", t => {
   const root = workspace(t, false);
-  assert.equal(run(root, 0, "doctor").spock, "0.17.0");
+  assert.equal(run(root, 0, "doctor").spock, "0.18.0");
   run(root, 0, "init");
   assert.deepEqual(run(root, 0, "catalog"), { dossiers: [], investigations: [] });
   assert.equal(run(root, 2, "verify").checks.length, 0);

@@ -15,7 +15,11 @@ Follow the [host's existing records](../../docs/how-to/sources.md). Use `deploym
 
 For a chain, record network, installation, block number and hash, time, caller, call inputs and outputs. Map additional deployments observed on the same network at that block to their addresses in `block.peers`. Across chains, justify each separate observation boundary and list pending work.
 
+Use `relationships <participant-key>` to find which conditions depend on configuration. Match each endpoint to its actual identity at the checkpoint before interpreting a permission or a balance change. A static dependency alone cannot establish who acted.
+
 Keep large raw integers as decimal strings. Reconcile the complete key inventory and units in the host’s exact arithmetic before binding only booleans or safe integers. Check signs, intermediate ranges, rounding and casts. Try one raw unit on either side of the decisive threshold. Distinguish a missing account from a measured zero and two calculations on the same data from independent measurements.
+
+Compare trace fields to the raw amounts. For [wide trace integers](../../docs/reference/results.md#outcomes), follow `integerPaths` and use exact decimal arithmetic. A saved trace value can exceed the direct binding range. Rounding the measurement can reverse the answer.
 
 Read `evidence <address>` for the applicable calculation or Lean theorem. A theorem can justify a projection. Only the measurement establishes the actual input. Treat a Lean evaluation of one input as a calculation. Verify its inputs and assumptions against this checkpoint. A local or fork execution of a later action remains hypothetical. When saving, preserve earlier checkpoints, retain the raw inputs and derivation, and follow [Author](../author/SKILL.md) for a reusable calculation. If the projection changes, check its consumers’ reasoning separately.
 

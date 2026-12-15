@@ -1,6 +1,8 @@
 import { createInterface } from "node:readline";
 import { once } from "node:events";
-import { readCatalog, readSource, related, search } from "./query.ts";
+import { relationshipKinds } from "./types.ts";
+import { readNavigation } from "./navigation.ts";
+import { readCatalog, readSource, related, relationships, search } from "./query.ts";
 import { kinds } from "./records.ts";
 import { report } from "./report.ts";
 import { load, select } from "./workspace.ts";
@@ -20,11 +22,14 @@ function tool(name:string, description:string, properties:Record<string,object>,
 const tools = [
   tool("dossier_search", "Find behaviors, checks, decisions or evidence by words or symbol. Use kind theorem for Lean declarations.",
     {query:{type:"string"}, kind:{type:"string",enum:kinds}, ...page}),
+  tool("dossier_navigation", "Browse the dossier outline in reading order. Use dossier_read on a dossier ID. Issues concern placement only.", {}),
   tool("dossier_read", "Read a scoped catalog. For a theorem inspect evidence[].status, assumptions, limits, receipt.proof and usedBy. A proof covers the Lean proposition. Check support and applicability.reasoning on its consumers.",
     {address}, ["address"]),
+  tool("dossier_relationships", "Follow declared participant keys in either direction. A relationship describes a mechanism. A linked verdict applies only to the named proposition.",
+    {participant:{type:"string",minLength:1}, direction:{type:"string",enum:["in","out","both"]}, kind:{type:"string",enum:relationshipKinds}, ...page}),
   tool("dossier_related", "Follow incoming and outgoing links for an address or file:<workspace path>. Look up the checks and decisions using a proof.",
     {address,...page}, ["address"]),
-  tool("dossier_impact", "Inspect changed inputs, current model results, pending reviews and withdrawn findings for a dossier, check, investigation or evidence address.",
+  tool("dossier_impact", "Inspect changed inputs, pending reviews and withdrawn findings. Compare behavior titles with check propositions and bounds. Inventory gaps alone cannot establish completeness.",
     {address}, ["address"]),
   tool("dossier_source", "Read a currently cited file such as the defining Lean module. Use a path listed in the record.",
     {path:{type:"string",minLength:1}}, ["path"]),
@@ -49,7 +54,10 @@ function read(root:string, spec:typeof tools[number], args:Dict) {
   };
   switch (spec.name) {
     case "dossier_search": return {hits:search(root,query,{kind,limit,offset})};
+    case "dossier_navigation": return readNavigation(root, readCatalog(root).dossiers);
     case "dossier_read": return readCatalog(root,address);
+    case "dossier_relationships": return {relationships:relationships(root,args.participant as string | undefined,
+      {direction:args.direction as string | undefined,kind,limit,offset})};
     case "dossier_related": return {links:related(root,address,{limit,offset})};
     case "dossier_impact": {
       const ws = load(root);

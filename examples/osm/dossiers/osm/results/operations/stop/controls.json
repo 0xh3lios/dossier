@@ -1,7 +1,7 @@
 {
   "result": {
-    "engine": "0.17.0",
-    "checkedAt": "2026-12-14T20:14:02.885Z",
+    "engine": "0.18.0",
+    "checkedAt": "2026-12-15T16:02:06.896Z",
     "inputs": {
       "@check": "8f1008a8a7e7ed1914ecc324e88722396b9a67349cece26a809a21ac60019ce8",
       "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744"
@@ -18,7 +18,7 @@
       "distinct": 872,
       "generated": 1376,
       "depth": 2,
-      "seconds": 0.010295166,
+      "seconds": 0.013178125,
       "unchecked": [],
       "trace": [],
       "expected": "ok",
@@ -90,13 +90,14 @@
           "type": "Bool"
         }
       ],
-      "opportunities": {
-        "actions": 3,
-        "guards": 0,
-        "writes": 19
-      },
-      "truncated": false,
       "actions": [
+        {
+          "name": "Oracle::control",
+          "parameters": [],
+          "guards": [
+            "self.last == Initial"
+          ]
+        },
         {
           "name": "Oracle::stop",
           "parameters": [],
@@ -113,6 +114,7 @@
           "guards": []
         }
       ],
+      "truncated": false,
       "constants": [
         {
           "name": "CURRENT",
@@ -167,5 +169,5 @@
       ]
     }
   },
-  "checksum": "75e0aa9bba1e2b72009bc14a543eccad35a516937613f0709cf62fd2c7fcf9d4"
+  "checksum": "4133f888f2853b4aca04e789093a03b6b6123a69f9eb1405469c560208df420c"
 }

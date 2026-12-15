@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { readCatalog, related } from "../src/query.ts";
 import { explore } from "../src/server.ts";
-import { hitPath, organize } from "../explorer/reader.ts";
+import { hitPath, organize, recordGroup, recordNoun } from "../explorer/reader.ts";
 import { emptyFilters, filterTree } from "../explorer/navigation.ts";
 import { alternative, comparisonChecks, executionSettings, inputLabel, linkedConditions, matchingGroups, modelDetailsLabel,
   pair, sharedSpecification, views, viewUrl } from "../explorer/views.ts";
@@ -31,6 +31,21 @@ test("a condition leads to its behaviors and the recorded model on the relevant 
   assert(names("Oracle::promotion").includes(seed.path));
   first.check.freshness = "stale";
   assert(!names("Oracle::promotion").includes(seed.path));
+});
+
+test("readers see propositions while addresses and saved check view links stay stable", () => {
+  const book = organize(readCatalog(root));
+  const study = book.resolve("#/investigations/withdraw");
+  assert(study?.kind === "investigation");
+  assert.deepEqual(views(study).find(([id]) => id === "checks"), ["checks", "Propositions", 2]);
+  assert.equal(viewUrl(study, "checks"), "#/investigations/withdraw?view=checks");
+  const claim = book.resolve("#/dossiers/osm/operations/stop/validity");
+  assert(claim?.kind === "check");
+  assert.equal(recordNoun(claim.kind), "proposition");
+  assert.equal(recordGroup(claim.kind), "Propositions");
+  assert.equal(recordGroup("evidence"), "Evidence");
+  assert.equal(recordGroup("behavior"), "Behaviors");
+  assert.equal(claim.check.result?.status, "violated");
 });
 
 test("comparison links preserve order, reject duplicate sides and never drop unselected evidence", () => {

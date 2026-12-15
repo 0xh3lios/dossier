@@ -4,7 +4,7 @@ import { ArrowUpRight, BookOpen, CheckCheck, CircleDashed, FileText, GitCompareA
 import type { CheckView } from "../src/types.ts";
 import { inputLabel } from "./views.ts";
 import { feed } from "./activity.ts";
-import { addressOf, changed, checkPath, modelStatus, type Page } from "./reader.ts";
+import { addressOf, changed, checkPath, modelStatus, recordGroup, type Page } from "./reader.ts";
 import { checkpoint, NextAction } from "./Check.tsx";
 import { Choice, FilterField, Fold, Items, Status, useReader } from "./ui.tsx";
 
@@ -49,7 +49,7 @@ function Details({page, attention, event}: Row) {
         {attention && <p className="warn">{study.conclusionStale ? "Finding withdrawn. " : ""}
           Review the comparison and its evidence.</p>}
         <Items list={study.groupIssues}/>
-        {affected.length > 0 && <div className="feed-related">Affected checks {affected.map(c =>
+        {affected.length > 0 && <div className="feed-related">Affected propositions {affected.map(c =>
           <a key={c.address} href={checkPath(c)}>{c.address}</a>)}</div>}
       </>;
     }
@@ -76,10 +76,10 @@ function reason(page: Page) {
   if (page.kind === "guidance") return "Guidance needs review";
   if (page.kind === "check") {
     const c = page.check;
-    if (c.freshness === "stale") return "Stale check";
+    if (c.freshness === "stale") return "Stale result";
     if (c.freshness === "unrun") return "Run needed";
     if (c.applicability.status === "review") return "Evidence needs review";
-    if (c.result?.status === "error" || c.result?.status === "inconclusive") return "Unresolved check";
+    if (c.result?.status === "error" || c.result?.status === "inconclusive") return "Unresolved proposition";
     return "Assessment needed";
   }
   return "Review needed";
@@ -90,7 +90,7 @@ function Card({row}: {row: Row}) {
   const {page, event, attention} = row;
   const Icon = page.kind === "check" ? SquareCheck : page.kind === "investigation" ? GitCompareArrows
     : page.kind === "guidance" ? BookOpen : FileText;
-  const type = page.kind === "check" ? "Check · " + inputLabel(page.check) : page.kind;
+  const type = page.kind === "check" ? "Proposition · " + inputLabel(page.check) : page.kind;
   return <li className={"feed-card" + (attention ? " pending" : "")}>
     <div className="feed-header">
       <strong><Icon size={14}/>{recent && event ? event.label : reason(page)}</strong>
@@ -143,7 +143,7 @@ export function Changes() {
         onChange={e => {filter(e.target.value); show(20);}}>
         <option value="">All records ({entries.length})</option>
         {kinds.map(k => <option key={k} value={k}>
-          {k.charAt(0).toUpperCase() + k.slice(1) + (k === "guidance" || k === "evidence" ? "" : "s")} ({entries.filter(row => row.page.kind === k).length})
+          {recordGroup(k)} ({entries.filter(row => row.page.kind === k).length})
         </option>)}
       </select>}
     </div>

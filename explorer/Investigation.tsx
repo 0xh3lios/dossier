@@ -122,7 +122,7 @@ function comparisonFields(book: Book, selected: CheckView[], study: Investigatio
 type StudyPage = Extract<Page,{kind:"investigation"}>;
 
 const role = (study: InvestigationView, c: CheckView) =>
-  c.address === study.baseline ? "Baseline" : study.checks.includes(c) ? "Local check" : "Reference";
+  c.address === study.baseline ? "Baseline" : study.checks.includes(c) ? "Local proposition" : "Reference";
 
 function Basis({group}: {group: ComparisonGroup}) {
   return <div className="option-basis">
@@ -155,7 +155,7 @@ function Comparison({page}: {page: StudyPage}) {
     </div>
     {checks.length > 2 && <div className="pair">
       {selected.map((check,i) =>
-        <label key={i}>Check {i + 1}
+        <label key={i}>Proposition {i + 1}
           <select value={check.address} onChange={e => {
             const ids = selected.map(c=>c.address);
             ids[i] = e.target.value;
@@ -176,7 +176,7 @@ function Comparison({page}: {page: StudyPage}) {
     {matchingGroups(study,selected).map(g => <Fold key={g.id} title={g.title + " · Shared premises and outcomes"}>
       <Basis group={g}/>
     </Fold>)}
-    <table aria-label="Check comparison">
+    <table aria-label="Proposition comparison">
       <thead><tr><th>Proposition</th>{selected.map(c =>
         <th key={c.address}><a href={checkPath(c)}>
           <span>{role(study,c)} <Status value={modelStatus(c)}/></span>{c.title}
@@ -240,7 +240,7 @@ export function Investigation({page,view}: {page: StudyPage;view:string}) {
     {view === "compare" ? <Comparison page={page}/> : view === "checks" ? <CheckList study={study}/> : <>
       {study.conclusion && !study.conclusionStale && study.comparison &&
         <div className="finding"><h2>Authored finding</h2><p>{study.conclusion}</p></div>}
-      {!count ? <p>Draft investigation. No checks selected.</p> : study.groups?.length ?
+      {!count ? <p>Draft investigation. No propositions selected.</p> : study.groups?.length ?
         <Alternatives page={page}/> : <>
           <a className="study-compare" href={viewUrl(page,"compare")}>Inspect comparison <ArrowRight size={14}/></a>
           <CheckList study={study}/>

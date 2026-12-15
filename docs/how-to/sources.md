@@ -100,6 +100,20 @@ The command exits 2 for an invalid declaration or an unavailable selected file. 
 
 A missing checkout file permits a cache lookup. A present file with a different digest or a read error takes precedence over a matching cached copy. Resolve the discrepancy at the reported path. Rebuilding the SQLite index cannot restore missing bytes.
 
+## Restore a fresh checkout
+
+Start with `sources` in the new checkout. If another local workspace already resolves these pins, Dossier can reuse it without a network connection.
+
+```sh
+bin/dossier --root "$fresh" sources --from-workspace "$prepared"
+bin/dossier --root "$fresh" impact
+bin/dossier --root "$fresh" replay
+```
+
+The importer reads only declared files. Aliases and local paths can differ. Repository, commit, file name and SHA-256 must agree. It validates the selection before writing any missing bytes. A changed active checkout blocks reuse even when a matching cache exists. Add a source ID before `--from-workspace` to restore one revision. Use `--from` for an ordinary checkout that has no workspace registry.
+
+A reproduced counterexample still refutes its proposition. Review implementation correspondence separately and inspect any withheld conclusion before relying on it.
+
 ## Review consumers before changing a revision
 
 Once a behavior or guidance entry cites the pin, find its users by logical citation without a line range. A registry entry alone creates no links. For the local example, use `file:src/osm.sol` instead.

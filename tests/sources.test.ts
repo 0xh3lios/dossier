@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { changedPath, read, readOnce } from "../src/files.ts";
 import { sourceDigest } from "../src/inputs.ts";
-import { cacheSources, resolveSource, sourceStatus } from "../src/sources.ts";
+import { cacheSources, restoreSources, resolveSource, sourceStatus } from "../src/sources.ts";
 import { buildIndex, indexStatus } from "../src/store.ts";
 
 const path = "src/Oracle.sol", ref = "@oracle/" + path;
@@ -27,6 +27,38 @@ function fixture(t: TestContext) {
     JSON.stringify({ version: 1, sources: { oracle: record } }));
   return { root, from, pin };
 }
+
+test("workspace import verifies the whole selection, reads the donor cache and preserves both checkouts",t=>{
+  const {root,from,pin}=fixture(t);
+  const donor=fixture(t);
+  pin(entry);
+  donor.pin(entry);
+  cacheSources(donor.root,"oracle",donor.from);
+  const registry=join(root,"dossiers/sources.json");
+  const save=(sources:unknown)=>writeFileSync(registry,JSON.stringify({version:1,sources}));
+  const alias={...entry,checkout:"src/checkout"};
+  save({alias, other:{...entry,commit:"c".repeat(40)}});
+  assert.throws(()=>restoreSources(root,donor.root),/No matching workspace pin/);
+  assert(!existsSync(join(root,blob)));
+  save({alias:{...alias,repository:repository+"-fork"}});
+  assert.throws(()=>restoreSources(root,donor.root),/No matching/);
+  save({alias});
+  const cache=join(donor.root,blob);
+  writeFileSync(cache,"different");
+  assert.throws(()=>restoreSources(root,donor.root),/mismatch/);
+  assert(!existsSync(join(root,blob)));
+  writeFileSync(cache,code);
+  const copied=restoreSources(root,donor.root,"alias");
+  assert.equal(copied[0].status,"available");
+  assert.equal(copied[0].location,blob);
+  assert.equal(readFileSync(cache,"utf8"),code);
+  const file=join(root,alias.checkout,path);
+  mkdirSync(join(root,alias.checkout,"src"),{recursive:true});
+  writeFileSync(file,"local edit");
+  assert.throws(()=>restoreSources(root,donor.root),/mismatch/);
+  assert.equal(readFileSync(file,"utf8"),"local edit");
+  assert.equal(readFileSync(join(from,path),"utf8"),code);
+});
 
 test("local sources stay local and a declared pin needs matching bytes from one of its two locations", t => {
   const { root, from, pin } = fixture(t);

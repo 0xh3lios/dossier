@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { digest, json, pretty, read, readOnce, replace, resolveFile, write } from "./files.ts";
+import { forCheck, relationshipPath } from "./relationships.ts";
 import { conditionsByBehavior, selectModules } from "./conditions.ts";
 import { discover } from "./layout.ts";
 import type { Layout } from "./layout.ts";
@@ -11,7 +12,7 @@ import type { Library } from "./guidance.ts";
 import type { Plan } from "./inputs.ts";
 import { deployment, dossier, investigation, sourceRef } from "./schema.ts";
 import { applicability, complete, differences, outcome, recordPath } from "./assessment.ts";
-import { describeSpock, runSpock, version } from "./spock.ts";
+import { describeSpock, lintSpock, runSpock, validIntegers, version } from "./spock.ts";
 import { bindingIssues, checkInputs } from "./starts.ts";
 import { forScope, prepareEvidence, supported, useEvidence } from "./evidence.ts";
 import type { EvidencePlan } from "./evidence.ts";
@@ -47,7 +48,8 @@ function resultFor(root: string, address: string, manifest: string): Result | un
   const path = receiptPath(address, manifest);
   if (!existsSync(resolveFile(root, path))) return;
   const record = json(read(root, path), path) as { result?: Result; checksum?: string };
-  if (!record?.result || record.checksum !== digest({ address, result: record.result }) ||
+  if (!record?.result || !validIntegers(record.result) || (record.result.startReplay && !validIntegers(record.result.startReplay)) ||
+      record.checksum !== digest({ address, result: record.result }) ||
       record.result.digest !== digest({ address, inputs: record.result.inputs })) {
     throw new Error("Damaged or misplaced result: " + path);
   }
@@ -80,7 +82,7 @@ function register(ws: Workspace, plan: Plan, manifest: string): CheckView {
   const resolved = checkInputs(plan, changed.length ? undefined : result);
   if (resolved.start.compatibility && result?.startReplay) {
     const { seconds, ...report } = result.startReplay.report;
-    plan.operation["@replay"] = digest({ status:result.startReplay.status, report });
+    plan.operation["@replay"] = digest({ status:result.startReplay.status, report, integerPaths:result.startReplay.integerPaths });
   }
   plan.operationProblems.push(...resolved.start.issues);
   const view: CheckView = {
@@ -221,7 +223,7 @@ function assemble(root: string, layout: Layout): Workspace {
     const modules = data.modules.map(m => ({
       ...m, behaviors: m.behaviors.map(b => {
         const address = [id, m.id, b.id].join("/");
-        const { checks, support, ...statement } = b;
+        const { checks, support, relationships, ...statement } = b;
         useEvidence(ws.evidence, address, support);
         noteUses(ws.guidance, address, b.guidance);
         for (const c of checks) noteUses(ws.guidance, address + "/" + c.id, c.guidance);
@@ -231,7 +233,7 @@ function assemble(root: string, layout: Layout): Workspace {
           conditions: conditions.get(m.id + "/" + b.id),
           limitations: data.limitations, relationships: data.relationships, actors, statement };
         return { ...b, address, checks: checks.map(raw => support?.length ? {...raw, support:[...support,...raw.support ?? []]} : raw).map(c => register(ws,
-          prepare(root, address + "/" + c.id, c, context, b.sources ?? [], data.deployments ?? {},
+          prepare(root, address + "/" + c.id, c, { ...context, links: forCheck(relationships, c.id) }, b.sources ?? [], data.deployments ?? {},
             guidanceInputs(ws.guidance, data.guidance, b.guidance, c.guidance), undefined, deploymentIssues), manifest)) };
       }),
     }));
@@ -258,6 +260,16 @@ export function at(path: string, selector?: string) {
 
 export function catalogAt(ws: Pick<Workspace, "catalog">, selector?: string): Catalog {
   if (!selector) return ws.catalog;
+  const selected = relationshipPath(selector);
+  if (selected) {
+    const source = catalogAt(ws, selected.behavior);
+    const b = source.dossiers[0]?.modules[0]?.behaviors[0];
+    const link = b?.relationships?.find(r => r.id === selected.id);
+    if (!link) throw new Error("Unknown address: " + selector);
+    const scoped = link.check ? catalogAt(ws, selected.behavior + "/" + link.check) : source;
+    scoped.dossiers[0].modules[0].behaviors[0].relationships = [link];
+    return scoped;
+  }
   if (selector === "evidence" || selector.startsWith("evidence/")) {
     const evidence = ws.catalog.evidence?.filter(v => at(v.address, selector));
     if (!evidence?.length) throw new Error("Unknown address: " + selector);
@@ -299,6 +311,10 @@ export function catalogAt(ws: Pick<Workspace, "catalog">, selector?: string): Ca
 }
 
 export function select(ws: Workspace, selector?: string): CheckView[] {
+  if (relationshipPath(selector)) {
+    const selected = catalogAt(ws, selector).dossiers[0].modules[0].behaviors[0];
+    return selected.checks;
+  }
   const picked = new Set([...ws.views.values()].filter(c => at(c.address, selector)));
   for (const study of ws.catalog.investigations) {
     if (at("investigations/" + study.id, selector) || study.checks.some(row => picked.has(row))) {
@@ -317,6 +333,22 @@ function staged<T>(plan: Plan, use: (root: string) => T): T {
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
+}
+
+export function lint(ws: Workspace, rows: CheckView[], noSearch = false) {
+  if (!rows.length) throw new Error("No Spock checks in this selection");
+  return rows.map(({ address }) => {
+    const plan = ws.plans.get(address)!;
+    const { spec, maxStates = 100_000 } = plan.check;
+    const base = { address, spec, model:plan.model, search:!noSearch,
+      maxDistinct:noSearch ? undefined : maxStates };
+    try {
+      const report = staged(plan, root => lintSpock({ root, spec, model:plan.model }, maxStates, noSearch));
+      return { ...base, report, error:undefined };
+    } catch (e) {
+      return { ...base, report:undefined, error:e instanceof Error ? e.message : String(e) };
+    }
+  });
 }
 
 export function inspectModel(plan?: Plan) {
@@ -351,6 +383,46 @@ export function preview(ws: Workspace, rows: CheckView[], selector?: string) {
     return { address: plan.address, mode: plan.check.mode ?? "check", model: plan.model, path,
       action: existsSync(resolveFile(ws.root, path)) ? "replace" : "create",
       referenced: !at(plan.address, selector) };
+  });
+}
+
+// Reproduce native receipts without writing into the workspace. An identical
+// refutation is a successful reproduction. Applicability remains independent.
+export function replay(ws: Workspace, rows: CheckView[]) {
+  if (!rows.length) throw new Error("No saved Spock checks in this selection");
+  function start(result: Result) {
+    if (!result.startReplay) return undefined;
+    const { digest: input, status, report: {seconds, ...report} } = result.startReplay;
+    const { integerPaths } = result.startReplay;
+    return { input, status, outcome: digest(integerPaths ? {report, integerPaths} : report) };
+  }
+  function summary(result: Result) {
+    return { status: result.status, inputs: result.digest, outcome: outcome(result),
+      start: start(result), property: result.report.outcome, distinct: result.report.distinct };
+  }
+  return rows.map(row => {
+    const plan = ws.plans.get(row.address)!;
+    const base = { address:row.address, applicability:row.applicability.status };
+    if (!complete(row) || !row.result || plan.blocked || plan.problem ||
+        row.result.startReplay?.digest !== plan.startDigest) {
+      const reason = plan.blocked ?? plan.problem ?? (row.changed.length ? row.changed.join(", ") :
+        row.freshness !== "current" ? row.freshness :
+        row.result?.startReplay?.digest !== plan.startDigest ? "Changed initial trace" : "No conclusive saved outcome");
+      return { ...base, status:"unavailable", reason, actual:undefined, saved:undefined };
+    }
+    const saved = summary(row.result);
+    const result = run(plan);
+    const actual = summary(result);
+    if (["error","inconclusive"].includes(result.status) ||
+        (result.startReplay && ["error","inconclusive"].includes(result.startReplay.status))) {
+      return { ...base, status:"unavailable", saved, actual, reason:["error","inconclusive"].includes(result.status) ? result.detail : result.startReplay!.detail };
+    }
+    const changed = [];
+    if (saved.inputs !== actual.inputs) changed.push("inputs");
+    if (saved.outcome !== actual.outcome) changed.push("native report");
+    if (digest(saved.start ?? null) !== digest(actual.start ?? null)) changed.push("initial replay");
+    return { ...base, status:changed.length ? "different" : "reproduced", saved, actual,
+      reason:changed.length ? changed.join(", ") : undefined };
   });
 }
 

@@ -4,7 +4,7 @@
 
 [Spock](https://github.com/leostera/spock) is the language and checker Dossier uses to test protocol behavior. A `.spock` file defines the states, actions and properties. Dossier selects a model, supplies any recorded inputs and keeps the result with the behavior or decision it concerns. A reviewer connects that model to an implementation and, where relevant, a deployment.
 
-[Oracle comparison](#one-property-two-actions) · [Model selection](#the-selected-model) · [State and step properties](#state-and-step-properties) · [Temporal properties](#temporal-properties) · [Evidence paths](#paths-in-a-native-report) · [Execution modes](#choosing-an-execution)
+[Oracle comparison](#one-property-two-actions) · [Model selection](#the-selected-model) · [State and step properties](#state-and-step-properties) · [Temporal properties](#temporal-properties) · [Evidence paths](#paths-in-a-native-report) · [Execution modes](#choosing-an-execution) · [Diagnostics](#model-diagnostics) · [Model-based tests](#model-based-tests)
 
 ## One property, two actions
 
@@ -65,11 +65,31 @@ Use `models [address]` to find checks that share a specification and model. Sele
 | --- | --- |
 | Initial state and constants | Which values can vary? Which come from the checkpoint? Operational bindings override model defaults in a derived `dossier_snapshot` model. |
 | `next` and action guards | Who chooses each move? Can an actor refuse, an upstream call fail or time pass without progress? |
-| Assumptions and `terminal` | What must be true before the comparison applies? Where does the run stop? An omitted retry can change a recovery claim. |
+| Assumptions and `terminal` | What must be true before the comparison applies? Which deadlocks are acceptable? Inspect the action guards for the last possible retry. |
 | Invariants and step properties | Does the rule concern a state, or the change from one state to the next? A refused call preserving a balance requires comparing both states. |
 | Temporal properties | Does one execution suffice, or must every admitted execution meet the requirement? The [update tutorial](../tutorials/investigation.md) tests both readings. |
 
+In Spock 0.18.0, `terminal` permits a state to have no successors when deadlock checking is on. An enabled action can still run there. For a two-attempt limit, guard the request with `require self.attempts < 2;`. Test a third attempt with the guard removed to check that the horizon matters.
+
 A coverage goal, a named condition or a comparison group helps readers navigate the evidence. These records add no transitions or constraints. A path through the model shows one execution. A count of explored states cannot tell you whether a relevant actor or action was omitted.
+
+## Model diagnostics
+
+Run `dossier lint <address>` to challenge a new model or a change to an existing one. Dossier assembles the same imports, extensions, selected model and observation bindings as a check. Running Spock on a file alone can miss those choices. Use `--no-search` for a static pass. Otherwise, Spock can also look for unused actions, redundant guards and branches the search never takes. The search uses the check’s `maxStates` as its distinct-state limit, or 100,000 by default. Lint has its own 30-second timeout per check.
+
+```sh
+bin/dossier --root examples/osm lint osm/updates/seed --text
+```
+
+In `first_two` the clock and schedule exclude an early call. Spock reports an unused branch that the broader `updates` model can take. Keep the guard. If the claim concerns premature calls, inspect the broader model and its actual property. If no check admits the deciding case, extend the input domain or leave that part of the claim open.
+
+The JSON report preserves the native class, location and suggested change where available. A `coverage-unavailable` note means the search could not settle that diagnostic. Review each suggestion against the implementation. An empty report gives no assurance about a missing operation or an unstated property. Lint saves no evidence.
+
+## Model-based tests
+
+A host can ask Spock to drive a trusted implementation with steps chosen from a model. The [pool example](../../examples/pool/README.md#model-based-tests) imports the maintained operations and supplies a small driver. A failure identifies a seed and a step to reproduce. Record the concrete implementation, inputs, driver, command, seed and observed output when citing a case as [execution evidence](evidence.md). A successful run covers the sampled steps and compared fields. Test refusals and omitted inputs separately.
+
+Keep generated paths distinct from measured events. `spock trace gen` samples the model. The generated trace can help select a test but cannot establish that those events occurred. Dossier never runs a host test driver during discovery, lint or review of saved records.
 
 ## State and step properties
 
@@ -88,11 +108,19 @@ The [repayment specification](../../tests/fixtures/allocator/repayment.spock#L71
 
 | Formula | Required behavior |
 | --- | --- |
-| `possibly(Buffer::settled)` | Some path reaches settlement. |
+| `possibly(Buffer::settled)` | From each admitted start, some path reaches settlement. |
 | `always(possibly(Buffer::settled))` | A path to settlement remains available from every reachable state. |
 | `inevitably(Buffer::settled)` | Every admitted path reaches settlement. |
 
 A path that permanently consumes the available funds can refute the second property. A repeatable refusal can refute the third while leaving the second true. The [executable example](../../tests/allocator.test.ts) checks both cases. See [Possibility, control and progress](../explanation/decisions.md) for the operational implications. An `intent` label on a Dossier check never selects the formula.
+
+## Reachability across starting states
+
+Suppose the initializer chooses `n` with `one_of(0..3)`. In the pinned explicit checker this admits 0, 1 and 2. The upper endpoint is excluded. If each transition keeps `n` fixed, a property asking whether 1 is reachable fails. Starting from 0 or 2 leaves no way to reach 1.
+
+A different question concerns the cases a test harness can select. Start once at `n = -1` and let a setup action select a case. The same predicate now has a witness from that start. The [executable comparison](../../tests/spock.test.ts) records the path from −1 to 1 and also checks the excluded endpoint.
+
+Use a setup action only when that choice belongs in the question. Count the extra step in any horizon and check which actions are enabled before and after selection. Keep a recorded checkpoint fixed when the question concerns that checkpoint. A path through one selected case says nothing about the other cases. For a universal rule, check the rule for every permitted choice and use witnesses to demonstrate that the important branches occur.
 
 ## Paths in a native report
 
@@ -111,6 +139,8 @@ The oracle [trace input](../../examples/osm/observations/peek.jsonl) contains on
 
 A unit that fits in a source contract may exceed the range of a model input. Dossier accepts booleans and safe integers for direct bindings. Preserve larger raw values exactly in the evidence. Check the range of each intermediate product in the selected Spock mode before relying on a conversion. Explicit execution, symbolic reasoning and the contract can have different arithmetic.
 
+A native trace can show state and action values wider than a direct binding. Dossier [preserves those digits](results.md#outcomes) and identifies the exact fields. Try a failing example near the largest supported amount. Compare the balance and the unit with the host calculation before relying on the trace.
+
 For a fee calculation, compare the implementation on both sides of a rounding threshold and where a multiplication can overflow. A scaled integer can preserve ordering while losing a one-unit shortfall. A representation split into digits needs its own tests for carry, borrow, rounding and overflow. Record which operations the evidence covers and keep unsupported cases open.
 
 ## Choosing an execution
@@ -123,4 +153,4 @@ For a fee calculation, compare the implementation on both sides of a rounding th
 
 **Explore** can read saved results without Spock. **Investigate** can run a temporary trial to challenge one premise. For a durable change, ask **Author** or **Investigate** to preview which results would be replaced, including shared references. A rerun leaves implementation, operational and reasoning assessments for **Review**. For an argument about arbitrary payment sizes, see [the separate Lean workflow](../how-to/prove.md).
 
-Dossier 0.5.0 uses Spock 0.17.0. For language syntax, an agent can consult `spock skill` from that version. For the exact limits, acceptance rules and optional model details, see [execution and results](results.md). The [scope of a result](../explanation/evidence.md) explains what a completed search can establish about the protocol.
+Dossier 0.5.1 uses Spock 0.18.0. For language syntax, an agent can consult `spock skill` from that version. For the exact limits, acceptance rules and optional model details, see [execution and results](results.md). The [scope of a result](../explanation/evidence.md) explains what a completed search can establish about the protocol.

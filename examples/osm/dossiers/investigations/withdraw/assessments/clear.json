@@ -16,10 +16,10 @@
         "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
         "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The ward guard and void() assignments match the clearing step. In the local EVM, void() cleared both quotes and their flags and made read() revert.",
-      "assessedAt": "2026-12-15T02:42:29.394Z",
-      "outcome": "b381261025e6f73b991da702ce00517d0e3523eb8f15a84912ab6f529ee0ab7c"
+      "assessedAt": "2026-12-15T16:03:46.492Z",
+      "outcome": "a3ec7ec4e2d77d216ddf663c63563ed2484c2fc098cdf9fbc07b24dcfe59a917"
     },
     "operation": {
       "inputs": {
@@ -34,11 +34,11 @@
         "evidence:observations/README.md": "342728001bd78c9c85513701d6e6c4f238f6774f3d330efba3bbb0dd8d1f6334",
         "@replay": "3a4d50fdfbccbff6557a8ba7dccd7d0ae8bfb3aab7db9f1c52fa1902850ffd91"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The comparison starts with the same recorded quotes, clock and caller permissions as the stop case. The historical reads establish that starting state only. The void() call is hypothetical. The initial replay matched the getter fields with Oracle::checkpoint. Timing comes from the bound clock values.",
-      "assessedAt": "2026-12-15T02:42:29.412Z",
-      "outcome": "b381261025e6f73b991da702ce00517d0e3523eb8f15a84912ab6f529ee0ab7c"
+      "assessedAt": "2026-12-15T16:03:46.492Z",
+      "outcome": "a3ec7ec4e2d77d216ddf663c63563ed2484c2fc098cdf9fbc07b24dcfe59a917"
     }
   },
-  "checksum": "7bd734815f9b34bc7da0a5c0b3adf5466e33687101553c9013ce221f6fe7b2b0"
+  "checksum": "767841051f90a5773a5dfd1879433443626156c9a29b43bf68987b6a2067c975"
 }

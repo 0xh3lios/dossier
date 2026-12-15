@@ -7,7 +7,7 @@ import { test, type TestContext } from "node:test";
 import { pretty, read, replace } from "../src/files.ts";
 import { freeze } from "../src/freeze.ts";
 import { readCatalog, search } from "../src/query.ts";
-import { participant, report } from "../src/report.ts";
+import { impactText, participant, report } from "../src/report.ts";
 import { dossier } from "../src/schema.ts";
 import { buildIndex } from "../src/store.ts";
 import type { Catalog } from "../src/types.ts";
@@ -106,4 +106,31 @@ test("CLI reports separate author goals from missing checks and exit status", t 
   const empty = run("check", "osm/future", 2);
   assert.deepEqual(empty.coverageGoals, [{ address: "osm/future", ...overall }]);
   assert.deepEqual(empty.gaps, ["osm/future has no behaviors"]);
+});
+
+test("whole behavior reports expose the propositions and bounds without asserting sufficiency", t => {
+  const {root} = copy(t);
+  const ws = load(root);
+  const behavior = "osm/quotes/read";
+  const checks = select(ws, behavior);
+  const data = report(ws, checks, behavior);
+  assert.deepEqual(data.gaps, []);
+  assert.match(data.coverageNote!, /untested claim/);
+  const page = ws.catalog.dossiers.flatMap(d => d.modules).flatMap(m => m.behaviors).find(b => b.address === behavior)!;
+  assert.equal(data.coverage[0].title, page.title);
+  assert.equal(data.checks.length, 2);
+  const text = impactText(data);
+  assert.ok(text.includes(page.title) && text.includes(data.coverageNote!));
+  for (const check of checks) {
+    const compact = data.checks.find(c => c.address === check.address)!;
+    assert.equal(compact.title, check.title);
+    assert.equal(compact.boundary, check.boundary);
+    assert.ok(text.includes(check.title));
+    if (check.boundary) assert.ok(text.includes(check.boundary));
+  }
+  for (const address of [checks[0].address, "investigations/withdraw"]) {
+    const partial = report(ws, select(ws, address), address);
+    assert.equal(partial.coverageNote, undefined);
+    assert.ok(!impactText(partial).includes(data.coverageNote!));
+  }
 });

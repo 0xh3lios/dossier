@@ -2,11 +2,23 @@
 
 [Documentation](../README.md) · [Evidence semantics](../explanation/evidence.md) · [Result fields](../reference/results.md)
 
-For a complete module, start with the [handoff test](#test-the-executable-account). For a change, give [Review](../../skills/review/SKILL.md) the diff and the last answer someone relied on.
+For a complete module, [identify the claims](#review-what-a-reader-could-rely-on) before testing the handoff. For a change, give [Review](../../skills/review/SKILL.md) the diff and the last answer someone relied on.
 
 > Review the new reader guard against our saved quote withdrawal decision. Which parts still hold, which findings need to be reconsidered and what is the smallest test that would settle the discrepancy? Leave results and assessments untouched.
 
 Look for separate judgments about the model, code, checkpoint and decision. If a decision needs to remain reproducible, [freeze it](investigate.md#freeze-a-comparison) before editing. If the inputs have already changed, recover the old revision in a separate checkout.
+
+If membership changed, check the [reading outline](workspace.md#curate-the-dossier-outline) with `navigation --check`. Try finding the new mechanism without using its file path. Report a misplaced dossier separately from a claim that lacks support.
+
+## Review what a reader could rely on
+
+Read the implementation, interface and behavior description first. Include refusals, unchanged fields and implied commitments. Derive the decision a reader might take from each sentence. Then open the checks. A useful challenge is to find a sentence that could be false even if all the listed results hold.
+
+1. Compare each material sentence with the actual native property. Check its direction, quantifier, starting states, action choices, clock and horizon. Does the modeled refusal reach the call? Could an authorized caller still fail? Would reversing the order change the result?
+2. Follow any supporting proof, calculation, concrete run or observation to its premises. Try the adjacent boundary or an adverse schedule. A single refused call demonstrates possibility. To establish what happens on every refusal, inspect the property over the full set of admitted attempts.
+3. Identify what the evidence establishes or refutes within bounds. Distinguish inferences, assumptions and open questions. Keep each supported answer, including a narrow rule settled by a single check. For unsupported wording, propose the smaller claim, a separate check or a concrete gap in the owner’s goal.
+
+For example, a transfer can be possible while an operator can also leave it unpaid. A passing transfer witness and a current implementation review can support the former. A promise of payment needs its own evidence about schedules and progress. [Compare the pool results](compose.md#give-the-two-answers-separate-addresses) for a case where two answers differ under identical starting conditions.
 
 ## Test the executable account
 

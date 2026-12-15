@@ -20,9 +20,13 @@ Open the printed URL. Select the **?** icon or press `?` for help with the curre
 
 Press `/` to search for an operation, participant or consequence. Choose a result with the arrow keys and Enter. To find behaviors involving a named actor, open **Actors & state** in a dossier and select the actor. The results follow declared participation.
 
+In **Dossiers**, expand a subject in the [reading outline](workspace.md#curate-the-dossier-outline). A dossier opens on its behaviors. The **Evidence** folder follows the behavior sections when the dossier owns proofs, calculations or executions. A link to one of those records opens the folder directly.
+
 Each sidebar filters the active collection. In **Dossiers**, narrow the list by type or behavior coverage. In **Investigations**, select a finding status. In **Guidance**, combine the entry kind with its review status. The text field matches names, addresses and folders. **Reset** clears the filters for that tab. Workspace search still covers all three collections.
 
-In a dossier, select a behavior to read the rule, refusals and preserved state. Select a result under **Model inputs** or **Snapshot inputs** to inspect its proposition. The second column distinguishes recorded and illustrative evidence. A trace can cite a snapshot solely for provenance. A row can carry several results. **Unchecked** finds behaviors with no checks. A dash means only that the indicated input category has no check.
+In a dossier, select a behavior to read the rule, refusals and preserved state. Under **Propositions**, each title states a claim. The status beside it reports the outcome of its Spock check. Open a proposition to see the inputs, properties and evidence behind that outcome.
+
+From the behavior inventory, select a result under **Model inputs** or **Snapshot inputs** to inspect its proposition. The second column distinguishes recorded and illustrative evidence. A trace can cite a snapshot solely for provenance. A row can carry several results. **Unchecked** finds behaviors with no checks. A dash means only that the indicated input category has no check.
 
 When present, **Coverage goal** describes the intended scope. **Still open** lists known omissions. Open **Quote updates** to see a missing case. The existing checks hold the update interval fixed. They leave the timing of the next update after an interval change unresolved. Read `catalog osm/updates` or `impact osm/updates` for the same goal in the CLI.
 
@@ -93,6 +97,20 @@ bin/dossier --root examples/osm catalog investigations/withdraw --json
 
 For a file, supply the exact workspace path or `@id/path` without a line range. For a record, follow the `baseline` or `uses` link back to the original check. A dependency search only finds declared links. Read the cited source, including guards and imports, before relying on an interpretation.
 
+## Follow an effect to the caller
+
+In the [pool](../../examples/pool/dossiers/pool/dossier.json), start with the claim and follow its incoming accounting link. Then inspect the participant that writes it.
+
+```sh
+bin/dossier --root examples/pool relationships pool/claim --direction in
+bin/dossier --root examples/pool relationships pool/vault
+bin/dossier --root examples/pool catalog pool/claims/payment/relationships/debit
+```
+
+The caller asks the vault to pay. The vault can refuse. On success it reduces the amount due and the free balance. The native refutation concerns **full payment without additional funding**. Partial payment is possible. The balance change requires no call to a claim contract.
+
+In Explorer, open **Claim payment**, select the behavior and follow either endpoint under **Relationships** to compare incoming and outgoing links. Search by the participant key with the **Relationships** filter for a direct route. Select the proposition to see its scope and recorded result.
+
 ## Find a model worth reusing
 
 > Find the checks that reuse the oracle’s administrative actions. Which of their initializers admit the historical quotes? Could we use one of these results to answer a question about a different caller?
@@ -109,7 +127,7 @@ Use **Model** to follow other checks in the same specification. Inspect the sele
 
 In **Oracle Security Module**, open **Stopping updates preserves both quotes**. At [Ethereum block 26,038,516](../../examples/osm/observations/README.md) both prices were valid. The [update path](../../examples/osm/src/osm.sol#L131-L139) checks the stop flag. The [getters](../../examples/osm/src/osm.sol#L141-L153) read the buffers after checking the caller’s permission. Open the violated proposition. In **Model counterexample**, switch between the initial state and `Oracle::stop`. The stopped flag changes. The value and validity of each quote stay the same. The source links in **Implementation** open the relevant lines. Open **Snapshot** for the recorded values and bindings. Read **Operation** for the basis of the starting state.
 
-Open **Quote validity after stop() or void()** under **Investigations**. In **Overview**, read the shared premises and the change on each branch. Select **Compare**. Check the propositions, initializer, starting evidence, actions and stopping rules before selecting **Differences only**. **All checks** lists every supporting reference and new check. When there are more than two checks, use the two selectors to change the pair. The authored finding covers the saved investigation, regardless of the pair on screen.
+Open **Quote validity after stop() or void()** under **Investigations**. In **Overview**, read the shared premises and the change on each branch. Select **Compare**. Check the propositions, initializer, starting evidence, actions and stopping rules before selecting **Differences only**. **Propositions** lists both referenced and local propositions. When there are more than two propositions, use the two selectors to change the pair. The authored finding covers the saved investigation, regardless of the pair on screen.
 
 | Alternative from the same checkpoint | Next `peek()` for the permitted reader | Proposition | Result |
 | --- | --- | --- | --- |

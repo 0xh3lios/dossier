@@ -8,6 +8,7 @@ import { write } from "../src/files.ts";
 import { search } from "../src/query.ts";
 import { explore } from "../src/server.ts";
 import { buildIndex, indexStatus } from "../src/store.ts";
+import type { Navigation } from "../src/navigation.ts";
 import type { Catalog } from "../src/types.ts";
 
 test("Explorer serves the browser assets with a fresh style nonce for each page", async t => {
@@ -106,6 +107,18 @@ test("Explorer locates distributed records by folder and keeps their logical add
   assert.equal(indexStatus(dir).status, "current");
   const { server, url } = await explore(dir, 0);
   t.after(() => server.close());
+  const view = async (params = "?navigation=1") =>
+    (await fetch(url + "api/catalog" + params)).json() as Promise<Catalog & {navigation: Navigation}>;
+  assert.equal((await view()).navigation.mode, "folders");
+  write(dir, "dossiers/navigation.json", JSON.stringify({version:1,groups:[{title:"Valuation",dossiers:["feed"]}]}));
+  const first = await view();
+  assert.deepEqual(first.navigation.groups[0], {title:"Valuation",dossiers:["feed"],groups:[]});
+  writeFileSync(join(dir, "dossiers/navigation.json"), JSON.stringify({version:1,dossiers:["feed"]}));
+  const revised = await view();
+  assert.deepEqual(revised.navigation.dossiers, ["feed"]);
+  assert.deepEqual(revised.dossiers, first.dossiers);
+  assert.equal((await view("")).navigation, undefined);
+  assert.equal((await view("?navigation=1&address=feed")).navigation, undefined);
   const hits = await (await fetch(url + "api/search?q=live")).json() as ReturnType<typeof search>;
   assert.equal(hits.find(hit => hit.address === "feed/quotes/read")?.manifest, manifest);
   const update = hits.find(hit => hit.address === "investigations/update");

@@ -104,4 +104,17 @@ Save the block as `pool.spock` in a temporary directory. From the plugin directo
 
 Read `outcome` and `witnesses` in the [native report](../reference/spock.md#paths-in-a-native-report). All three runs meet their expectations. The `short` model expects its property to fail. The last witness takes `(locked, free, due)` from `(1, 0, 2)` through `(0, 1, 2)` to `(0, 0, 1)`.
 
+## Give the two answers separate addresses
+
+Suppose the operating guide says “The pool can pay the claim.” With one unit locked, that sentence can prompt two different decisions. A reader willing to accept one unit can proceed. A reader who needs both units must wait for another source of funds.
+
+For a dossier that admits these payment sizes and this starting balance, keep the two checks under one payment behavior. The following addresses illustrate how to name them.
+
+| Check | Proposition | Native model and result |
+| --- | --- | --- |
+| `pool/claims/payment/full` | The pool can settle both units from one locked unit | `short` refutes `Pool::payable` |
+| `pool/claims/payment/partial` | The pool can pay one unit and leave one due | `installment` satisfies `Pool::can_pay_one` |
+
+Both checks use the same payment guard and starting balance. Changing the initial amount to two requires reviewing each answer. The `funded` run settles the full-payment question at two. To check the partial payment there, select `Pool::can_pay_one` from that start. A question about a one-off funding proposal belongs in an investigation.
+
 These are hypothetical starts. The guards exclude unsuccessful attempts, and `deadlock = false` permits a state with no available move. The witnesses establish possibility. For a real pool, [compare each step with the implementation](author.md#run-and-assess-one-check). If it requires payment in full, the installment path is spurious. Correct the shared payment rule and revisit every dependent check.

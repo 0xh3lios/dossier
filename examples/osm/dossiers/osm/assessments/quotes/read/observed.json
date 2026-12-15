@@ -13,10 +13,10 @@
         "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
         "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The model reads the current and staged buffers separately and applies the reader guard to both getters. A permitted reader in the local EVM obtained both original quote values and validity flags.",
-      "assessedAt": "2026-12-15T00:35:10.699Z",
-      "outcome": "c47025bc5d50496fb76e52cd0e20b2b657c8c3c1572e3b2c852a2c353acac5a2"
+      "assessedAt": "2026-12-15T16:03:46.484Z",
+      "outcome": "6a401a5320bc084ecff3f1833f76bbde603d28a040f36a6b4de0a8ead0c03591"
     },
     "operation": {
       "inputs": {
@@ -29,11 +29,11 @@
         "evidence:observations/decode.mjs": "5a70c40cb1b276e89d203503fa17708ed64ed482a9eeca0d2a0f386b51f50ff4",
         "evidence:observations/README.md": "342728001bd78c9c85513701d6e6c4f238f6774f3d330efba3bbb0dd8d1f6334"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "At Ethereum block 26,038,516 the storage slots and historical getter values agree exactly after scaling. Both projections share the reader and ward lookups. The trace checks the starting state only.",
-      "assessedAt": "2026-12-15T02:42:29.123Z",
-      "outcome": "c47025bc5d50496fb76e52cd0e20b2b657c8c3c1572e3b2c852a2c353acac5a2"
+      "assessedAt": "2026-12-15T16:03:46.485Z",
+      "outcome": "6a401a5320bc084ecff3f1833f76bbde603d28a040f36a6b4de0a8ead0c03591"
     }
   },
-  "checksum": "733ee4cb2ae996292903bf8031d5a2b70989c64f7f253d52515e343bb3dac474"
+  "checksum": "1254d0e821aaa6776f709858c1e4ec646d6ed18bca22e45f7e01c0f6803f6b34"
 }

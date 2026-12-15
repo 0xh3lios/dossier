@@ -106,6 +106,7 @@ function Explorer() {
   const filtered = useMemo(() => book && root && filterTree(book, root, filters), [book, root, filters]);
   const view = filtered && page ? visibleCollection(filtered, page) : page;
   const tree = root && filtered && !changes && <Sidebar key={root.path} root={filtered} active={page} total={recordCount(root)}
+    issues={root.path === "#/dossiers" ? catalog?.navigation?.issues : undefined}
     filters={filters} onChange={next => setFilters(prev => ({...prev,[root.path]:next}))}/>;
   return <div className={"app" + (collapsed || changes ? " collapsed" : "")}>
     <header className="top">

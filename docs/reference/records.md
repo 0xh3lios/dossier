@@ -29,6 +29,7 @@ For example, the [withdrawal investigation](../../examples/osm/dossiers/investig
 | `dossiers/<id>/dossier.json` | Default location for a codebase or system dossier |
 | `dossiers/investigations/<id>/investigation.json` | Default location for an investigation |
 | `dossiers/guidance/foundations/<id>/entry.json` | Default location for a shared guidance entry. Its review goes in the adjacent `review.json`. |
+| `dossiers/navigation.json` | Optional [reading order](#dossier-outline) for discovered dossiers |
 | `dossiers/sources.json` | Optional registry of pinned sources across collections |
 | `dossiers/.scratch/` | Ignored SQLite index and verified source cache |
 
@@ -41,6 +42,14 @@ Without `dossiers/workspace.json`, standalone discovery reads dossiers and inves
 In either layout, guidance discovery follows subject folders to any depth and stops at `entry.json` or a nested workspace. Each new entry requires at least one folder between the library root and its ID directory. Subject folders follow the same naming rules as collection groups. Reserve `entry.json` and `review.json` for files.
 
 New guidance IDs exclude `node_modules`, `guidance`, `results` and `assessments`. Existing entries directly under the library root remain readable. Leave any flat entries named `guidance`, `results` or `assessments` in place. Discovery skips those names below a subject folder.
+
+## Dossier outline
+
+The [outline](../how-to/workspace.md#curate-the-dossier-outline) has `version: 1` and optional arrays `dossiers` and `groups`. A group has a nonempty `title` and the same two optional arrays. Each level lists its direct dossier IDs in order, then its nested groups in order. Titles are unique among siblings ignoring case. **Unfiled** is reserved at the top level. A group needs content.
+
+Every discovered dossier ID belongs once. The first placement wins. Unknown IDs, repeated IDs, empty groups and unplaced dossiers appear in `issues`. The reader appends unplaced IDs under **Unfiled**. A malformed outline uses folder order and reports the error. Without a file, the reader uses the central and scattered collections, omits `dossiers` directory names and shortens common parent paths. Flat dossiers remain direct entries.
+
+Only dossier IDs participate. Group titles have no effect on record addresses, discovery, evidence, applicability or the organization of other readers.
 
 ## Addresses
 
@@ -124,9 +133,9 @@ A dossier can own [evidence records](evidence.md) even when it has no Spock chec
 | --- | --- | --- |
 | `dossier.json` | `kind` (`codebase` or `system`), `title`, `summary`, `revision` and `modules` (section list) | `scope`, `coverageGoal`, `actors`, `state`, `conditions`, `relationships`, `limitations`, `deployments`, `deploymentFiles`, `guidance`, [`facts`](evidence.md) |
 | Section | `id`, `title`, `behaviors` (behavior list) | `coverageGoal` |
-| Behavior | `id`, `title`, `description`, `checks` (check list) | `participants`, `sources`, `assumptions`, `unchanged`, `refusal`, `implications`, `limitations`, `guidance`, [`support`](evidence.md#support-links) |
+| Behavior | `id`, `title`, `description`, `checks` (check list) | `participants`, [`relationships`](#directed-relationships), `sources`, `assumptions`, `unchanged`, `refusal`, `implications`, `limitations`, `guidance`, [`support`](evidence.md#support-links) |
 
-`scope` and `refusal` are text. `actors` and `state` map names to descriptions. `participants` lists distinct actor names with exact spelling and case. `relationships`, `assumptions`, `unchanged`, `implications` and `limitations` are text lists. Behavior `sources` apply to all its checks. A known behavior with an empty `checks` list remains visible as unchecked.
+`scope` and `refusal` are text. `actors` and `state` map names to descriptions. `participants` lists distinct actor names with exact spelling and case. Dossier-level `relationships` and behavior-level `assumptions`, `unchanged`, `implications` and `limitations` are text lists. Behavior `sources` apply to all its checks. A known behavior with an empty `checks` list remains visible as unchecked.
 
 ### A behavior and its check
 
@@ -177,7 +186,45 @@ An absent goal leaves the target unspecified. An empty list records no remaining
 
 The full catalog includes goals. Selecting a dossier includes its sections’ goals. Selecting a section shows only that section’s goal. Narrower selections, participant filters and frozen investigations omit goals. See [maintaining a coverage goal](../how-to/author.md#maintain-a-coverage-goal).
 
-### Conditions
+### Directed relationships
+
+A behavior may include a `relationships` array. Each entry describes one directed relationship in that behavior. The owning behavior supplies its meaning in context, sources, supporting records and revision. For example, the [withdrawal pool](../../examples/pool/dossiers/pool/dossier.json) records a request separately from its accounting effect.
+
+```json
+{
+  "id": "debit",
+  "from": "pool/vault",
+  "to": "pool/claim",
+  "kind": "accounting",
+  "title": "Payment reduces the outstanding claim",
+  "when": "The amount must be positive and within both free funds and the amount due.",
+  "check": "short"
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Stable ID unique within this behavior. The example address is `pool/claims/payment/relationships/debit`. |
+| `from`, `to` | Stable workspace participant keys, each one or more slash-separated IDs. Exact, lower case. Reuse the same key only for the same participant. |
+| `kind` | One of the meanings below. |
+| `title` | Declarative sentence naming the effect or dependency. |
+| `when` | Optional text naming material preconditions or limits. |
+| `check` | Optional ID of a proposition on this behavior. Its check supplies a scope, any checkpoint, the native answer and its applicability. |
+
+| Kind | From | To |
+| --- | --- | --- |
+| `call` | Actual caller | Callee |
+| `authority` | Participant requiring or holding permission | Target of the permission |
+| `configuration` | Participant setting a value | Component configured |
+| `accounting` | Component changing a balance | Account or quantity affected |
+| `dependency` | Consumer | Provider |
+| `message` | Sender | Intended recipient |
+
+Cite sources or supporting evidence on the behavior, or evidence on the specified check. A citation enables inspection. It cannot establish that the interpretation is correct. The host owns its participant keys, identities and measured configuration. Dossier validates the shape of the keys and the local check reference. A participant can have no dossier. Neither a repeated actor label nor a model import creates a link. The dossier's optional prose list remains useful for background.
+
+Editing an entry changes the implementation context of its named check or, without `check`, all checks of the behavior. Reassess affected interpretations and dependent decisions. The executable result can remain current. A focused check view or frozen comparison omits links specific to other checks. Find directions through [lookup](cli.md#lookup-commands).
+
+## Conditions
 
 A dossier’s optional `conditions` list names distinctions that affect one or more behaviors. For example, [a readable quote](../../examples/osm/dossiers/osm/dossier.json) requires both permission and a valid current value. Stopping updates preserves the current value. Its age remains a separate concern.
 

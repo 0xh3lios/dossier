@@ -26,7 +26,7 @@ The run, the measurement and the review have separate times. `result.checkedAt` 
 
 ## Execution
 
-The [runner](../../src/spock.ts) uses Spock 0.17.0. Each check runs in a fresh temporary directory containing the specification, discovered imports and any extension or trace. Native `use` paths resolve from the workspace root. For an ambiguous single-item import, both candidate files can be staged. Spock resolves the import. Dossier removes the temporary directory after the run.
+The [runner](../../src/spock.ts) uses Spock 0.18.0. Each check runs in a fresh temporary directory containing the specification, discovered imports and any extension or trace. Native `use` paths resolve from the workspace root. For an ambiguous single-item import, both candidate files can be staged. Spock resolves the import. Dossier removes the temporary directory after the run.
 
 The extension is appended to the staged specification. With [bindings](records.md#checks), Dossier then appends a derived model named `dossier_snapshot` that overrides the selected constants. Reserve that name. Prose and cited evidence scripts supply no executable rules.
 
@@ -50,7 +50,11 @@ For a check with `startTrace`, Dossier runs an additional native trace in its ow
 | `diverges` | Spock could find no matching behavior at the reported trace line. |
 | `proved` | All induction obligations were proved, with at least one obligation, no failures or unknowns and no unchecked requirements. Reachability remains open. |
 | `inconclusive` | A limit, timeout, failed assumption, incomplete proof, unchecked requirement, missing witness or uncertain scope prevents a conclusive answer. |
-| `error` | Input, tool or report failure. Examples include a missing model, wrong selection, unreadable report, unsafe integer or excessive output. |
+| `error` | Input, tool or report failure. Examples include a missing model, wrong selection, unreadable report, unsupported numeric field or excessive output. |
+
+Dossier keeps integers from −9,007,199,254,740,991 through 9,007,199,254,740,991 as JSON numbers. For wider native 64-bit integers in a trace state or action argument, it saves the original digits as decimal strings. `result.integerPaths` lists their JSON Pointers relative to `result.report`. For example, `/trace/0/state/ledger/hi` can point to `"9007199254740993"`. Convert only those fields with exact integer arithmetic. An ordinary numeric-looking string stays a string. A starting replay has its own list under `result.startReplay`.
+
+This applies to counterexamples, reachability witnesses and trace behaviors. An unsupported magnitude, an unsafe count or another unsupported report number produces an error with the field location. Dossier discards that report. [Observation bindings](records.md#snapshots) still require safe integers or booleans.
 
 Only the first five statuses are conclusive. The native report can contain a useful path even when Dossier returns `inconclusive`. For example, a counterexample that leaves requirements unchecked or exceeds the finite state bound stays inconclusive.
 
@@ -100,16 +104,16 @@ A change entry identifies where two readings disagree. To inspect the previous t
 
 ## Native model details
 
-An explicit run or trial can include `result.native`. Dossier inspects the staged specification with Spock 0.17.0 using `generate --json` without search and `check --ir`. The selected model includes any extension, inherited settings and snapshot bindings. Older receipts and runs where inspection fails or exceeds its limits can omit these details. Reading a catalog or rebuilding the index never invokes Spock.
+An explicit run or trial can include `result.native`. Dossier inspects the staged specification with Spock 0.18.0 using `spock x ir`. The selected model includes any extension, inherited settings and snapshot bindings. Older receipts and runs where inspection fails or exceeds its limits can omit these details. Reading a catalog or rebuilding the index never invokes Spock.
 
 | Field in `result.native` | Meaning |
 | --- | --- |
 | `model`, `init`, `next` | Selected model and its entry actions. A bound check selects `dossier_snapshot`. The check’s own `model` names the authored model. |
-| `fields[]`, `constants[]` | Observation fields and constants with `name` and `type`. An optional `value` string preserves a Boolean, safe integer or simple variant literal. Consult the specification for expressions. |
-| `actions[]` | Action `name`, typed `parameters[]` and `guards[]` drawn from generated guard opportunities. These may cover only a subset of the conditions in the specification. |
+| `fields[]`, `constants[]` | Observation fields and constants with `name` and `type`. An optional `value` string preserves a Boolean, integer or simple variant literal. Consult the specification for expressions. |
+| `actions[]` | The selected `next` action and the actions it calls, including branches that can be unreachable. The compiler supplies each `name`, typed `parameters[]` and source spans for guards. The reader includes conditions whose false branch stops the action. Read the full source for other enabling conditions. |
 | `properties[]`, `predicates[]` | Selected properties with `name` and `kind`, and named state predicates identified in temporal formulas. Check the native report for which obligations the run settled. |
 | `assumptions[]`, `deadlock`, `terminal` | Spock’s constant assumptions, deadlock setting and optional terminal predicate. The check’s written assumptions remain separate. |
-| `opportunities`, `truncated` | Counts of generated test candidates for `actions`, `guards` and `writes`. Spock flags omitted candidates with `truncated`. These counts establish neither reachability nor test coverage. |
+| `truncated` | Some identified guard text was unavailable. Historical receipts may also contain `opportunities`, the former candidate counts for actions, guards and writes. Counts do not establish test coverage. |
 
 The receipt checksum covers these details. Missing details leave the primary verdict intact. When a [mapping](records.md#shared-mappings) declares the expected initializer, checking that expectation requires current native details. Search includes model symbols from current runs. On a stale run the details describe the previous inputs.
 
@@ -233,15 +237,15 @@ These paths describe `--json` output. Brackets indicate array elements.
 | `catalog` | `dossiers[].modules[].behaviors[].checks[]`, `investigations[].references[]`, `investigations[].checks[]`, optional `dossiers[].coverageGoal`, `dossiers[].modules[].coverageGoal`, `dossiers[].conditions[]`, `investigations[].groups[]` and `guidance[]` |
 | `models` | Array of groups with `spec`, optional `extension`, `model` and `uses[]` describing each check and its use in comparisons. |
 | `compare` | `left`, `right`, `differences[]` with `field`, `left` and `right`, and `warnings[]`. See [lookup commands](cli.md#lookup-commands). |
-| `check`, `verify` | Full `checks[]`, plus `coverage[]`, optional `coverageGoals[]` with `address`, `target` and `remaining[]`, `gaps[]`, `guidance[]` and `withdrawnFindings[]` |
-| `impact` | Same top-level keys, with compact `checks[].changes`, `checks[].actions`, `checks[].start`, statuses and checkpoint. Coverage rows group addresses under `design`, `recorded` and `illustrative`. |
+| `check`, `verify` | Full `checks[]`, plus `coverage[]`, optional `coverageNote`, optional `coverageGoals[]` with `address`, `target` and `remaining[]`, `gaps[]`, `guidance[]` and `withdrawnFindings[]` |
+| `impact` | Same top-level keys, with compact `checks[].title`, optional `checks[].boundary`, `checks[].changes`, `checks[].actions`, `checks[].start`, statuses and checkpoint. Coverage rows group addresses under `design`, `recorded` and `illustrative`. |
 | `investigate`, `trial` | A single investigation with `references[]`, `checks[]` and any `groups[]`, `groupIssues[]`, `comparison`, `conclusion` or `conclusionStale` |
 | `assess` | One full check view |
 | `search` | Array of hits with `address`, `kind`, `title`, `summary`, `status` and available `manifest`, scope or applicability fields |
 
 ### Inventory and investigation rows
 
-`coverage[]` has one row per selected dossier behavior. `design` contains addresses without a selected snapshot. `recorded` and `illustrative` classify checks by the snapshot loaded into the view. An unresolved installation can leave a check without an observation and therefore outside both snapshot lists. Investigation checks appear in `checks[]`. Only dossier behaviors contribute coverage rows.
+`coverage[]` has one row per selected dossier behavior, including its `address` and `title`. `coverageNote` appears for a selection that includes a whole behavior. It prompts a comparison of the prose with the actual propositions and carries no status or exit code. Selecting only a check or an investigation can return partial behavior rows without that prompt. `design` contains addresses without a selected snapshot. `recorded` and `illustrative` classify checks by the snapshot loaded into the view. An unresolved installation can leave a check without an observation and therefore outside both snapshot lists. Investigation checks appear in `checks[]`. Only dossier behaviors contribute coverage rows.
 
 `catalog investigations/withdraw` includes the standing check in its owning dossier and again in `investigations[0].references`. These two appearances represent one logical address. `verify investigations/withdraw` lists that check once alongside the local alternative. For an inventory across decisions, count distinct check addresses.
 

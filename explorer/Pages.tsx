@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, FileText, Folder, GitCommitHor
 import { Button } from "react-aria-components";
 import type { BehaviorView, CheckView, CoverageGoal, DossierView, GuidanceView, ModuleView } from "../src/types.ts";
 import { Conditions } from "./Conditions.tsx";
+import { Relationships } from "./Relationships.tsx";
 import { Connections } from "./Connections.tsx";
 import { Model } from "./Model.tsx";
 import { alternative, inputBasis, inputLabel, linkedConditions, provenanceOnly, matchingGroups, views, viewUrl } from "./views.ts";
@@ -11,7 +12,7 @@ import { Changes } from "./Changes.tsx";
 import { guidanceEntries } from "./navigation.ts";
 import { Investigation } from "./Investigation.tsx";
 import { SupportLinks } from "./Support.tsx";
-import { addressOf, changed, checkPath, hitPath, modelStatus, recordLabel, type Page } from "./reader.ts";
+import { addressOf, changed, checkPath, hitPath, modelStatus, recordLabel, recordNoun, type Page } from "./reader.ts";
 import { Choice, CopyText, Facts, FileLink, Files, Fold, Items, ListSection, Section, Status, useReader } from "./ui.tsx";
 
 function LinkRow({path, title, children}: {path: string; title: string; children?: ReactNode}) {
@@ -66,7 +67,7 @@ function ResultCell({checks, snapshot = false}: {checks: CheckView[]; snapshot?:
       {snapshot && <small>{inputBasis(c)}{provenanceOnly(c) && " · provenance only"}</small>}
       {review && <small className="warn">{c.applicability.status === "review" ? "Needs review" : "Unassessed"}</small>}
     </a>;
-  }) : <span className="dash" aria-label="No check">—</span>}</td>;
+  }) : <span className="dash" aria-label="No proposition">—</span>}</td>;
 }
 
 function Goal({goal}: {goal: CoverageGoal}) {
@@ -101,12 +102,12 @@ function Behaviors({sections, single, dossier}: {sections: ModuleView[]; single:
   const options = Object.keys(filters).filter(name => name !== "Changed" || all.some(book.affected));
   return <section className="inventory">
     <div className="inventory-head">
-      <span className="coverage-note">{all.filter(b=>b.checks.length).length} of {all.length} behaviors with checks</span>
+      <span className="coverage-note">{all.filter(b=>b.checks.length).length} of {all.length} behaviors with propositions</span>
       <Choice label="Filter behaviors" value={filter} onChange={select} options={options.map(name =>
         [name, <>{name}<span>{all.filter(filters[name]).length}</span></>])}/>
     </div>
     {!all.some(filters[filter]) && !(planned && filter === "All") ? <p className="empty">No behaviors match this filter.</p> :
-    <table aria-label="Behavior checks by input">
+    <table aria-label="Behavior propositions by input">
       <thead><tr><th>Behavior</th><th>Model inputs</th><th>Snapshot inputs</th></tr></thead>
       {sections.map(m => {
         const rows = m.behaviors.filter(filters[filter]);
@@ -167,10 +168,11 @@ function Behavior({page}: {page: Extract<Page,{kind:"behavior"}>}) {
       <Waypoints size={14}/><span>Conditions</span>
       {conditions.map(c => <a key={c.id} href={viewUrl(parent,"conditions",{condition:c.id})}>{c.title}</a>)}
     </div>}
+    <Relationships page={page}/>
     <ListSection title="Operational implications" list={b.implications}/>
     <ListSection title="Limits" list={b.limitations}/>
     {!b.checks.length && <Status value="Unchecked"/>}
-    {b.checks.length > 0 && <Section title="Checks" count={b.checks.length}>
+    {b.checks.length > 0 && <Section title="Propositions" count={b.checks.length}>
       {b.checks.map(c => <CheckRow key={c.address} check={c}/>)}
     </Section>}
     <Studies checks={b.checks}/>
@@ -264,6 +266,8 @@ function Evidence({page}: {page: Extract<Page, {kind:"evidence"}>}) {
 function Contents({page, view}: {page: Page; view: string}) {
   const {params} = useReader();
   if (view === "connections") {
+    const participant = params.get("participant");
+    if (participant) return <Relationships page={page} participant={participant}/>;
     const file = params.get("file");
     const center = file?.startsWith("file:") ? file : addressOf(page);
     return <Connections page={page} center={center} key={center}/>;
@@ -295,14 +299,16 @@ function Contents({page, view}: {page: Page; view: string}) {
       if (page.collection === "Guidance") return <Library page={page}/>;
       return <>
       {page.children.map(p => <a className="entry" href={p.path} key={p.path}>
-        <div className="eyebrow">{p.kind === "dossier" ? p.dossier.kind : p.kind}
+        {p.kind === "dossier" ? (
+          p.folders.length > 0 && <div className="eyebrow">{p.folders.join(" / ")}</div>
+        ) : <div className="eyebrow">{p.kind}
           {p.kind === "investigation" && p.investigation.conclusionStale && <Status value="withdrawn"/>}
-        </div>
+        </div>}
         <h2>{p.title}<ChevronRight size={15}/></h2>
         <p>{p.kind === "dossier" ? p.dossier.summary : p.kind === "investigation" ? p.investigation.objective : ""}</p>
         {p.kind === "dossier" && <InventorySummary page={p}/>}
         {p.kind === "investigation" && <div className="entry-metrics">
-          <span>{p.investigation.references.length} referenced</span><span>{p.investigation.checks.length} new checks</span>
+          <span>{p.investigation.references.length} referenced</span><span>{p.investigation.checks.length} new {p.investigation.checks.length === 1 ? "proposition" : "propositions"}</span>
           {!p.investigation.conclusionStale && <span>{p.investigation.conclusion ? "Retained finding" : "Open"}</span>}
         </div>}
         <code>{p.manifest}</code>
@@ -317,25 +323,25 @@ function InventorySummary({page}: {page: Extract<Page,{kind:"dossier"}>}) {
   const covered = behaviors.filter(b => b.children.length).length;
   const checks = behaviors.flatMap(b => b.children);
   return <div className="entry-metrics">
-    {!!evidence.length && <span>{evidence.length} evidence records</span>}
-    {!!behaviors.length && <span>{covered} of {behaviors.length} behaviors with checks</span>}
+    {!!behaviors.length && <span>{covered} of {behaviors.length} behaviors with propositions</span>}
     {!!checks.length && <span>{checks.filter(c => c.kind === "check" && !c.check.snapshot).length} with model inputs</span>}
     {!!checks.length && <span>{checks.filter(c => c.kind === "check" && c.check.snapshot).length} with snapshot inputs</span>}
+    {!!evidence.length && <span>{evidence.length} evidence records</span>}
   </div>;
 }
 
 function Siblings({page}: {page: Page}) {
-  const siblings = page.parent?.children ?? [];
+  const siblings = page.parent?.children.filter(p => p.kind === page.kind) ?? [];
   const index = siblings.findIndex(p => p.path === page.path);
   if (index < 0 || siblings.length < 2 || !["behavior","check","section"].includes(page.kind)) return null;
   const before = siblings[index-1], after = siblings[index+1];
   return <nav aria-label="Adjacent records" className="siblings">
     {before && <a href={before.path}>
-      <small><ChevronLeft size={12}/> Previous {page.kind} {before.kind === "check" && <Status value={modelStatus(before.check)}/>}</small>
+      <small><ChevronLeft size={12}/> Previous {recordNoun(page.kind)} {before.kind === "check" && <Status value={modelStatus(before.check)}/>}</small>
       {before.title}
     </a>}
     {after && <a className="sibling-next" href={after.path}>
-      <small>Next {page.kind} {after.kind === "check" && <Status value={modelStatus(after.check)}/>} <ChevronRight size={12}/></small>
+      <small>Next {recordNoun(page.kind)} {after.kind === "check" && <Status value={modelStatus(after.check)}/>} <ChevronRight size={12}/></small>
       {after.title}
     </a>}
   </nav>;
@@ -346,8 +352,8 @@ export function Article({page}: {page: Page}) {
   const tabs = views(page);
   const view = tabs.find(tab => tab[0] === params.get("view"))?.[0] ?? "";
   return <>
-    {page.kind !== "collection" && <div className="eyebrow">
-      {page.kind === "dossier" ? page.dossier.kind : page.kind === "guidance" ? page.entry.kind + " guidance"
+    {page.kind !== "collection" && page.kind !== "dossier" && <div className="eyebrow">
+      {page.kind === "guidance" ? page.entry.kind + " guidance"
         : page.kind === "check" ? "Proposition · " + inputLabel(page.check)
         : page.kind === "evidence" ? (page.fact.kind === "theorem" ? "Lean theorem" : page.fact.kind) : page.kind}
       {page.kind === "check" && <Status value={modelStatus(page.check)}/>}
@@ -420,11 +426,11 @@ function Context({page}: {page: Page}) {
         ]}/></Section>;
       }
       if (page.collection !== "Dossiers") return null;
-      const sections = page.children.flatMap(p => p.children);
+      const sections = page.children.flatMap(p => p.children).filter(p => p.kind === "section");
       const behaviors = sections.flatMap(p => p.children);
       return <Section title="Inventory"><Facts rows={[
         ["Dossiers", page.children.length], ["Sections", sections.length], ["Behaviors", behaviors.length],
-        ["Checks", behaviors.reduce((n,b) => n + b.children.length, 0)],
+        ["Propositions", behaviors.reduce((n,b) => n + b.children.length, 0)],
       ]}/></Section>;
     }
     case "dossier":
@@ -465,7 +471,7 @@ function Context({page}: {page: Page}) {
           </div>)}
           {!groups.length && study.references.length > 0 &&
             <LinkRow path={viewUrl(parent,"compare",{left:study.references[0].address,right:page.check.address})} title="Compare with reference"/>}
-          <LinkRow path={viewUrl(parent,"checks")} title={"All checks · " + (study.checks.length + study.references.length)}/>
+          <LinkRow path={viewUrl(parent,"checks")} title={"All propositions · " + (study.checks.length + study.references.length)}/>
         </Section>}
         <CheckContext check={page.check} sources={sources}/>
       </>;

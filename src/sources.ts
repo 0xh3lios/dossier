@@ -143,7 +143,49 @@ export function cacheSources(root: string, id: string, from: string): SourceStat
     if (!matches(entry, text)) throw new Error("SHA-256 mismatch for " + entry.ref + " in the supplied directory");
     writes.set(sourceBlob(root, entry.pin.sha256).file, text);
   }
-  ensureIgnored(root);
+  return publish(root, writes, id);
+}
+
+// A new checkout can recover the exact source selection from another
+// workspace without treating its generated index as an input or importing
+// unrelated files. A different local alias is harmless, a different pin is not.
+export function restoreSources(root:string, from:string, id?:string):SourceStatus[] {
+  if (!from.trim() || !lstatSync(resolve(from)).isDirectory()) throw new Error("Use --from-workspace with a local directory");
+  const source = rootPath(from);
+  const donor = registry(source);
+  const available = new Map<string,Entry[]>();
+  const identity = (pin:SourcePin) => JSON.stringify([pin.repository,pin.commit,pin.path,pin.sha256]);
+  for (const group of donor.values()) for (const entry of group.values()) {
+    const key = identity(entry.pin);
+    const entries = available.get(key) ?? [];
+    entries.push(entry);
+    available.set(key,entries);
+  }
+  const wanted = registry(root);
+  const groups = id ? [filesFor(wanted,id)] : [...wanted.values()];
+  const writes = new Map<string,string>();
+  for (const group of groups) for (const entry of group.values()) {
+    const current = locate(root,entry).info;
+    if (current.status === "available") continue;
+    if (current.status !== "missing") throw new Error(current.problem);
+    const matches = available.get(identity(entry.pin));
+    if (!matches) throw new Error("No matching workspace pin for " + entry.ref);
+    let text: string | undefined;
+    for (const match of matches) {
+      const file = locate(source,match);
+      if (file.info.status === "missing") continue;
+      if (file.info.status !== "available") throw new Error(file.info.problem);
+      text = file.text;
+      break;
+    }
+    if (text === undefined) throw new Error("Missing source in the supplied workspace: " + entry.ref);
+    writes.set(sourceBlob(root,entry.pin.sha256).file,text);
+  }
+  return publish(root,writes,id);
+}
+
+function publish(root:string, writes:Map<string,string>, id?:string) {
+  if (writes.size) ensureIgnored(root);
   for (const [file, text] of writes) {
     mkdirSync(dirname(file), { recursive: true });
     const temp = file + "-" + randomUUID();

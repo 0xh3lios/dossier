@@ -15,11 +15,11 @@
         "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
         "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The reader guard is independent of ward authority. The local EVM tested an allowed reader after each eligible update from cleared buffers, plus refusal and restoration of access. In the model fixed reader permission and successful samples 11 and 12 suffice for the first promotion. This says nothing about obtaining that permission or the feed supplying valid prices.",
-      "assessedAt": "2026-12-15T00:35:10.949Z",
-      "outcome": "a64bee2127155475ab195f3ad669d2924402968bbe3947845e590ec53938a804"
+      "assessedAt": "2026-12-15T16:03:46.488Z",
+      "outcome": "5f8a2032a4b42437c2edd0cd8de0a4e2b35095fa20d039e0faa67232ba41ea49"
     }
   },
-  "checksum": "d5343065e1c45e691462dca4084e8b90418c4c2873ea1ff16884c0ec443e04be"
+  "checksum": "eb81c313e1f746018eef7966d4698fe35bc80059ba104713732b84afeddfa1a5"
 }

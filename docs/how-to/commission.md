@@ -23,6 +23,8 @@ Start from the revision, public interface, inherited rules, external calls and t
 
 If the code consumes a claim on failure, document that behavior. Keep preservation as a proposition the model can refute.
 
+For each important behavior, write down what a reader could reasonably act on. A queue may admit a successful retry while leaving payment dependent on an operator. The decision to retry and the promise to pay on time need [independent answers](author.md#choose-the-unit-of-a-check). Look for a missed refusal, an adverse order and a case at the exact threshold. Let the code and the decision determine which distinctions deserve checks.
+
 ## 2. Locate the shared rules
 
 Use [Workspace](workspace.md#keep-records-near-their-owners) to find the project’s collections and conventions. Check the [model inventory](../reference/spock.md#reading-a-model-with-an-agent), then follow the specifications and imports. The inventory lists models selected by checks. It cannot tell you whether two operations debit the same ledger.
@@ -54,7 +56,7 @@ Give a fresh agent an unfamiliar sequence of operations already covered. Leave t
 
 > An operator’s first attempt to pay Alice failed. Bob then collected his claim. Can Alice still collect in full? Show the balances after each call and compare them with the implementation. Leave the saved work unchanged.
 
-Inspect what the agent had to write. A new starting balance, action order or property is ordinary work. If the agent recreated the ledger or copied a transfer guard, find the missing connection. If the existing model only represents one claimant, extend it at its owner and record the open case until then. [Reusing a result](../explanation/reuse.md) requires a separate argument about which executions the earlier check covered.
+Have the reader locate the original propositions, identify which still apply after Bob’s payment and show what had to be checked afresh. Inspect what the agent had to write. A new starting balance, action order or property is ordinary work. If the agent recreated the ledger or copied a transfer guard, find the missing connection. If the existing model only represents one claimant, extend it at its owner and record the open case until then. [Reusing a result](../explanation/reuse.md) requires a separate argument about which executions the earlier check covered.
 
 ## 6. Maintain the full goal
 

@@ -15,6 +15,23 @@ export function within(page: Page | undefined, ancestor: Page) {
   return false;
 }
 
+// These folders are disclosures, never addresses or extra records. The full
+// reading order is assigned before filtering, so matching a leaf keeps its home.
+export function navigationRows(items: Page[], depth = 0) {
+  const records: Page[] = [];
+  const folders = new Map<string, Page[]>();
+  for (const item of items) {
+    const title = item.kind === "dossier" ? item.folders[depth]
+      : item.kind === "evidence" && !depth ? "Evidence" : undefined;
+    if (!title) records.push(item);
+    else {
+      if (!folders.has(title)) folders.set(title, []);
+      folders.get(title)!.push(item);
+    }
+  }
+  return {records, folders};
+}
+
 export function guidanceEntries(page: Page): Extract<Page, {kind: "guidance"}>[] {
   if (page.kind === "guidance") return [page];
   if (page.kind !== "collection") return [];
@@ -65,7 +82,8 @@ export function filterTree(book: Book, root: Page, filters: Filters) {
         ...currentModel(page.check)?.actions.map(a=>a.name) ?? [],
       ] :
       page.kind === "investigation" ? [page.investigation.objective] : [];
-    const haystack = words.length ? [inherited, page.title, addressOf(page), page.manifest, ...extra].join(" ").toLowerCase() : "";
+    const haystack = words.length ? [inherited, page.title, addressOf(page), page.manifest,
+      page.kind === "dossier" ? page.folders.join(" ") : "", ...extra].join(" ").toLowerCase() : "";
     const children = page.children.flatMap(child => visit(child, haystack));
     if (!children.length) {
       if (page.kind === "collection" || status && (page.kind === "dossier" || page.kind === "section")) return [];

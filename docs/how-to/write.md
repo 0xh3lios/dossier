@@ -104,8 +104,10 @@ Keep the operating rule in the behavior and the hypothetical transfer in the inv
 
 Retain the check ID when correcting a citation or clarifying the same claim. If the reader needs to compare “a payment can occur” with “every execution pays”, give each proposition its own ID and property. Keeping both makes the difference visible in search, the behavior inventory and later comparisons. When an older rule no longer applies to a new revision, preserve the evidence needed to reconstruct the earlier decision before revising the shared record.
 
+Use the smallest statement the actual property supports. **One early request can be refused** needs a witness. **Every early request is refused** needs evidence covering all relevant requests. **A refusal leaves both balances unchanged** also requires comparing the state before and after the call. Group native predicates that establish one rule. Give independently needed conclusions [separate check addresses](author.md#choose-the-unit-of-a-check) or say which one is still open.
+
 ## Read the catalog once more
 
-Scan the titles together, then read one behavior alone. Follow its proposition to the property and actual outcome. Check the adverse case. A reader should see where the observation ends and the hypothetical transition begins.
+Scan the titles together, then read one behavior alone. Follow each assertion to its property and actual outcome, other evidence or an explicit limit. Check the adverse case. A reader should see where the observation ends and the hypothetical transition begins.
 
 Dossier rejects question marks, line breaks and common question openings in titles and objectives. It cannot check polarity, clarity or accuracy. For older work, [review the effects of an editorial change](workspace.md#revise-existing-records) before updating evidence-bearing text.

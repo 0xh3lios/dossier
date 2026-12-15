@@ -4,6 +4,7 @@ import type { Workspace } from "./workspace.ts";
 import { supported, forScope } from "./evidence.ts";
 import { complete } from "./assessment.ts";
 import { withGuidance } from "./guidance.ts";
+import { describeRelationship } from "./relationships.ts";
 import { selectModules } from "./conditions.ts";
 
 export function behaviorInventory(catalog: Catalog) {
@@ -49,7 +50,7 @@ function impact(row: CheckView) {
   } else if (applicability.status === "model-only") {
     actions.push("Supply a source or observation to relate this model to an implementation.");
   }
-  return { address, scope, intent, start:row.start, checkpoint: observation?.asOf, freshness, status: result?.status,
+  return { address, title: row.title, boundary: row.boundary, scope, intent, start:row.start, checkpoint: observation?.asOf, freshness, status: result?.status,
     applicability: applicability.status, implementation: applicability.implementation?.status,
     operation: applicability.operation?.status, reasoning: applicability.reasoning?.status, changes, actions };
 }
@@ -59,12 +60,14 @@ function impact(row: CheckView) {
 export function report(ws: Workspace, rows: CheckView[], selector?: string) {
   const catalog = catalogAt(ws, selector);
   const coverage = behaviorInventory(catalog).map(b => ({
-    address: b.address,
+    address: b.address, title: b.title,
     design: b.checks.filter(c => !c.snapshot).map(c => c.address),
     recorded: b.checks.filter(c => c.observation?.kind === "recorded").map(c => c.address),
     illustrative: b.checks.filter(c => c.observation?.kind === "illustrative").map(c => c.address),
     limitations: b.limitations ?? [],
   }));
+  const relationships = catalog.dossiers.flatMap(d => d.modules.flatMap(m =>
+    m.behaviors.flatMap(b => (b.relationships ?? []).map(r => describeRelationship(d, b, r)))));
   const coverageGoals: (CoverageGoal & {address: string})[] = [];
   const gaps: string[] = [];
   const guidance = (catalog.guidance ?? []).filter(g => g.status !== "ready")
@@ -103,7 +106,11 @@ export function report(ws: Workspace, rows: CheckView[], selector?: string) {
     catalog.investigations.some(i => i.id === s.id) || s.references.some(ref => selected.has(ref.address)) ||
     s.checks.some(c => c.deploymentOwners?.some(owner => owner.dossier === selector))
   )).map(s => s.id);
-  return { ...(evidence?.length ? {evidence} : {}), coverage, ...(coverageGoals.length ? {coverageGoals} : {}), gaps, guidance, checks: rows.map(impact), withdrawnFindings: findings };
+  // Only prompt on whole behaviors. A check or a reference can be a partial selection.
+  const coverageNote = coverage.some(b => at(b.address, selector))
+    ? "Coverage lists authored checks. Compare each claim with its property and bounds. A behavior can have checks and still make an untested claim."
+    : undefined;
+  return { ...(evidence?.length ? {evidence} : {}), ...(relationships.length ? {relationships} : {}), coverage, ...(coverageNote ? {coverageNote} : {}), ...(coverageGoals.length ? {coverageGoals} : {}), gaps, guidance, checks: rows.map(impact), withdrawnFindings: findings };
 }
 export function goalText(goal: CoverageGoal, address: string) {
   return ["Coverage goal  " + address + "  " + goal.target,
@@ -115,11 +122,14 @@ export function impactText(data: ReturnType<typeof report>) {
     ...data.evidence?.flatMap(f => [[f.address, f.status, f.title].join("  "), ...f.changed.map(c => "  Changed  " + c), ...f.usedBy.map(a => "  Used by  " + a)]) ?? [],
     ...data.guidance.flatMap(g => ["Guidance  " + g.id + "  " + g.status, ...g.changed.map(s => "  " + s)]),
     ...data.coverageGoals?.flatMap(g => goalText(g, g.address)) ?? [],
-    ...data.coverage.map(b => b.address + "  " + b.design.length + " design · " +
+    ...(data.relationships?.map(r => r.address + "  " + r.from + " → " + r.to + "  " + r.kind + " · " + r.title + (r.when ? " · " + r.when : "")) ?? []),
+    ...(data.coverageNote ? [data.coverageNote] : []),
+    ...data.coverage.map(b => b.address + "  " + b.title + "  " + b.design.length + " design · " +
       b.recorded.length + " recorded · " + b.illustrative.length + " illustrative"),
     ...data.gaps, ...data.checks.flatMap(c => [
       [c.address, c.freshness, c.status, c.applicability, c.implementation && "implementation " + c.implementation,
-        c.operation && "operation " + c.operation, c.reasoning && "reasoning " + c.reasoning, c.checkpoint].filter(Boolean).join("  "),
+        c.operation && "operation " + c.operation, c.reasoning && "reasoning " + c.reasoning, c.checkpoint, c.title].filter(Boolean).join("  "),
+      ...(c.boundary ? ["  " + c.boundary] : []),
       ...c.changes.map(name => "  Changed  " + name), ...c.actions.map(action => "  " + action),
     ]), ...data.withdrawnFindings.map(id => "Review the previous finding in investigations/" + id),
   ].join("\n") || "No recorded work in this scope.";

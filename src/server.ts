@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { readNavigation } from "./navigation.ts";
 import { readCatalog, related, sourceDetails, search } from "./query.ts";
 
 const assets = new Map([
@@ -39,7 +40,9 @@ export async function explore(root: string, port: number) {
       const params = url.searchParams;
       if (url.pathname === "/api/catalog") {
         const catalog = readCatalog(root, params.get("address") ?? undefined);
-        return send(200, JSON.stringify(catalog), "application/json");
+        const view = params.get("navigation") === "1" && !params.has("address")
+          ? {...catalog, navigation:readNavigation(root, catalog.dossiers)} : catalog;
+        return send(200, JSON.stringify(view), "application/json");
       }
       if (url.pathname === "/api/related") {
         const links = related(root, params.get("address") ?? "", {

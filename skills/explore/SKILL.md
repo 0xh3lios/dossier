@@ -7,9 +7,11 @@ description: Read existing Dossier knowledge, locate reusable operations, Lean t
 
 Run `bin/dossier --root "$workspace" <command>` from the plugin root two directories above this skill. Use the host's absolute path. For interactive browsing, run `explore --port 0`, share the printed loopback URL and leave the server running.
 
-When a [read-only Dossier MCP server](../../docs/reference/mcp.md) is already connected to this project, use `dossier_search`, `dossier_read`, `dossier_related`, `dossier_source` and `dossier_impact` for the same lookups. For a theorem, read the current evidence status before quoting the saved proof. A missing Lean installation does not prevent this review.
+When a [read-only Dossier MCP server](../../docs/reference/mcp.md) is already connected to this project, use `dossier_navigation`, `dossier_search`, `dossier_read`, `dossier_related`, `dossier_source` and `dossier_impact` for the same lookups. For a theorem, read the current evidence status before quoting the saved proof. A missing Lean installation does not prevent this review.
 
 Use `cli search "<task>"` to [find a command](../../docs/reference/cli.md#command-discovery) and `schema <command>` for its arguments. For a compact progress report, start with `impact`. Use `catalog <address> --text` for the focused narrative and `--json` for full evidence.
+
+To orient a reader, use `navigation --text` for the [dossier outline](../../docs/how-to/workspace.md#curate-the-dossier-outline). Open a dossier ID directly with `catalog`. Behavior sections precede **Evidence** in Explorer. Include **Unfiled** in a survey. Membership in a group says nothing about applicability.
 
 Read `guidance` for project context. Check **Foundations** and relevant subject folders. Use `guidance <id>` and `related guidance/<id>` without folder names. [Search](../../docs/how-to/explore.md#find-a-record-and-follow-its-links) with `search "words" --kind behavior` for a rule or condition, `--kind check` for a Spock symbol, or `--kind investigation` for a comparison. Page with `--limit` and `--offset`. Reading works without building an index.
 
@@ -17,7 +19,9 @@ For a progress report, read `catalog <dossier>` and `impact <dossier>` for the w
 
 Open `catalog <behavior-address> --json`. Read the rule, refusals, unchanged state, checks and [linked conditions](../../docs/reference/records.md#conditions). Check the scope before treating a condition as satisfied at a checkpoint. Use `catalog --participant <name>` to cross ownership boundaries. Follow `related <address>` or `related file:<path>`. The CLI includes descendants. Inspect the exact owner of a citation and its current review status.
 
-For an ordinary reading, follow just the evidence needed for the answer. Open each relevant `support` record with `evidence <address> --json`. Use `search "words" --kind theorem`, `--kind calculation` or `--kind execution` to find independent work. Follow `usedBy` back to its consumers.
+For interactions, follow [both directions](../../docs/how-to/explore.md#follow-an-effect-to-the-caller) with `relationships <participant-key>` or `dossier_relationships`. Read the owning behavior and material conditions. Distinguish an accounting effect from a call. Only a linked proposition has a native verdict. A missing link leaves the interaction unknown.
+
+For an ordinary reading, follow just the evidence needed for the answer. Match each conclusion to the exact check or other support. One run can test several native properties. A passing example of success leaves any promise of progress open unless separate evidence addresses it. If a premise changes, say which answers survive and why. Open each relevant `support` record with `evidence <address> --json`. Use `search "words" --kind theorem`, `--kind calculation` or `--kind execution` to find independent work. Follow `usedBy` back to its consumers.
 
 Compare the statement, assumptions and limits with the new question. For a theorem, inspect the native declaration, type and axiom list in `receipt.proof`. For a host run, inspect the method, inputs and output. Explain how the author relates the record to this use. A theorem about a definition leaves correspondence to an implementation open unless established separately.
 
@@ -27,7 +31,7 @@ For [result reuse](../../docs/explanation/reuse.md), inspect saved checks with `
 
 Read [`start`](../../docs/reference/results.md#starting-evidence) for the input origin, use of the snapshot, defaults, unknowns and any issues. Confirm the effective initial conditions in the native model. A replay can establish compatibility with measured fields while leaving others unknown. A shared snapshot, passing property or common model name alone cannot settle applicability.
 
-Use [`result.native`](../../docs/reference/results.md#native-model-details) when present to locate selected actions, guards, fields, constants and properties. A stale summary describes the earlier model. The summary can be absent or partial. Check the property in `spec`, `model` and any `extension` against the actual outcome and witness in `result.report`. Predicate names and test opportunities alone cannot establish reachability. Read the cited evidence. Resolve [external pins](../../docs/how-to/sources.md) with `sources <id>` and read a reported file only when `available`.
+Use [`result.native`](../../docs/reference/results.md#native-model-details) when present to locate selected actions, guards, fields, constants and properties. A stale summary describes the earlier model. The summary can be absent or partial. Check the property in `spec`, `model` and any `extension` against the actual outcome and witness in `result.report`. Predicate names and calls in the selected action tree cannot establish reachability. Read the cited evidence. Resolve [external pins](../../docs/how-to/sources.md) with `sources <id>` and read a reported file only when `available`.
 
 Open the full `catalog investigations/<id> --json` for the objective and finding. For each relevant [comparison group](../../docs/reference/records.md#comparison-groups), verify the shared premises against the checkpoints, bindings and model variants. Distinguish a changed intervention from a changed proposition. Identify any `groupIssues`. Report differences that prevent attributing an outcome to one change. The optional original question is provenance.
 

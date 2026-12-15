@@ -47,9 +47,22 @@ test("MCP follows evidence offline and withdraws a finding in the same read-only
   const {tools} = (await request("tools/list", {})).result;
   assert(tools.every((tool:{annotations:{readOnlyHint:boolean}}) => tool.annotations.readOnlyHint));
   assert.deepEqual(tools.map((tool:{name:string}) => tool.name).sort(),
-    ["dossier_impact", "dossier_read", "dossier_related", "dossier_search", "dossier_source"]);
+    ["dossier_impact", "dossier_navigation", "dossier_read", "dossier_related", "dossier_relationships", "dossier_search", "dossier_source"]);
 
+  const nav = await call("dossier_navigation", {});
+  assert.deepEqual(nav.dossiers, ["pool"]);
+  assert.deepEqual(nav.issues, []);
   const address = "evidence/pool/capacity", study = "investigations/funding", path = "lean/Pool.lean";
+  const incoming = await call("dossier_relationships", {participant:"pool/claim", direction:"in", kind:"accounting"});
+  assert.equal(incoming.relationships.length, 1);
+  const debit = incoming.relationships[0];
+  assert.equal(debit.from, "pool/vault");
+  assert.equal(debit.proposition.status, "violated");
+  assert.equal(debit.proposition.applicability, "linked");
+  const scope = await call("dossier_read", {address:debit.address});
+  assert.equal(scope.dossiers[0].modules[0].behaviors[0].relationships[0].id, "debit");
+  const outbound = await call("dossier_relationships", {participant:"pool/claim",direction:"out"});
+  assert.deepEqual(outbound.relationships, []);
   const hits = await call("dossier_search", {query:"Pool.capacity", kind:"theorem", limit:1, offset:0});
   assert.equal(hits.hits[0].address, address);
   const evidence = await call("dossier_read", {address});
@@ -62,7 +75,7 @@ test("MCP follows evidence offline and withdraws a finding in the same read-only
   assert(before.conclusion);
   assert((await request("tools/call", {name:"dossier_prove", arguments:{address}})).error);
   for (const [name, args] of [["dossier_read", {address:"evidence/pool/absent"}], ["dossier_source", {path:"README.md"}],
-    ["dossier_read", {address,root:".."}], ["dossier_search", {limit:0}]]) {
+    ["dossier_read", {address,root:".."}], ["dossier_search", {limit:0}], ["dossier_relationships", {direction:"out"}]]) {
     assert.equal((await request("tools/call", {name, arguments:args})).result.isError, true);
   }
   assert.deepEqual(files(), original);

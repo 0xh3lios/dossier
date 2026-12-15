@@ -22,6 +22,12 @@ The narrower answer remains useful. Anyone asking whether *this* caller could re
 
 The hardest gap to see is an omission from the inventory itself. If nobody had documented changes to permission or mentioned them in a goal, the check inventory could look complete. Comparing the source, operational procedures and commitments with the inventory is how a reviewer discovers omitted behavior.
 
+## An unchecked claim inside a checked behavior
+
+An inventory can also miss a gap *within* a behavior. A witness that the queue can pay one claim leaves open whether it pays every eligible claim by the deadline. Even a current, reviewed result for the first statement leaves the second question unanswered.
+
+A behavior can have multiple checks. A check can select several native properties, including witnesses that make an invariant meaningful. The run returns one verdict. Counts of behaviors, check addresses or native properties measure different things. To decide what is settled, [match each material assertion to its evidence](../how-to/review.md#review-what-a-reader-could-rely-on). The first check clears the empty-list diagnostic. It cannot settle an assertion absent from its properties.
+
 ## States and transitions carry different information
 
 The design model admits a reader with permission and a reader without it. Seeing both states somewhere in a search is weaker than seeing a transition that connects them during the interval of interest.

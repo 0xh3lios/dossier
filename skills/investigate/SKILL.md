@@ -17,6 +17,8 @@ Read the relevant `support` links and `evidence <address> --json`. Test the prem
 
 When timing changes an input to a calculation, recompute it along each path. For a finite lookup table, check the entire key, including prior state and time. Treat a missing combination as unknown. Compare decisive paths with an independent implementation exercise where available.
 
+Follow `relationships <participant-key>` in both directions. Check the actual shared rules and distinguish an assumed configuration from an observed grant. Keep changed actors, schedules and proposed routes in this investigation.
+
 For a sequence, pass the same state through the operations. When one component calls another, the callee must see the correct caller and the writes made so far. Respect ordering, rollback and transaction boundaries. A shared ledger needs one balance for each account across all participants. If a focused trial omits a call or effect, restrict the conclusion accordingly.
 
 A small standalone model can isolate an inquiry, cross-check a result independently or test a justified reduction. Use [the first check](../../docs/tutorials/first-check.md) in a disposable workspace. Explain the missing observations or semantics and what the reduction can establish. When authorized, extend the owning definitions through [Author](../author/SKILL.md). Keep exploratory premises in the investigation.

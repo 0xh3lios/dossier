@@ -1,4 +1,4 @@
 interface:
   display_name: "Author a Dossier"
-  short_description: "Develop shared Spock rules and selected Lean proofs"
-  default_prompt: "Use $author to develop a full dossier for this module, check its behavior and show what still needs evidence."
+  short_description: "Build shared rules and test the claims readers rely on"
+  default_prompt: "Use $author to develop a full dossier for this module, check its independent claims and show what remains open."

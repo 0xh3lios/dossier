@@ -41,6 +41,6 @@ The six skills for Codex and Claude Code use the same catalog you read in Explor
 
 ## Get started
 
-[Explore an oracle case study](docs/how-to/explore.md), [follow a payment proof](docs/tutorials/capacity.md), [build your first check](docs/tutorials/first-check.md), or [set up your repository](docs/how-to/workspace.md). For existing workspaces, review the [0.5.0 migration notes](docs/how-to/workspace.md#move-a-standalone-workspace) first.
+[Explore an oracle case study](docs/how-to/explore.md), [follow a payment proof](docs/tutorials/capacity.md), [build your first check](docs/tutorials/first-check.md), or [set up your repository](docs/how-to/workspace.md). For existing workspaces, review the [workspace migration notes](docs/how-to/workspace.md#move-a-standalone-workspace) first.
 
 [CC0 1.0](LICENSE) covers Dossier’s own material. The included [OSM source](examples/osm/src/osm.sol) retains its original notices and [AGPL license](examples/osm/src/LICENSE).

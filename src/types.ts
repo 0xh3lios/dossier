@@ -73,7 +73,20 @@ export type Check = {
   assumptions?: string[];
   maxStates?: number;
 };
+// Domain participants have stable, workspace-wide keys. They need no local
+// dossier or deployed identity. A direction describes one authored meaning.
+export const relationshipKinds = ["call", "authority", "configuration", "accounting", "dependency", "message"] as const;
+export type Relationship = {
+  id: string;
+  title: string;
+  from: string;
+  to: string;
+  kind: typeof relationshipKinds[number];
+  when?: string;
+  check?: string; // Optional local check id, never a verdict for the relationship.
+};
 export type Behavior = {
+  relationships?: Relationship[];
   support?: Support[];
   guidance?: string[];
   id: string;

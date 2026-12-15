@@ -14,11 +14,11 @@
         "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
         "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The local EVM exercised a stopped call, early refusal, an invalid response, a valid retry at the same timestamp and a late update. These are samples of the modeled branches with a fixed interval.",
-      "assessedAt": "2026-12-15T00:35:10.804Z",
-      "outcome": "4487818a19ba6694ada7cae04b388c7dcc93c89e6298ced864f11de751796aeb"
+      "assessedAt": "2026-12-15T16:03:46.486Z",
+      "outcome": "a8a4c4011daeb5d1d798092b6035f12cf5b5084babec767f031cfb5063320a0d"
     }
   },
-  "checksum": "3aacaf994b4213d3b3dcfbec400e2e4c24bea610facd39dfdbc44944d756c853"
+  "checksum": "14ea0858c258e3f2a80c06688745c50e8ee3067ce6362c5001e87cc4ff0393f5"
 }

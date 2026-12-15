@@ -16,7 +16,7 @@ function run(root: string, status: number, ...args: string[]) {
 
 test("discovery ranks tasks locally, keeps workspace search separate and exposes the command contract", () => {
   for (const [task, command] of [
-    ["review changed inputs","impact"], ["read results without running Spock","verify"],
+    ["lint","lint"], ["review changed inputs","impact"], ["read results without running Spock","verify"],
     ["what depends on this file","related"], ["create a dossier","new codebase"],
     ["try a hypothesis without saving","trial"], ["preserve a comparison","freeze"],
     ["mcp","mcp"], ["rerun investigation","investigate"], ["find an actor","catalog"], ["open explorer","explore"],

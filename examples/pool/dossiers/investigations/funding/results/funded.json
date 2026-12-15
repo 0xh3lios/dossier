@@ -1,7 +1,7 @@
 {
   "result": {
-    "engine": "0.17.0",
-    "checkedAt": "2026-12-15T03:20:08.100Z",
+    "engine": "0.18.0",
+    "checkedAt": "2026-12-15T16:02:07.692Z",
     "inputs": {
       "@check": "43d3d39f35cd0f9132e30e29ed88d88c648d9d83bd5d9352eb28e5dac1061b68",
       "file:dossiers/pool/pool.spock": "176075a18309a7ff2df03dc076123f670e6de9b536e570383ebf3fa8f8910fdb",
@@ -19,7 +19,7 @@
       "distinct": 8,
       "generated": 28,
       "depth": 4,
-      "seconds": 0.003365375,
+      "seconds": 0.000351041,
       "unchecked": [],
       "trace": [],
       "witnesses": [
@@ -114,13 +114,24 @@
           "type": "Bool"
         }
       ],
-      "opportunities": {
-        "actions": 4,
-        "guards": 0,
-        "writes": 0
-      },
-      "truncated": false,
       "actions": [
+        {
+          "name": "Pool::assisted",
+          "parameters": [],
+          "guards": []
+        },
+        {
+          "name": "Pool::ordinary",
+          "parameters": [],
+          "guards": []
+        },
+        {
+          "name": "Pool::once",
+          "parameters": [],
+          "guards": [
+            "!self.received"
+          ]
+        },
         {
           "name": "Pool::release",
           "parameters": [
@@ -129,7 +140,9 @@
               "type": "Int"
             }
           ],
-          "guards": []
+          "guards": [
+            "0 < amount && amount <= self.locked"
+          ]
         },
         {
           "name": "Pool::pay",
@@ -139,7 +152,9 @@
               "type": "Int"
             }
           ],
-          "guards": []
+          "guards": [
+            "0 < amount && amount <= self.free && amount <= self.due"
+          ]
         },
         {
           "name": "Pool::contribute",
@@ -149,14 +164,12 @@
               "type": "Int"
             }
           ],
-          "guards": []
-        },
-        {
-          "name": "Pool::ordinary",
-          "parameters": [],
-          "guards": []
+          "guards": [
+            "0 < amount"
+          ]
         }
       ],
+      "truncated": false,
       "constants": [
         {
           "name": "LOCKED",
@@ -190,7 +203,7 @@
         "matched": 1,
         "most": 1,
         "generated": 1,
-        "seconds": 0.003288875,
+        "seconds": 0.003328375,
         "behavior": [
           {
             "line": 1,
@@ -238,5 +251,5 @@
       "detail": "At least one behavior matches all recorded observations."
     }
   },
-  "checksum": "7621a46d9b934bcfa23cb16266478153ca25e5856bdfab5fbce0f7f1233a0497"
+  "checksum": "56a3ec527390e063956a720c144b56e12130cea3b6e062d0a62fea3aa9952ee3"
 }

@@ -6,7 +6,7 @@ type Help = { title: string; topics: Topic[] };
 
 const filters: Topic = ["Sidebar filters", "Filters narrow this collection. Select Reset to clear them. Workspace search still covers every collection."];
 const guidance: Topic = ["Use of guidance", "Guidance helps interpret evidence. Checks can share a model. Review the evidence for each proposition and its starting conditions."];
-const coverage: Topic = ["Coverage gaps", "Unchecked behaviors and empty inventories appear separately from the review count. Open a gap to inspect the record."];
+const coverage: Topic = ["Coverage gaps", "Unchecked behaviors and empty inventories appear separately from the review count. Open a gap to inspect the record. A behavior with checks can still contain a claim those checks leave open."];
 const review: Topic = ["Current results", "A refuted proposition can still be a current result. A counterexample alone leaves the review count unchanged."];
 
 const applicability = {
@@ -65,9 +65,9 @@ export function helpFor(page: Page | undefined, recent: boolean, view?: string |
   if (page?.kind === "check" && view === "model") return {title:"Spock model", topics:[
     ["Run scope","The table uses the selected model after Spock resolves inherited settings. The generated dossier_snapshot model supplies the bound constants for a checkpoint."],
     bindings,
-    ["Related checks", "Follow other checks selecting the same specification, extension and model. Their bindings, trace or search limits may differ. Other models in the same file can also use different transitions."],
-    ["Properties and predicates","Properties are the requirements selected for this run. Named predicates help identify the states a temporal property refers to."],
-    ["Actions and guards","Spock reports test opportunities for selected actions, guards and writes. These can omit branches. Reachability requires a separate check."],
+    ["Related propositions", "Follow other propositions that use the same specification, extension and model. Their bindings, trace or search limits may differ. Other models in the same file can also use different transitions."],
+    ["Properties and predicates","The selected properties share one run verdict. Inspect the named failure before drawing conclusions about the other properties. Named predicates help identify the states a temporal property refers to."],
+    ["Actions and guards","The model view follows the selected next action and its calls. Guard text comes from the corresponding source. A listed branch still needs a witness to establish reachability."],
     ["Saved details","Older runs can have only the specification and model name. Refresh catalog reads files without executing a new check."],
   ]};
   if (page?.kind === "check" && view === "snapshot") return {title:"Snapshot", topics:[
@@ -88,7 +88,8 @@ export function helpFor(page: Page | undefined, recent: boolean, view?: string |
       switch (page.collection) {
         case "Dossiers": return {title: "Dossiers", topics: [
           ["Scope", "A codebase dossier describes one implementation. A system dossier brings together behaviors that span components."],
-          ["Finding a behavior", "Filter by dossier type or behavior coverage, then open a dossier to compare the inputs and evidence behind its checks."],
+          ["Reading order", "Dossiers follow dossiers/navigation.json when present. The default follows collection folders. Unfiled holds new or omitted IDs. Run dossier navigation --check to review placement. Moving a dossier in the outline preserves all links."],
+          ["Finding a behavior", "Filter by folder name, dossier type or behavior coverage. Expand a dossier for its behavior sections and propositions. Evidence follows the sections and contains the supporting proofs, calculations and executions."],
           filters,
         ]};
         case "Investigations": return {title: "Investigations", topics: [
@@ -116,22 +117,23 @@ export function helpFor(page: Page | undefined, recent: boolean, view?: string |
     case "dossier":
     case "section": return {title: page.kind === "dossier" ? "Dossier" : "Section", topics: [
       ["Behavior inventory", "Select a behavior to read its rule or a result to inspect its proposition. Conditions, when present, connect operating circumstances to the relevant behaviors."],
-      ["Inputs", "Model inputs come from the specification. Snapshot inputs can include measured or illustrative values. A trace can cite a snapshot solely for provenance. Open the check to inspect initialization and the operational assessment."],
-      ["Coverage goals", "Authors describe what the dossier or section should explain and what they still need to establish. An empty list means no further work is listed. Inspect the checks and their limits independently."],
-      ["Coverage", "“Unchecked” lists behaviors with no checks. A dash means the column has no check. “With limits” shows the author’s stated limitations."],
+      ["Inputs", "Model inputs come from the specification. Snapshot inputs can include measured or illustrative values. A trace can cite a snapshot solely for provenance. Open a proposition to inspect initialization and the operational assessment."],
+      ["Coverage goals", "Authors describe what the dossier or section should explain and what they still need to establish. An empty list means no further work is listed. Inspect the propositions and their limits independently."],
+      ["Coverage", "“Unchecked” lists behaviors with no propositions. A dash means the column has no proposition. “With limits” shows the author’s stated limitations."],
       filters,
     ]};
     case "behavior": return {title: "Behavior", topics: [
+      ["Relationships", "Follow either participant to see incoming and outgoing links. Direction depends on the kind. An accounting effect can reach a beneficiary without a call. A verdict applies to the named proposition alone."],
       ["Rule and limits", "Look for when the operation can fail, what stays unchanged and where the rule stops applying."],
-      ["Propositions", "Open a check to read the precise statement Spock tested. A violated proposition may illustrate exactly how the behavior works."],
+      ["Propositions", "Each proposition states a claim about this behavior. A Spock check evaluates it under specific conditions. Several model properties can support one verdict. Open the proposition to inspect the result, limits and evidence."],
       ["Evidence", "Follow source links to the cited lines. For operational claims, check the deployment, checkpoint and assumptions."],
     ]};
     case "check": return checkHelp(page.check);
     case "investigation": return {title: "Investigation", topics: [
       ["Comparison", "Compare propositions, assumptions and checkpoints before selecting “Differences only”. Select a proposition to inspect its run and evidence."],
       ["Shared inputs", "Some groups require matching snapshots, bindings and declared initializers. Compare actual initializers and assumptions as well. Even identical settings can describe different behavior in different specifications."],
-      ["Alternatives", "The author groups alternatives by shared premises and outcomes. Compare opens a pair. Check the actual constants, actions and properties to see what changed. All checks includes supporting references."],
-      ["Authored finding", "The finding covers the full saved comparison, even when you select a different pair of checks. A change can invalidate the finding while individual checks remain current."],
+      ["Alternatives", "The author groups alternatives by shared premises and outcomes. Compare opens a pair. Check the actual constants, actions and properties to see what changed. The Propositions tab includes both references and local propositions."],
+      ["Authored finding", "The finding covers the full saved comparison, even when you select a different pair of propositions. A change can invalidate the finding while individual checks remain current."],
     ]};
     case "evidence": return {title: "Evidence", topics: [
       ["Theorem", "A proved receipt records Lean’s inspection of a named declaration. Check its type, assumptions and reported axioms. A stale receipt belongs to earlier inputs."],

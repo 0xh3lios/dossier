@@ -9,7 +9,7 @@ import { checkRoot } from "./layout.ts";
 import { version } from "./spock.ts";
 import { load } from "./workspace.ts";
 
-const format = 11;
+const format = 12;
 const path = "dossiers/.scratch/index.sqlite";
 type Header = { format: number; engine: string; root: string; builtAt: string; records: number; links: number; owners: number };
 type Snapshot = { db: DatabaseSync; header: Header; stamps: Stamps };

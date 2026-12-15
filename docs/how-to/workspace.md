@@ -20,14 +20,14 @@ Ask Workspace to check the active plugin copy. It needs Node.js 22.18 or later o
 bin/dossier search "stop quotes" --kind behavior --root examples/osm
 ```
 
-**To run models**, use `bin/dossier doctor` to check for Spock 0.17.0. If it is missing, install the pinned runtime in the Dossier directory. The CLI prefers that copy and also accepts the same version on `PATH`.
+**To run models**, use `bin/dossier doctor` to check for Spock 0.18.0. If it is missing, install the pinned runtime in the Dossier directory. The CLI prefers that copy and also accepts the same version on `PATH`.
 
 ```sh
 npm ci --omit=dev --ignore-scripts
 bin/dossier doctor
 ```
 
-Once `doctor` reports Spock 0.17.0 you can [run the tutorials](../README.md#tutorials). The CLI also works independently of either host.
+Once `doctor` reports Spock 0.18.0 you can [run the tutorials](../README.md#tutorials). The CLI also works independently of either host.
 
 **To read Lean proofs**, use `bin/dossier evidence evidence/pool/capacity --root examples/pool --text`. Node can read the saved statement, axiom list and consumers. Rebuilding a theorem uses the project’s [pinned Lean and Lake installation](prove.md#check-the-declaration). A Spock-only project needs no Lean setup. The `doctor` command checks Spock alone.
 
@@ -106,6 +106,32 @@ Keep the implementation, tests, deployments and observations with their maintain
 
 After moving records, [look them up by address](explore.md) and check the links from related investigations.
 
+## Curate the dossier outline
+
+> Organize our dossiers for a reader who knows the system but has never seen this repository. Start with the interactions, then group implementations by subject. Check that every dossier has a home.
+
+Ask Workspace to keep a single reading order in `dossiers/navigation.json`. Start with `bin/dossier navigation --root "$workspace" --text`. For the two dossiers above, save the following file. The investigation stays in its own collection.
+
+```json
+{
+  "version": 1,
+  "groups": [
+    {"title": "Systems", "dossiers": ["settlement"]},
+    {"title": "Modules", "groups": [
+      {"title": "Prices", "dossiers": ["feed"]}
+    ]}
+  ]
+}
+```
+
+Choose headings that will help the next reader. A small workspace can start with `{"version":1,"dossiers":["feed"]}`. Give a shared mechanism one home and link to it from other behaviors. Title changes and directory moves can keep the same ID. To reorder the sidebar, move the ID in this file.
+
+```sh
+bin/dossier navigation --root "$workspace" --check
+```
+
+When an author adds or retires a dossier, update the outline in the same change. Open **Dossiers** and filter by **Prices** to confirm the route. A reader can still find an omitted dossier under **Unfiled**. If an expected ID is missing from discovery, check the workspace configuration and `manifest` before removing it. The [format](../reference/records.md#dossier-outline) also describes the default order.
+
 ## Check the layout from a second module
 
 Before adding every module, ask Workspace to follow one dependency across the proposed boundary.
@@ -155,7 +181,7 @@ A current index can contain stale results. Dossier checks the index format, work
 
 | Existing files | Action |
 | --- | --- |
-| `dossiers/dossier.json` or `dossiers/investigation.json` | A manifest occupies the collection root. Dossier 0.5.0 rejects this layout. For a 0.3.x project, retain the original environment and re-author selected behaviors in a separate workspace. Run fresh Spock checks. |
+| `dossiers/dossier.json` or `dossiers/investigation.json` | A manifest occupies the collection root. Dossier 0.5.x rejects this layout. For a 0.3.x project, retain the original environment and re-author selected behaviors in a separate workspace. Run fresh Spock checks. |
 | `dossiers/workspace.json` | The project already uses configured collections. Follow the [record move](#move-a-record-between-collections) above. |
 | Dossiers directly under `dossiers/`, investigations directly under `investigations/` and shared entries anywhere under `guidance/`, with no workspace configuration | Standalone workspaces already support guidance folders. Migrate if you need to group dossiers or investigations or add collections. |
 

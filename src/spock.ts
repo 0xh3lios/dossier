@@ -7,6 +7,7 @@ import { nativeModel, type NativeModel } from "./native.ts";
 export type SpockResult = {
   status: "holds" | "violated" | "matches" | "diverges" | "proved" | "inconclusive" | "error";
   report: Record<string, unknown>;
+  integerPaths?: string[];
   detail: string;
   native?: NativeModel;
 };
@@ -22,7 +23,7 @@ type Job = {
   includeNative?: boolean;
 };
 
-export const version = "0.17.0";
+export const version = "0.18.0";
 
 // Start the native process directly so a timeout stops the search itself.
 const executable = process.platform === "win32" ? "spock.exe" : "spock";
@@ -55,8 +56,8 @@ export function engineVersion(): string {
   return version;
 }
 
-// Optional model inventory is collected only on staged inputs. Neither command
-// runs a search. An unsupported model or tool failure leaves the verdict intact.
+// Optional model inventory is collected only on staged inputs. Lowering runs
+// no search. An unsupported model or tool failure leaves the verdict intact.
 type Selection = Pick<Job, "root" | "spec" | "model">;
 
 export function describeSpock(selection: Selection) {
@@ -65,18 +66,24 @@ export function describeSpock(selection: Selection) {
   return details(selection);
 }
 
-function details({root, spec, model}: Selection, deadline = Infinity, resolved?: string) {
+// In Spock 0.18 the inspection command is a lowering pass. It takes suite
+// selection arguments and never runs check or reads a project search config.
+function inspect({root, spec, model}: Selection, timeout: number, symbolic = false) {
+  return invoke(["x", "ir", "--no-cache", "--root", ".", "--model=" + model,
+    ...(symbolic ? ["--symbolic"] : []), "--", spec], timeout, root);
+}
+
+function details(job: Selection, deadline = Infinity, resolved?: string) {
   try {
-    const remaining = () => Math.min(5_000, deadline - Date.now());
-    const args = ["--root", ".", "--model=" + model, "--", spec];
-    const generated = invoke(["generate", "--json", ...args], remaining(), root);
-    if (generated.status !== 0) return;
+    const time = () => Math.min(5_000, deadline - Date.now());
+    if (time() <= 0) return;
     if (!resolved) {
-      const ir = invoke(["check", "--no-config", "--no-cache", "--ir", ...args], remaining(), root);
+      const ir = inspect(job, time(), true);
       if (ir.status !== 0) return;
       resolved = ir.stdout;
     }
-    return nativeModel(JSON.parse(generated.stdout), resolved, spec, model);
+    if (time() <= 0) return;
+    return nativeModel(resolved, job.root, job.spec, job.model);
   } catch { return; }
 }
 
@@ -119,12 +126,103 @@ function uncheckedRequirements(value: unknown): string {
   return value.length ? `Spock left ${value.join(", ")} unchecked.` : "";
 }
 
+// JSON numbers in state and action values can span Spock's native 64-bit
+// range. Store the exact decimal text and mark only converted values. Counts,
+// verdict fields and other metadata must retain their normal, safe types.
+const traceNumber = /^\/(?:witnesses\/\d+\/trace|trace|behavior)\/\d+\/(?:state|args)(?:\/|$)/;
+
+function wideInteger(value: unknown): value is string {
+  if (typeof value !== "string" || !/^-?[1-9]\d{15,19}$/.test(value)) return false;
+  const n = BigInt(value);
+  return n >= -(1n << 63n) && n < (1n << 64n) && (n < -9007199254740991n || n > 9007199254740991n);
+}
+
+class UnsafeReport extends Error {}
+
+export function readReport(raw: string): { report: unknown; integerPaths?: string[] } {
+  // Capture the token directly. Stringifying the parsed Number would lose
+  // one-unit differences. A marker never comes from the wire.
+  const token = Symbol("integer");
+  let tagged = false;
+  const report: unknown = JSON.parse(raw, (_key, value, context?: { source?: string }) => {
+    if (typeof value === "number" && (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value)))) {
+      tagged = true;
+      return { [token]: context?.source ?? "" };
+    }
+    return value;
+  });
+  if (!tagged) return { report };
+  const paths: string[] = [];
+  function convert(node: unknown, path: string): unknown {
+    if (!node || typeof node !== "object") return node;
+    if (token in node) {
+      const text = node[token];
+      if (!traceNumber.test(path) || !wideInteger(text)) {
+        const literal = typeof text === "string" && text.length && text.length <= 80 ? " (" + text + ")" : "";
+        throw new UnsafeReport("Spock reported an unsupported integer at " + (path || "the report root") + literal + ".");
+      }
+      paths.push(path);
+      return text;
+    }
+    for (const [key, child] of Object.entries(node)) {
+      const field = key.replaceAll("~", "~0").replaceAll("/", "~1");
+      (node as Record<string, unknown>)[key] = convert(child, path + "/" + field);
+    }
+    return node;
+  }
+  return { report: convert(report, ""), integerPaths: paths.sort() };
+}
+
+export function validIntegers({ report, integerPaths }: SpockResult) {
+  if (integerPaths === undefined) return true;
+  if (!Array.isArray(integerPaths) || !integerPaths.length) return false;
+  return integerPaths.every((path, index) => {
+    if (typeof path !== "string" || !traceNumber.test(path) || /~(?![01])/.test(path) ||
+        (index > 0 && integerPaths[index - 1] >= path)) return false;
+    let value: unknown = report;
+    for (const field of path.slice(1).split("/")) {
+      const key = field.replaceAll("~1", "/").replaceAll("~0", "~");
+      if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return false;
+      value = (value as Record<string, unknown>)[key];
+    }
+    return wideInteger(value);
+  });
+}
+
+export type LintFinding = {
+  severity: string; code: string; message: string;
+  location?: { file: string; line: number; column: number };
+  fix?: string; verify?: string; breaks?: string[];
+};
+
+// Lint is advisory and never replaces a check. Restrict it to the same
+// staged selection, including model extensions and bound observations.
+export function lintSpock(job: Selection, limit: number, noSearch: boolean) {
+  if (!positive(limit)) throw new Error("Spock lint needs a positive search limit.");
+  const args = ["lint", "--root", ".", "--model=" + job.model, "--json",
+    ...(noSearch ? ["--no-search"] : ["--max-distinct", String(limit)]), "--", job.spec];
+  const child = invoke(args, 30_000, job.root);
+  const raw = child.stdout.trim() || child.stderr.trim();
+  let report: unknown;
+  try { report = readReport(raw).report; }
+  catch { throw new Error("No single readable Spock lint report. " + raw.slice(0, 300)); }
+  if (child.status !== 0 || !object(report) || report.version !== 1 ||
+      report.model !== job.model || report.spec !== job.spec || !Array.isArray(report.lints) ||
+      !report.lints.every(item => object(item) && ["code", "message", "severity"].every(k => typeof item[k] === "string"))) {
+    const detail = object(report) && typeof report.error === "string" ? report.error : raw.slice(0, 300);
+    throw new Error("Cannot lint the selected model. " + detail);
+  }
+  return report as {version:1; spec:string; model:string; lints:LintFinding[]};
+}
+
 export function runSpock(job: Job): SpockResult {
   const { root, spec, model, mode, trace, maxStates = 100_000, timeoutMs = 30_000 } = job;
   let deadline = 0;
   let report: SpockResult["report"] = {};
+  let integerPaths: string[] | undefined;
   const result = (status: SpockResult["status"], detail: string, resolved?: string): SpockResult => {
     const answer: SpockResult = { status, report, detail };
+    if (integerPaths) answer.integerPaths = integerPaths;
     if (job.includeNative && status !== "error" && report.model === model) answer.native = details(job, deadline, resolved);
     return answer;
   };
@@ -138,26 +236,25 @@ export function runSpock(job: Job): SpockResult {
   try {
     engineVersion();
     const args = [mode, "--root", ".", `--model=${model}`];
-    if (mode === "trace") args.push("--max-states", String(maxStates));
-    else args.push("--no-cache", "--workers", "1", "--ignore-expect");
+    if (mode === "trace") args.push("--no-daemon", "--max-states", String(maxStates));
+    else args.push("--local", "--no-cache", "--workers", "1", "--ignore-expect");
     if (mode === "check") args.push("--exact", "--no-gpu", "--no-config", "--max-distinct", String(maxStates));
 
     deadline = Date.now() + timeoutMs;
     const child = invoke([...args, "--json", "--", ...paths], timeoutMs, root);
     // Selection errors such as a missing model only produce a JSON diagnostic on stderr.
     const raw = child.stdout.trim() || child.stderr.trim();
-    let parsed: unknown;
+    let decoded: ReturnType<typeof readReport>;
     try {
-      parsed = JSON.parse(raw, (_, value) => {
-        if (Number.isInteger(value) && !Number.isSafeInteger(value)) throw new RangeError("Unsafe integer");
-        return value;
-      });
+      decoded = readReport(raw);
     } catch (error) {
-      return result("error", error instanceof RangeError ? "Spock reported an integer outside the safe range."
+      return result("error", error instanceof UnsafeReport ? error.message
         : "Spock returned no single readable JSON report.");
     }
+    const parsed = decoded.report;
     if (!object(parsed) || parsed.version !== 1) return result("error", "Unrecognized Spock report.");
     report = parsed;
+    integerPaths = decoded.integerPaths;
     const outcome = report.outcome;
     if (!object(outcome)) {
       return result("error", typeof report.message === "string" ? report.message : "Missing Spock outcome.");
@@ -166,7 +263,7 @@ export function runSpock(job: Job): SpockResult {
     // Native syntax errors can precede model selection and carry a null model.
     if (kind === "error") {
       const reason = typeof message === "string" ? message : "Spock reported an error.";
-      // Spock 0.17 reports a false assumption as an error in trace mode only.
+      // Spock 0.18 reports a false assumption as an error in trace mode only.
       const incomplete = mode === "trace"
         ? /^the run could be in more than \d+ states|^the assumption \S+ doesn't hold$/.test(reason)
         : /^stopped after \d+ distinct states/.test(reason);
@@ -214,7 +311,7 @@ export function runSpock(job: Job): SpockResult {
     if (kind !== "ok" || child.status !== 0 || !positive(report.distinct)) {
       return result("inconclusive", "Spock did not complete a nonempty search.");
     }
-    const ir = invoke([...args, "--ir", "--", spec], deadline - Date.now(), root);
+    const ir = inspect(job, deadline - Date.now());
     const limit = scopeLimit(ir.stdout, model);
     if (limit || ir.status !== 0) return result("inconclusive", limit ?? "Cannot establish model scope.", ir.stdout);
     return result("holds", `Spock checked ${report.distinct} distinct ${report.distinct === 1 ? "state" : "states"} in this model.`, ir.stdout);

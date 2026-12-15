@@ -1,7 +1,7 @@
 {
   "result": {
-    "engine": "0.17.0",
-    "checkedAt": "2026-12-15T03:20:08.002Z",
+    "engine": "0.18.0",
+    "checkedAt": "2026-12-15T16:02:07.594Z",
     "inputs": {
       "@check": "406a7e0ed63148b73bde68655cc8ee2e495ffd1c051089dcbc0277db63118c95",
       "file:dossiers/pool/pool.spock": "176075a18309a7ff2df03dc076123f670e6de9b536e570383ebf3fa8f8910fdb",
@@ -20,7 +20,7 @@
       "distinct": 3,
       "generated": 9,
       "depth": 3,
-      "seconds": 0.002838458,
+      "seconds": 0.000347375,
       "unchecked": [],
       "trace": [
         {
@@ -73,13 +73,12 @@
           "type": "Bool"
         }
       ],
-      "opportunities": {
-        "actions": 3,
-        "guards": 5,
-        "writes": 12
-      },
-      "truncated": false,
       "actions": [
+        {
+          "name": "Pool::ordinary",
+          "parameters": [],
+          "guards": []
+        },
         {
           "name": "Pool::release",
           "parameters": [
@@ -89,8 +88,7 @@
             }
           ],
           "guards": [
-            "0 < amount",
-            "amount <= self.locked"
+            "0 < amount && amount <= self.locked"
           ]
         },
         {
@@ -102,17 +100,11 @@
             }
           ],
           "guards": [
-            "0 < amount",
-            "amount <= self.free",
-            "amount <= self.due"
+            "0 < amount && amount <= self.free && amount <= self.due"
           ]
-        },
-        {
-          "name": "Pool::ordinary",
-          "parameters": [],
-          "guards": []
         }
       ],
+      "truncated": false,
       "constants": [
         {
           "name": "LOCKED",
@@ -146,7 +138,7 @@
         "matched": 1,
         "most": 1,
         "generated": 1,
-        "seconds": 0.003030084,
+        "seconds": 0.002610083,
         "behavior": [
           {
             "line": 1,
@@ -192,5 +184,5 @@
       "detail": "At least one behavior matches all recorded observations."
     }
   },
-  "checksum": "d9a7d46d2891539395269cad64c2fdcf1cfc69eb742b63f597df9a0597a3757b"
+  "checksum": "0e9069c9946ea5c02ffdfe6440c27921f073498121ae5f28d6e0527ce45e423b"
 }

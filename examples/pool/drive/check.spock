@@ -1,0 +1,23 @@
+use dossiers::pool::pool {
+    const LOCKED = 1;
+    const FREE = 0;
+    const DUE = 2;
+}
+
+model ordinary_calls {
+    init = pool::Pool::open;
+    next = pool::Pool::ordinary;
+    deadlock = false;
+}
+
+test pool_calls {
+    model = ordinary_calls;
+    mode = drive;
+    runtime = node;
+    entry = "driver.mjs";
+    strategy = coverage;
+    seeds = 8;
+    steps = 4;
+    coverage = strict;
+    expect = ok;
+}

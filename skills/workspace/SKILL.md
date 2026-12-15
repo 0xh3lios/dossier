@@ -1,6 +1,6 @@
 ---
 name: workspace
-description: Set up Dossier, organize collections and sources, locate host calculations, implementation tests or Lean projects, manage the index and maintain shared Guidance.
+description: Set up Dossier, organize collections, Dossier Explorer navigation and sources, locate host calculations, implementation tests or Lean projects, manage the index and maintain shared Guidance.
 ---
 
 # Set up a workspace and maintain shared knowledge
@@ -13,11 +13,17 @@ Use `cli search "<task>"` for [command discovery](../../docs/reference/cli.md#co
 
 Check for `dossiers/workspace.json` and any earlier layout. If `dossiers/dossier.json` occupies the collection root, follow the [adoption boundary](../../docs/how-to/workspace.md#move-a-standalone-workspace). Do not mix records or convert older checker results. Read `guidance` and `search --kind dossier`. If a manifest fails validation, locate the reported file before creating anything. Identify who owns the sources, observations and conventions. For requested setup in a new project, run `init`. It includes `dossiers/` automatically. Add [collections](../../docs/how-to/workspace.md#keep-records-near-their-owners) only where the project keeps records. Keep guidance central.
 
+## Establish the reading order
+
+For a maintained workspace, curate [`dossiers/navigation.json`](../../docs/how-to/workspace.md#curate-the-dossier-outline) from `navigation` and the discovered dossiers. Group by the subjects readers seek. Give every dossier ID one home and order each group from prerequisite to consequence. Use a flat list for a small collection. Start when there is a dossier to place. Check `navigation --check` after collection changes. A missing record calls for checking discovery first. Host applications can organize the same records differently.
+
 ## Source ownership
 
 Locate existing code, tests, deployment records, observations and host-managed checkouts before creating any files. Keep them with their owners. Use workspace-relative citations across collections. For external code, follow [source references](../../docs/how-to/sources.md). Reuse a repository, full commit, path and file SHA-256 in `dossiers/sources.json`. Prefer an existing host checkout. Never create a second tracked source tree to make a citation resolve.
 
-Inspect pins with `sources [id]`. Only for requested cache setup, use `sources <id> --from <verified-local-tree>`. Check the reported location and digest. A mismatching checkout needs investigation. Keep cached bytes and the SQLite index in the ignored `dossiers/.scratch/`. A read-only lookup needs no import or index build.
+Inspect pins with `sources [id]`. Only for requested cache setup, use `sources <id> --from <verified-local-tree>`. For a second workspace, `sources [id] --from-workspace <prepared-root>` restores missing pins from matching verified files, including cached files. Check the reported location and digest. A mismatching checkout needs investigation. Keep cached bytes and the SQLite index in the ignored `dossiers/.scratch/`. A read-only lookup needs no import or index build.
+
+Use `search --kind relationship` to discover [participant keys](../../docs/reference/records.md#directed-relationships). Reuse the host's stable vocabulary across collections. Keep any naming convention in Guidance and leave address bindings, measured grants and deployment history with their owners.
 
 ## Record layout
 
@@ -35,7 +41,7 @@ Use `index --status` for a read-only diagnosis. For requested indexing, run `ind
 
 For a [read-only MCP connection](../../docs/reference/mcp.md), use `bin/dossier mcp --root <absolute-workspace>` with a client that starts a local process. Keep registration opt-in. Point each client at the intended project.
 
-Use `doctor` for the Spock runtime. Lean is optional. Read saved evidence offline. For [new proofs](../../docs/how-to/prove.md), identify the host’s pinned Lean toolchain, Lake configuration and local imports. Check availability before rebuilding. Leave existing receipts intact when a tool is missing. Use the [plugin runtime instructions](../../docs/how-to/workspace.md#install-the-plugin-locally) if its pinned Spock is missing. Keep plugin dependencies out of the host project.
+Use `doctor` for the Spock runtime. The [Dossier reader and optional Spock server](../../docs/reference/mcp.md#choosing-a-connection) have different roles. Keep active native execution opt-in. Lean is optional. Read saved evidence offline. For [new proofs](../../docs/how-to/prove.md), identify the host’s pinned Lean toolchain, Lake configuration and local imports. Check availability before rebuilding. Leave existing receipts intact when a tool is missing. Use the [plugin runtime instructions](../../docs/how-to/workspace.md#install-the-plugin-locally) if its pinned Spock is missing. Keep plugin dependencies out of the host project.
 
 ## Curate one reusable distinction
 

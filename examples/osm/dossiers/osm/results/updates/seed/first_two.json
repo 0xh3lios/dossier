@@ -1,7 +1,7 @@
 {
   "result": {
-    "engine": "0.17.0",
-    "checkedAt": "2026-12-14T20:14:02.800Z",
+    "engine": "0.18.0",
+    "checkedAt": "2026-12-15T16:02:06.769Z",
     "inputs": {
       "@check": "28799b471c5b22d1cd0712638136dcce9ebfc0cd3fd09a58792cf1b0780695ce",
       "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744"
@@ -18,7 +18,7 @@
       "distinct": 4,
       "generated": 4,
       "depth": 4,
-      "seconds": 0.012245666,
+      "seconds": 0.00069775,
       "unchecked": [],
       "trace": [],
       "witnesses": [
@@ -188,13 +188,14 @@
           "type": "Bool"
         }
       ],
-      "opportunities": {
-        "actions": 2,
-        "guards": 1,
-        "writes": 19
-      },
-      "truncated": false,
       "actions": [
+        {
+          "name": "Oracle::seed",
+          "parameters": [],
+          "guards": [
+            "!self.currentValid"
+          ]
+        },
         {
           "name": "Oracle::poke",
           "parameters": [
@@ -217,6 +218,7 @@
           ]
         }
       ],
+      "truncated": false,
       "constants": [
         {
           "name": "CURRENT",
@@ -271,5 +273,5 @@
       ]
     }
   },
-  "checksum": "da9e197c816126996ba77cce4e301e8bce1e4f87fd346d4fc1a8a7b4e19fc7bf"
+  "checksum": "d5717d6efdca448e46d7709b67654f37d6f24c4c03d7cdb0f25739797b115e70"
 }

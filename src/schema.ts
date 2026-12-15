@@ -1,3 +1,4 @@
+import { relationshipKinds } from "./types.ts";
 import { local } from "./files.ts";
 import type { Check, Dossier, GuidanceEntry, Investigation, Snapshot } from "./types.ts";
 
@@ -188,6 +189,25 @@ function distinct(list: unknown, name: string, required = true): string[] {
   return items;
 }
 
+function relationships(b: RecordData) {
+  if (b.relationships === undefined) return;
+  const checks = b.checks as Check[];
+  for (const link of rows(b.relationships, "relationship", true)) {
+    record(link, "id title from to kind when check");
+    for (const field of ["from", "to"]) {
+      const key = text(link[field], "relationship " + field);
+      requireThat(/^[a-z][a-z0-9_-]*(\/[a-z][a-z0-9_-]*)*$/.test(key), "Invalid participant key: " + key);
+    }
+    requireThat(relationshipKinds.some(k => k === link.kind), "Expected relationship kind " + relationshipKinds.join(", "));
+    if (link.when !== undefined) text(link.when, "relationship condition");
+    if (link.check !== undefined) requireThat(checks.some(c => c.id === link.check),
+      "Unknown local check for relationship " + link.id + ": " + link.check);
+    requireThat(texts(b.sources).length || (Array.isArray(b.support) && b.support.length) ||
+      checks.some(c => c.id === link.check && (c.support?.length || c.implementationEvidence?.length || c.evidence?.length)),
+      "Cite the behavior source or supporting evidence for relationship " + link.id);
+  }
+}
+
 function conditions(value: unknown, behaviors: Set<string>) {
   if (value === undefined) return;
   for (const c of rows(value, "condition", true)) {
@@ -268,7 +288,7 @@ export function dossier(value: unknown): Dossier {
     record(m, "id title behaviors coverageGoal");
     coverageGoal(m.coverageGoal);
     for (const b of rows(m.behaviors, "behavior", true)) {
-      record(b, "id title description implications assumptions sources checks participants unchanged refusal limitations guidance support");
+      record(b, "id title description implications assumptions sources checks participants unchanged refusal limitations guidance support relationships");
       support(b.support);
       behaviors.add(m.id + "/" + b.id);
       guidanceRefs(b.guidance);
@@ -286,6 +306,7 @@ export function dossier(value: unknown): Dossier {
       if (b.refusal !== undefined) text(b.refusal, "refusal");
       texts(b.sources).forEach(sourceRef);
       checks(b.checks, false);
+      relationships(b);
     }
   }
   conditions(value.conditions, behaviors);

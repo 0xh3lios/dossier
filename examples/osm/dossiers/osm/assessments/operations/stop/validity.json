@@ -16,10 +16,10 @@
         "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
         "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The stop() assignment changes only the stopped flag. In the local EVM the permitted reader retained both valid quotes after stop().",
-      "assessedAt": "2026-12-15T00:35:11.090Z",
-      "outcome": "518a351db5915220da4d416f3e24b376dbe56f4bc478e7a13f15cc68afede829"
+      "assessedAt": "2026-12-15T16:03:46.490Z",
+      "outcome": "af4dab39084d9f118f9fc2021b97ea3749fa4a249df4bc52803839f2370ec540"
     },
     "operation": {
       "inputs": {
@@ -34,11 +34,11 @@
         "evidence:observations/README.md": "342728001bd78c9c85513701d6e6c4f238f6774f3d330efba3bbb0dd8d1f6334",
         "@replay": "9cb335baa02ab0336361683a24e9dc1c1fd94a40678e20858215742eb8307562"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The historical reads show a running OSM with two valid quotes, a permitted reader and a separate ward. The counterexample assumes the ward calls stop() from that state. The initial replay matched the getter fields with Oracle::checkpoint. Timing comes from the bound clock values.",
-      "assessedAt": "2026-12-15T02:42:29.296Z",
-      "outcome": "518a351db5915220da4d416f3e24b376dbe56f4bc478e7a13f15cc68afede829"
+      "assessedAt": "2026-12-15T16:03:46.491Z",
+      "outcome": "af4dab39084d9f118f9fc2021b97ea3749fa4a249df4bc52803839f2370ec540"
     }
   },
-  "checksum": "fe71a0676d550b071376e25b2ee53339eb7bb97b3239cb630c201e615f51b3c1"
+  "checksum": "9cb2ec63051f2a5fca2bbfbd204f99f0eae264610973135ad859ae5f18ae737d"
 }

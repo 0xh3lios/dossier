@@ -25,7 +25,7 @@ export function complete(check: CheckView) {
 // Preserve different native witnesses. Ignore elapsed time and calendar time.
 export function outcome(result: Result) {
   const { seconds, ...report } = result.report;
-  return digest({ report, status: result.status, engine: result.engine });
+  return digest({ report, integerPaths: result.integerPaths, status: result.status, engine: result.engine });
 }
 
 type Review = {

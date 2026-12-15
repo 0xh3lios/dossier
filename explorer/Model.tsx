@@ -14,10 +14,10 @@ function OtherUses({check}: {check: CheckView}) {
     </a>);
   }
   return <>
-    {!!same.length && <Fold title={"Other checks selecting this model · " + same.length} open={same.length <= 3}>
+    {!!same.length && <Fold title={"Other propositions using this model · " + same.length} open={same.length <= 3}>
       {links(same)}
     </Fold>}
-    {!!others.length && <Fold title={"Other checks in this specification · " + others.length}>
+    {!!others.length && <Fold title={"Other propositions in this specification · " + others.length}>
       {links(others)}
     </Fold>}
   </>;
@@ -84,9 +84,9 @@ export function Model({check}: {check: CheckView}) {
     </div>
     <Section title={stale ? "Current specification" : "Specification"}>{spec}</Section>
     <OtherUses check={check}/>
-    <Fold title="Spock test opportunities">
+    {n.opportunities && <Fold title="Recorded Spock test opportunities">
       <Facts rows={[["Actions", n.opportunities.actions],["Guards", n.opportunities.guards],["Writes", n.opportunities.writes]]}/>
-      {n.truncated && <p className="warn">Spock omitted some opportunities.</p>}
-    </Fold>
+    </Fold>}
+    {n.truncated && <p className="warn">Some model details are unavailable.</p>}
   </>;
 }

@@ -3,7 +3,7 @@ import { Button } from "react-aria-components";
 import { ArrowDown, ArrowUpRight, FileText, Network } from "lucide-react";
 import type { Relation } from "../src/records.ts";
 import { connections, pageSize, useRequest } from "./api.ts";
-import { addressOf, hitPath, modelStatus, type Page } from "./reader.ts";
+import { addressOf, hitPath, modelStatus, recordNoun, type Page } from "./reader.ts";
 import { Status, useReader } from "./ui.tsx";
 import { viewUrl } from "./views.ts";
 
@@ -12,6 +12,8 @@ const verbs: Record<string, [string,string]> = {
   guidance: ["Guidance","Cited by"], input: ["Input","Input to"], source: ["Source","Source for"],
   support: ["Supporting evidence","Used by"], output: ["Output","Output of"],
   deployment: ["Deployment","Deployment for"],
+  describes: ["Relationships","Owned by"], proposition: ["Proposition","Related mechanism"],
+  cites: ["Evidence","Cited by"],
 };
 
 function Neighbor({row, center, page}: {row: Relation; center: string; page: Page}) {
@@ -19,6 +21,11 @@ function Neighbor({row, center, page}: {row: Relation; center: string; page: Pag
   const forward = row.from === center;
   const id = forward ? row.to : row.from;
   const file = id.startsWith("file:");
+  const relationship = book.relationships.get(id);
+  if (relationship) return <li>
+    <a href={hitPath(relationship)}>{relationship.title}</a>
+    <div className="edge-meta">{relationship.from} → {relationship.to} · {relationship.kind}</div>
+  </li>;
   const item = file ? undefined : book.pages.get(hitPath({address:id}));
   const status = item?.kind === "check" ? modelStatus(item.check) :
     item?.kind === "evidence" ? item.fact.status : item?.kind === "guidance" ? item.entry.status : item?.kind === "investigation" && item.investigation.conclusionStale ? "withdrawn" : undefined;
@@ -60,7 +67,7 @@ export function Connections({page, center}: {page: Page; center: string}) {
     {file && <a className="return-record" href={viewUrl(page,"connections")}>Return to {addressOf(page)}</a>}
     <div className="focus-node">
       {file ? <FileText size={17}/> : <Network size={17}/>}
-      <div><h2>{file ? "File" : "Selected " + page.kind}</h2><code>{file ? center.slice(5) : center}</code></div>
+      <div><h2>{file ? "File" : "Selected " + recordNoun(page.kind)}</h2><code>{file ? center.slice(5) : center}</code></div>
     </div>
     {loading && <p role="status">Reading connections…</p>}
     {error && <p role="alert">{error.message} <Button className="feed-more" onPress={refresh}>Retry</Button></p>}

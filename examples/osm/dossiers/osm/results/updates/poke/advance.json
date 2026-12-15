@@ -1,7 +1,7 @@
 {
   "result": {
-    "engine": "0.17.0",
-    "checkedAt": "2026-12-15T02:41:43.982Z",
+    "engine": "0.18.0",
+    "checkedAt": "2026-12-15T16:02:06.647Z",
     "inputs": {
       "@check": "140b5afd0bf71249de1eed334cce011441749ed7d475db66e517aa4c4485e8b1",
       "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744",
@@ -19,7 +19,7 @@
       "distinct": 6,
       "generated": 6,
       "depth": 3,
-      "seconds": 0.011579583,
+      "seconds": 0.00048,
       "unchecked": [],
       "trace": [],
       "witnesses": [
@@ -160,13 +160,21 @@
           "type": "Bool"
         }
       ],
-      "opportunities": {
-        "actions": 2,
-        "guards": 1,
-        "writes": 19
-      },
-      "truncated": false,
       "actions": [
+        {
+          "name": "Oracle::before_or_at_gate",
+          "parameters": [],
+          "guards": [
+            "self.last == Initial || self.last == Wait"
+          ]
+        },
+        {
+          "name": "Oracle::wait",
+          "parameters": [],
+          "guards": [
+            "self.now < self.zzz + HOP"
+          ]
+        },
         {
           "name": "Oracle::poke",
           "parameters": [
@@ -180,15 +188,9 @@
             }
           ],
           "guards": []
-        },
-        {
-          "name": "Oracle::wait",
-          "parameters": [],
-          "guards": [
-            "self.now < self.zzz + HOP"
-          ]
         }
       ],
+      "truncated": false,
       "constants": [
         {
           "name": "CURRENT",
@@ -257,7 +259,7 @@
         "matched": 1,
         "most": 1,
         "generated": 1,
-        "seconds": 0.008323875,
+        "seconds": 0.011321333,
         "behavior": [
           {
             "line": 1,
@@ -322,5 +324,5 @@
       "detail": "At least one behavior matches all recorded observations."
     }
   },
-  "checksum": "f8bab5c1e3ea1201ab79c651b6a4f7c700eec088bbf8b6060215c8f0b0307811"
+  "checksum": "72d46e5a4cc7c75c57e3ad7c31bc70b36d3814c39ca51f88583ad843f2e13c5f"
 }

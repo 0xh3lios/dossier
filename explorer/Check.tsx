@@ -110,7 +110,11 @@ function Evidence({result, trace}: {result: Result; trace?: string}) {
     {fields(outcome) && outcome.kind === "diverges" && <Section title={"Divergence at line " + outcome.line}>
       <NativeJSON value={outcome.misses}/>
     </Section>}
-    <Fold title="Native Spock report"><NativeJSON value={result.report}/></Fold>
+    <Fold title="Native Spock report">
+      {result.integerPaths && <><p>These integers retain their exact decimal digits as strings.</p>
+        <NativeJSON value={result.integerPaths}/></>}
+      <NativeJSON value={result.report}/>
+    </Fold>
     <Fold title="Run inputs"><Facts rows={[
       ["Digest", <code>{result.digest}</code>],
       ...Object.entries(result.inputs).map(([key, value]): [string, ReactNode] => [key, <code>{value}</code>]),
@@ -137,7 +141,10 @@ function StartEvidence({check}: Props) {
       ["Unknowns", !!start?.unknowns.length && <Items list={start.unknowns}/>],
     ]}/>
     {replay && <Fold title="Start replay report" open={start.compatibility !== "matches"}>
-      <p>{replay.detail}</p><NativeJSON value={replay.report}/>
+      <p>{replay.detail}</p>
+      {replay.integerPaths && <><p>These integers retain their exact decimal digits as strings.</p>
+        <NativeJSON value={replay.integerPaths}/></>}
+      <NativeJSON value={replay.report}/>
     </Fold>}
   </Section>;
 }

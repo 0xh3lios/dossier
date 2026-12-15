@@ -16,11 +16,11 @@
         "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
         "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "The pinned functions preserve both slots on stop and start, and clear both on void. Local executions covered both control paths and an unauthorized stop with fixed roles.",
-      "assessedAt": "2026-12-15T00:35:11.018Z",
-      "outcome": "3837291161069feda1cbdcfae798ec52f987262c03a04e45e23d6f90f1c4571b"
+      "assessedAt": "2026-12-15T16:03:46.489Z",
+      "outcome": "1df9cb720db6b27bdaf0b98e35d77f4ca0fe4a33941c2ab14fc0152d6e93897a"
     }
   },
-  "checksum": "bc3cca9657dfd72c3f1d8428d41bd3bb8a61aafe741ad58994abade10d739366"
+  "checksum": "8bc78f98b8960b535b5e976c008ee7c6bcb7adf062d0ff6079164976db9e2205"
 }

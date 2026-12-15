@@ -4,17 +4,17 @@
     "implementation": {
       "inputs": {
         "@model": "bbb67305cbf9d834d88e2cccadcc0fe52c74af70b4dcaa74d59864693f1b02b2",
-        "@context": "9ab46b5dc6fde2a33f0bc6822c4d6406461f7a27b9550361b1e3ffa5f66d4dc3",
+        "@context": "ddad61da09b371fc65c8ca1498895c914ff8fc096d859f3bc5735f571e7424c4",
         "@claim": "8b5f49ac40cfe39ad8ac4e41ea93458da1e1c63acc3605f086937fe225aeb6d0",
         "source:pool.mjs": "8226c7a97c80a771cc14669c887d92b19e14a2ff58100c88042342b6bf8c3f0c",
         "evidence:pool.mjs": "1d67dc92a56aa1494567fc81a97fe3484c4195e8341d3c7064fa40ee6c6e1416",
         "evidence:exercise.mjs": "0bd5aaf33e23af9dcde2b2a5a76f85d15fbb4f82c513e392875cb2ff85db937a",
         "evidence:exercise.json": "ab7c0cd045dc242a79af888332fa1c71f2797b1520fdbe3d570e79dbfb4f692c"
       },
-      "engine": "0.17.0",
-      "basis": "Pool revision 1 allows release(1) and pay(1). In the short path in exercise.json, pay(2) after release and pay(1) after exhaustion both return false with all balances preserved. The search models this balance effect with inaction and cannot answer questions about return values.",
-      "assessedAt": "2026-12-15T03:20:41.526Z",
-      "outcome": "3163f267c2aa354a89a33bc5fcf16740be9b842131059c4d3651f02cf56ff0a3"
+      "engine": "0.18.0",
+      "basis": "Pool.pay takes the caller’s amount and checks it against free and due before subtracting it from both. I replayed exercise.mjs against Pool revision 1. The request for two failed after releasing one, the next payment of one succeeded and the second request for one failed. Failed requests preserve the balances represented by inaction. No external transfer is modeled.",
+      "assessedAt": "2026-12-15T16:03:46.803Z",
+      "outcome": "688212da0ee5ca50abe08b28159ac8718e95f31168cda73af5208342f1b3637e"
     },
     "operation": {
       "inputs": {
@@ -28,10 +28,10 @@
         "evidence:exercise.mjs": "0bd5aaf33e23af9dcde2b2a5a76f85d15fbb4f82c513e392875cb2ff85db937a",
         "@replay": "32a35f4147bdb1ce936cb5b49bd92ee53ea7f3c1f9e7728fed835118d0f6a88b"
       },
-      "engine": "0.17.0",
+      "engine": "0.18.0",
       "basis": "Both raw decimal amounts exceed safe integer precision. BigInt subtraction leaves one locked unit. The JavaScript getter independently matches the three bound balances at Pool::open. The fourth field tracks a modeled choice. No deployment was observed.",
-      "assessedAt": "2026-12-15T03:20:41.855Z",
-      "outcome": "3163f267c2aa354a89a33bc5fcf16740be9b842131059c4d3651f02cf56ff0a3"
+      "assessedAt": "2026-12-15T16:03:46.806Z",
+      "outcome": "688212da0ee5ca50abe08b28159ac8718e95f31168cda73af5208342f1b3637e"
     },
     "reasoning": {
       "inputs": {
@@ -41,15 +41,15 @@
         "evidence/pool/exercise": "fc0939063c4a9f8109853afae0e49213870e9f5046dcb5fb3b1c4f46a04f757b",
         "@support": "5b9b3e08058735a5a5a6d9f4eb155bd678b010e8fd3dd4b92086843a1665e3d7",
         "@claim": "8b5f49ac40cfe39ad8ac4e41ea93458da1e1c63acc3605f086937fe225aeb6d0",
-        "@context": "9ab46b5dc6fde2a33f0bc6822c4d6406461f7a27b9550361b1e3ffa5f66d4dc3",
+        "@context": "ddad61da09b371fc65c8ca1498895c914ff8fc096d859f3bc5735f571e7424c4",
         "@mapping:dossiers/pool/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
         "@snapshot:balance.json": "9591dc9bdc382746b65462900038d57b7de6fb828b9867741336079386b17c4e"
       },
-      "engine": "0.17.0",
-      "basis": "The computed balance is one locked unit and two due. With zero contributions, Pool.capacity leaves positive debt for any finite sequence respecting the ledger. I compared each successful Spock update with the Lean definition. Both JavaScript refusals preserve the same projection. This correspondence is a review of the rules and examples.",
-      "assessedAt": "2026-12-15T03:25:08.469Z",
-      "outcome": "3163f267c2aa354a89a33bc5fcf16740be9b842131059c4d3651f02cf56ff0a3"
+      "engine": "0.18.0",
+      "basis": "The exact calculation yields one releasable unit and two due. The pay guards in pool.mjs and Pool::pay preserve the projection to locked, free and due, including the refused balance changes. With no contribution, Pool.capacity leaves at least one due for every admitted finite sequence. The caller link describes an attempted request. No claim about actual scheduling or external transfers follows.",
+      "assessedAt": "2026-12-15T16:03:46.807Z",
+      "outcome": "688212da0ee5ca50abe08b28159ac8718e95f31168cda73af5208342f1b3637e"
     }
   },
-  "checksum": "4a118fb9830a75e7f9369f6c1e9975f5ed369e97aaa3b9c6ff0e748e9cee9c23"
+  "checksum": "51bcf334af6d593f8abb97474b055b93473e126e8fbab40e28e685a4c2b87fea"
 }

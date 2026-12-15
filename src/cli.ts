@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { assess, complete } from "./assessment.ts";
-import { cacheSources, sourceStatus } from "./sources.ts";
+import { cacheSources, restoreSources, sourceStatus } from "./sources.ts";
 import { checkRoot } from "./layout.ts";
 import { evidenceText, saveEvidence, supported } from "./evidence.ts";
 import { commandFor, describe, findCommands, helpText, options } from "./commands.ts";
@@ -11,13 +11,14 @@ import { freeze } from "./freeze.ts";
 import { describeGuidance, guidanceInputs, reviewEntry } from "./guidance.ts";
 import { models, modelsText, compare, compareText } from "./models.ts";
 import { goalText, impactText, participant, report } from "./report.ts";
-import { readCatalog, related, search } from "./query.ts";
+import { navigationText, readNavigation } from "./navigation.ts";
+import { readCatalog, related, relationships, search } from "./query.ts";
 import { buildIndex, indexStatus } from "./store.ts";
 import { input, investigation } from "./schema.ts";
 import { explore } from "./server.ts";
 import { engineVersion } from "./spock.ts";
 import type { Catalog, CheckView, InvestigationView } from "./types.ts";
-import { catalogAt, execute, load, preview, select, trial } from "./workspace.ts";
+import { catalogAt, execute, lint, load, preview, replay, select, trial } from "./workspace.ts";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const piped = !process.stdout.isTTY;
@@ -120,6 +121,11 @@ function inventory(catalog: Catalog, selector?: string): string {
       for (const b of m.behaviors) {
         lines.push("    " + b.address + "  " + b.title + (b.checks.length ? "" : "  [no checks]"));
         const focused = selector === b.address || selector?.startsWith(b.address + "/");
+        if (selector) for (const r of b.relationships ?? []) {
+          lines.push("      " + r.from + " → " + r.to + "  " + r.kind + " · " + r.title,
+            "      " + b.address + "/relationships/" + r.id + (r.when ? " · " + r.when : "") +
+            (r.check ? " · " + b.address + "/" + r.check : ""));
+        }
         if (focused) {
           if (b.checks.some(c => c.freshness === "stale" || c.applicability.status === "review")) {
             lines.push("    Evidence changed. Reassess this description before relying on it.");
@@ -208,9 +214,11 @@ async function main() {
     return serve(root, version);
   }
   if (cmd === "sources") {
+    if (values.from && values["from-workspace"]) throw new Error("Choose --from or --from-workspace");
     if (values.from && !arg) throw new Error("Use sources <id> --from <directory>");
     checkRoot(root);
-    const rows = values.from ? cacheSources(root, arg, values.from) : sourceStatus(root, arg);
+    const rows = values["from-workspace"] ? restoreSources(root, values["from-workspace"], arg) :
+      values.from ? cacheSources(root, arg, values.from) : sourceStatus(root, arg);
     if (rows.some(r => r.status !== "available")) process.exitCode = 2;
     return print(rows, rows.map(r => [r.ref, r.status, r.repository, r.commit, r.sha256, r.location, r.problem]
       .filter(Boolean).join("  ")).join("\n") || "No pinned sources.");
@@ -227,7 +235,9 @@ async function main() {
       return print({dryRun:true, ...plan}, () => "Would create " + plan.path + "\n" + pretty(plan.record).trimEnd());
     }
     const path = create(root, arg, id, fields);
-    return print({ path }, "Created " + path);
+    const next = arg === "codebase" || arg === "system"
+      ? "Place " + id + " in dossiers/navigation.json and run dossier navigation --check." : undefined;
+    return print({ path, next }, "Created " + path + (next ? "\n" + next : ""));
   }
   if (cmd === "explore") {
     const port = values.port ?? "3677";
@@ -235,12 +245,29 @@ async function main() {
     const { url } = await explore(root, Number(port));
     return print({ url }, "Dossier Explorer  " + url);
   }
+  if (cmd === "navigation") {
+    const {dossiers} = readCatalog(root);
+    const nav = readNavigation(root, dossiers);
+    if (values.check && nav.mode === "folders" && !nav.issues.length) nav.issues.push("Missing " + nav.file);
+    if (values.check && nav.issues.length) process.exitCode = 2;
+    return print(nav, () => navigationText(nav, dossiers));
+  }
   if (cmd === "index") {
     const info = values.status ? indexStatus(root) : buildIndex(root);
     return print(info, [info.status, info.path, "records" in info ? info.records + " records, " + info.links + " links" : info.reason].filter(Boolean).join("  "));
   }
-  if (cmd === "search" || cmd === "related") {
+  if (cmd === "search" || cmd === "related" || cmd === "relationships") {
     const page = { limit: values.limit ? Number(values.limit) : undefined, offset: values.offset ? Number(values.offset) : undefined };
+    if (cmd === "relationships") {
+      const rows = relationships(root, arg, { ...page, direction: values.direction, kind: values.relation });
+      return print(rows, () => rows.map(r => {
+        const c = r.proposition;
+        return [r.from + " → " + r.to + "  " + r.kind + " · " + r.title, r.when && "  " + r.when,
+          "  " + r.address + "  " + r.revision,
+          c && "  Proposition  " + [c.address, c.freshness, c.status, c.applicability, c.checkpoint?.asOf].filter(Boolean).join("  "),
+        ].filter(Boolean).join("\n");
+      }).join("\n") || "No documented relationships in this selection.");
+    }
     if (cmd === "search") {
       const rows = search(root, arg ?? "", { ...page, kind: values.kind });
       return print(rows, rows.map(r => [r.address, r.kind, r.status, r.scope, r.applicability,
@@ -291,6 +318,31 @@ async function main() {
     reviewEntry(root, arg);
     const entry = load(root).guidance.get(arg)!.view;
     return print(entry, describeGuidance(entry, true));
+  }
+  if (cmd === "lint") {
+    catalogAt(ws, arg);
+    engineVersion();
+    const rows = lint(ws, select(ws,arg), !!values["no-search"]);
+    if (rows.some(row => row.error)) process.exitCode = 2;
+    return print(rows, () => rows.map(row => {
+      const scope = row.search ? "search limit " + row.maxDistinct : "static only";
+      const label = row.address + "  " + row.model + "  " + scope;
+      if (!row.report) return label + "\n  Unavailable  " + row.error;
+      const findings = row.report.lints.map(f => {
+        const loc = f.location;
+        const where = loc ? [loc.file, loc.line, loc.column].join(":") : undefined;
+        return "  " + [f.severity, f.code, where, f.message].filter(Boolean).join("  ");
+      });
+      return [label, ...findings.length ? findings : ["  No findings"]].join("\n");
+    }).join("\n"));
+  }
+  if (cmd === "replay") {
+    catalogAt(ws, arg);
+    engineVersion();
+    const rows = replay(ws, select(ws,arg));
+    if (rows.some(r => r.status !== "reproduced")) process.exitCode = 2;
+    return print(rows, () => rows.map(r => [r.address,r.status,r.actual?.status,r.reason,
+      r.actual?.start && "initial " + r.actual.start.status,"applicability " + r.applicability].filter(Boolean).join("  ")).join("\n"));
   }
   if (cmd === "freeze") {
     if (!values.out) throw new Error("Specify --out <new-directory>");
@@ -350,6 +402,7 @@ async function main() {
     return print(study, () => inquiry(study, true));
   }
   print({ ...assessment, checks }, [...checks.map(summary), ...assessment.gaps,
+    ...(cmd === "verify" && assessment.coverageNote ? [assessment.coverageNote] : []),
     ...assessment.coverageGoals?.flatMap(g => goalText(g, g.address)) ?? [],
     ...(!checks.length ? ["No checks in the selected scope."] : [])].join("\n"));
 }

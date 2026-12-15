@@ -1,7 +1,7 @@
 {
   "result": {
-    "engine": "0.17.0",
-    "checkedAt": "2026-12-15T02:41:44.120Z",
+    "engine": "0.18.0",
+    "checkedAt": "2026-12-15T16:02:07.034Z",
     "inputs": {
       "@check": "d56a61d3b84819bca5c45c0cb709e38834e627e3c5904b6e3dda3b5bb985a056",
       "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744",
@@ -20,7 +20,7 @@
       "distinct": 2,
       "generated": 2,
       "depth": 2,
-      "seconds": 0.003688208,
+      "seconds": 0.000542792,
       "unchecked": [],
       "trace": [
         {
@@ -125,19 +125,21 @@
           "type": "Bool"
         }
       ],
-      "opportunities": {
-        "actions": 1,
-        "guards": 0,
-        "writes": 10
-      },
-      "truncated": false,
       "actions": [
+        {
+          "name": "Oracle::request_stop",
+          "parameters": [],
+          "guards": [
+            "self.last == Initial"
+          ]
+        },
         {
           "name": "Oracle::stop",
           "parameters": [],
           "guards": []
         }
       ],
+      "truncated": false,
       "constants": [
         {
           "name": "CURRENT",
@@ -206,7 +208,7 @@
         "matched": 1,
         "most": 1,
         "generated": 1,
-        "seconds": 0.00371775,
+        "seconds": 0.001582208,
         "behavior": [
           {
             "line": 1,
@@ -269,5 +271,5 @@
       "detail": "At least one behavior matches all recorded observations."
     }
   },
-  "checksum": "3bc89a9ed7ca98497c2c082aa826bdeefbf0f1ab9e6ba96175755f24de6e152c"
+  "checksum": "2f53553f06283388cdcaf45e4603e56de946721d8bd8aee938f1a82fe633a945"
 }

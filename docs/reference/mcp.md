@@ -4,6 +4,12 @@
 
 Use this optional connection when an agent needs to inspect a Dossier workspace through the Model Context Protocol. It reads the same records as the CLI and Explorer. With a project open in Codex or Claude Code, the skills can also use the CLI directly.
 
+## Choosing a connection
+
+Use `dossier mcp` to read the project’s saved knowledge, relationships, results and review status. For new checks with the project’s bindings, use the [Dossier CLI](cli.md#evidence-commands).
+
+Spock 0.18 also provides `spock mcp --root /absolute/path/to/project`. It runs native tools through a local daemon. Enable it separately if an agent needs interactive work on trusted Spock files. Limit the root to that workspace. A native run alone does not load Dossier’s observation mappings or save a Dossier result. Dossier does not start this service.
+
 ## Connection
 
 Configure a local [stdio client](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#stdio) to start one process for the intended project. Supply absolute paths for that installation. The following values open the bundled pool.
@@ -24,10 +30,12 @@ Only connect a client permitted to read the project. Tools can return complete r
 | Name | Arguments | Result |
 | --- | --- | --- |
 | `dossier_search` | Optional `query`, `kind`, `limit`, `offset` | `hits` with record addresses, summaries and status |
+| `dossier_navigation` | None | [Dossier outline](records.md#dossier-outline) with ordered IDs, groups, mode and placement issues. Pass a dossier ID to `dossier_read`. |
 | `dossier_read` | `address` | Scoped catalog with applicable dossiers, investigations, guidance and evidence |
+| `dossier_relationships` | Optional `participant` key, `direction` (in, out or both), `kind`, `limit`, `offset` | `relationships` with conditions, owning behavior, cited inputs and any linked proposition. Use [domain kinds](records.md#directed-relationships). |
 | `dossier_related` | `address` or a `file:<path>` value for that argument, optional `limit`, `offset` | `links` with source, relation and target |
 | `dossier_source` | `path` | `path` and `text` for a currently cited file, including a Lean module |
-| `dossier_impact` | Dossier, check, investigation or evidence `address` | Affected checks, reviews, gaps and withdrawn findings |
+| `dossier_impact` | Dossier, check, investigation or evidence `address` | Behavior titles, affected propositions, bounds, reviews, inventory gaps and withdrawn findings |
 
 List queries default to 30 records. The maximum is 200. Results provide structured content and the same JSON as text. A tool that cannot read the requested record reports an error. A stale record is a successful lookup whose evidence needs review.
 

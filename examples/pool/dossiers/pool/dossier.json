@@ -77,6 +77,25 @@
           "title": "Payment spends only free units and reduces the outstanding claim",
           "description": "Release shifts locked units into the free balance. A payment can consume any positive amount up to the lesser of the free balance and the amount due. A contribution supplies new free units.",
           "refusal": "An invalid request returns false and leaves all balances unchanged.",
+          "relationships": [
+            {
+              "id": "request",
+              "from": "pool/caller",
+              "to": "pool/vault",
+              "kind": "call",
+              "title": "A caller requests payment",
+              "when": "The caller can request more than the pool can pay."
+            },
+            {
+              "id": "debit",
+              "from": "pool/vault",
+              "to": "pool/claim",
+              "kind": "accounting",
+              "title": "Payment reduces the outstanding claim",
+              "when": "The amount must be positive and within both free funds and the amount due.",
+              "check": "short"
+            }
+          ],
           "unchanged": [
             "Payment leaves locked units untouched. Release and contribution leave the amount due unchanged."
           ],

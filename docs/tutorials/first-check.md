@@ -4,7 +4,7 @@
 
 A queue promises that claims open at epoch 3. A developer changes `>=` to `>`. A saved Spock check still says `holds`. Can you tell a user that their withdrawal is eligible?
 
-Work in a chat with access to the Dossier checkout and [Spock 0.17.0](../how-to/workspace.md#prepare-the-cli). Send the prompts in order. The **Author** skill builds the example and the **Review** skill helps you decide when to withdraw the claim. Ask the agent to follow this tutorial so the example uses the same names throughout.
+Work in a chat with access to the Dossier checkout and [Spock 0.18.0](../how-to/workspace.md#prepare-the-cli). Send the prompts in order. The **Author** skill builds the example and the **Review** skill helps you decide when to withdraw the claim. Ask the agent to follow this tutorial so the example uses the same names throughout.
 
 By the end you will have a reviewable answer for one changed rule. Keep a short record of three things as you go. Which epochs does the code accept? What promise does the model test? Does the last review connect the two?
 

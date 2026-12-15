@@ -1,4 +1,6 @@
 import { resolveSource } from "./sources.ts";
+import { relationshipKinds } from "./types.ts";
+import type { RelationshipView } from "./relationships.ts";
 import { kinds } from "./records.ts";
 import type { SearchHit, Relation } from "./records.ts";
 import { query } from "./store.ts";
@@ -93,9 +95,37 @@ export function search(root: string, text: string, options: Page & {kind?: strin
   });
 }
 
+export function relationships(root: string, participant?: string,
+  options: Page & {direction?: string; kind?: string} = {}): RelationshipView[] {
+  const { direction = "both", kind } = options;
+  if (!["both", "in", "out"].includes(direction)) throw new Error("Expected direction in, out or both");
+  if (!participant && direction !== "both") throw new Error("A direction requires a participant key");
+  if (kind !== undefined && !relationshipKinds.some(k => k === kind)) throw new Error("Expected relationship kind " + relationshipKinds.join(", "));
+  const bounds = page(options);
+  const where: string[] = [], args: string[] = [];
+  if (participant) {
+    if (direction === "both") {
+      where.push("(sender=? OR recipient=?)");
+      args.push(participant, participant);
+    } else {
+      where.push(direction === "out" ? "sender=?" : "recipient=?");
+      args.push(participant);
+    }
+  }
+  if (kind) { where.push("kind=?"); args.push(kind); }
+  return query(root, db => db.prepare("SELECT body FROM relationships" +
+    (where.length ? " WHERE " + where.join(" AND ") : "") + " ORDER BY address LIMIT ? OFFSET ?")
+    .all(...args, ...bounds).map(row => JSON.parse(String(row.body)) as RelationshipView));
+}
+
 export function related(root: string, address: string, options: Page & { direct?: boolean } = {}): Relation[] {
   const bounds = page(options);
   return query(root, db => {
+    if (address.startsWith("participant:")) {
+      const rows = db.prepare('SELECT src AS "from", relation, dst AS "to" FROM edges WHERE src=? OR dst=? ' +
+        'ORDER BY src, relation, dst LIMIT ? OFFSET ?').all(address, address, ...bounds);
+      return rows.map(row => ({ from: String(row.from), relation: String(row.relation), to: String(row.to) }));
+    }
     const file = address.startsWith("file:");
     if (file ? !db.prepare("SELECT 1 FROM edges WHERE dst=?").get(address) :
       !db.prepare("SELECT 1 FROM records WHERE address=?").get(address)) throw new Error("Unknown address: " + address);

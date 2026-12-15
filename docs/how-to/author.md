@@ -30,6 +30,8 @@ bin/dossier --root "$workspace" new system redemption --title "Vault redemption 
 
 Use `--in` to choose a [configured collection](workspace.md#keep-records-near-their-owners). Fill in the generated summary and revision. For a system, identify the participating revisions and the state that persists between transactions.
 
+File each new ID in the [reading outline](workspace.md#curate-the-dossier-outline) and run `bin/dossier --root "$workspace" navigation --check`. For example, a reader might start with `redemption` under **Systems** and follow `queue` under **Withdrawals**. Keep the implementation in its existing directory.
+
 ## Select rules to reuse
 
 Inspect `models <address>` on the subject. Follow the listed specifications and imports. Unselected helpers can implement the operation you need. Compare the actual state type, the identities it distinguishes and the units each operation expects. Find an initializer and actions that preserve the distinctions needed for the new property. Use native inheritance to vary just the property, actions or starting conditions under review. For a checkpoint, follow the [observation guide](observe.md#reuse-one-mapping).
@@ -106,6 +108,25 @@ An unlocked withdrawal can still exceed the queue’s available funds. If reader
 
 Define the check for eligibility once in Spock as a named predicate, such as `Queue::unlocked`. Reuse it in guards and properties where the same rule applies. Cite its name in `predicates`. The dossier explains the consequence and limits. The model owns the calculation.
 
+## Connect participants
+
+Trace one consequential operation from caller to effect. Use existing participant keys with `relationships` or `search --kind relationship`. Add [directed relationships](../reference/records.md#directed-relationships) where a reader needs to follow the operation in either direction. Distinguish permission, attempted call and resulting write. Record any material condition. Preserve the distinction between a rule at a source revision and a configuration measured on one installation.
+
+A native call or import can suggest a relationship. Verify its domain meaning against the owning source and evidence. Where the operation credits an account through a ledger, name the ledger as the writer and the account as the affected participant. A separate direct call needs its own evidence. Keep a consequential proposition independently testable. An ordinary navigation link needs no new model.
+
+## Choose the unit of a check
+
+Start with the decision a reader will make. Ask which statements could differ in truth, need different assumptions, require different kinds of evidence or change independently. A behavior explains one mechanism. Each independently reusable Spock answer needs its own address. Keep the same state and operations. [Vary the native property](compose.md#give-the-two-answers-separate-addresses) or the admitted executions only when needed.
+
+| What the reader needs | How to record it |
+| --- | --- |
+| A refused early claim preserves the amount owed and both balances. | One check can combine the step comparison, a balance invariant and a witness of an early refusal. The witness shows that the comparison has a case to test. |
+| A successful retry is possible. Every pending claim is paid by the deadline. | Give possibility and the deadline separate IDs and native properties. A successful retry and a missed deadline can both occur in the same model. |
+| An operator would pay on time under a proposed schedule. | Change the schedule in an investigation. Keep the original answers available for comparison. |
+| A callback might consume the restored balance before retry. | If callbacks are missing from the model, state the limitation. Add that order to `coverageGoal.remaining` when it belongs in scope. |
+
+Spock gives the selected run one outcome. When a bundle fails, inspect which property failed before drawing conclusions about the others. Split the run if a reader still needs a separate verdict. Renaming the same run cannot supply one. Keep one check when it settles the whole scoped rule. Separate behaviors when the mechanisms themselves differ.
+
 ## Select a property that could change the answer
 
 1. State the counterexample you want the checker to find. For an early claim, look for a rejected attempt that changes the amount owed.
@@ -121,6 +142,8 @@ For a system property, model the handoff explicitly. After a vault burns shares,
 Ask Author to show a witness for the condition under which the rule matters. A property that says every early refusal preserves the debt can hold in a model that allows no early calls. Look for the attempted call and its result in the same execution.
 
 Then try a deliberate change in a disposable copy. For example, make the modeled refusal erase the outstanding amount and leave the balances alone. The original preservation property should fail on that step. If it still holds, check the selected model, the action guard and the fields compared by the property. Discard the changed copy. This experiment tests the sensitivity of the property. The independent contract exercise still has to establish what the actual queue does.
+
+Read the [starting states and setup choices](../reference/spock.md#reachability-across-starting-states) with the witnesses. A choice made by a caller after setup and a fact fixed at the checkpoint can have different effects on reachability.
 
 ## Reuse a mathematical result
 
