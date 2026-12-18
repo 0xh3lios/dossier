@@ -1,17 +1,17 @@
 {
   "result": {
     "engine": "0.18.0",
-    "checkedAt": "2026-12-15T16:02:07.594Z",
+    "checkedAt": "2026-12-17T21:35:51.685Z",
     "inputs": {
-      "@check": "406a7e0ed63148b73bde68655cc8ee2e495ffd1c051089dcbc0277db63118c95",
-      "file:dossiers/pool/pool.spock": "176075a18309a7ff2df03dc076123f670e6de9b536e570383ebf3fa8f8910fdb",
+      "@check": "06aee25f6406cffcf7da6e87062405f80e1fdbdd4538943bba01fa0e92dad6d7",
+      "file:dossiers/pool/spock/pool.spock": "176075a18309a7ff2df03dc076123f670e6de9b536e570383ebf3fa8f8910fdb",
       "@boundModel": "3a4e343ff34e5d6f65aacf303902ddfb6543da99ce98beafa66df6b97dc9f318"
     },
-    "digest": "bbb67305cbf9d834d88e2cccadcc0fe52c74af70b4dcaa74d59864693f1b02b2",
+    "digest": "d1413ac3ab9a6a0222c1b714ec0e2cc4a7838a8e024c5461d90e47e5d4bfe7c2",
     "status": "violated",
     "report": {
       "version": 1,
-      "spec": "dossiers/pool/pool.spock",
+      "spec": "dossiers/pool/spock/pool.spock",
       "model": "dossier_snapshot",
       "outcome": {
         "kind": "property",
@@ -20,7 +20,7 @@
       "distinct": 3,
       "generated": 9,
       "depth": 3,
-      "seconds": 0.000347375,
+      "seconds": 0.002344958,
       "unchecked": [],
       "trace": [
         {
@@ -128,7 +128,7 @@
       "status": "matches",
       "report": {
         "version": 1,
-        "spec": "dossiers/pool/pool.spock",
+        "spec": "dossiers/pool/spock/pool.spock",
         "model": "dossier_start",
         "trace": "start.jsonl",
         "outcome": {
@@ -138,7 +138,7 @@
         "matched": 1,
         "most": 1,
         "generated": 1,
-        "seconds": 0.002610083,
+        "seconds": 0.009039292,
         "behavior": [
           {
             "line": 1,
@@ -184,5 +184,5 @@
       "detail": "At least one behavior matches all recorded observations."
     }
   },
-  "checksum": "0e9069c9946ea5c02ffdfe6440c27921f073498121ae5f28d6e0527ce45e423b"
+  "checksum": "c2431015ea0af430d5124e2a120ebd83d27a1432c73ef91652c55510c2301cd1"
 }

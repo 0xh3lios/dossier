@@ -1,15 +1,23 @@
 # Full payment with one additional unit
 
-The pool owes two units. A fixed reservation leaves only one locked unit for this claim. Releasing it makes partial payment possible. A contribution of one more unit permits full payment. The [funding comparison](dossiers/investigations/funding/investigation.json) includes a path that succeeds. Nobody is required to take it.
+A pool owes two units and can release one after allowing for other commitments. It refuses a request for two, then pays one. [Follow that withdrawal](../../docs/tutorials/read-a-dossier.md) to see what survives the refusal.
+
+To pay in full, the pool needs a contribution. The [funding comparison](dossiers/investigations/funding/investigation.json) shows an order of calls that works if the contributor supplies one more unit. Nobody is required to make those calls.
 
 | Evidence | What it establishes |
 | --- | --- |
 | [Calculation](calculate.mjs) | Subtracting the two raw decimal counts with BigInt leaves one unit. Converting both counts to JavaScript numbers first would lose the difference. |
 | [Lean theorem](lean/Pool.lean) | Any finite sequence preserving the stated accounting leaves debt outstanding while total resources fall short. |
-| [Spock search](dossiers/pool/pool.spock) | The claim cannot be paid in full in the three states with existing funds. Allowing a single contribution adds a path through release, contribution and payment. |
-| [JavaScript exercise](exercise.mjs) | Seven calls on two instances of the [implementation](pool.mjs) reproduce a partial payment, two refusals and the funded path. |
+| [Spock search](dossiers/pool/spock/pool.spock) | The claim cannot be paid in full in the three states with existing funds. Allowing a single contribution adds a path through release, contribution and payment. |
+| [JavaScript execution](exercise.mjs) | Seven calls on two instances of the [implementation](pool.mjs) reproduce a partial payment, two refusals and the funded path. |
 
 The balances are illustrative. Lean counts payments and contributions across calls. Spock tracks whether the one permitted contribution has arrived. The [dossier](dossiers/pool/dossier.json) explains the link. A debit or fee changes the ledger rule and requires a fresh argument.
+
+## Read the behavior
+
+Ask Explore to open **Withdrawal pool**. Under **Claim payment**, compare the [four propositions](dossiers/pool/dossier.json). The third asks whether reordering the existing calls can clear the claim. In **Models & proofs**, compare the state count with the theorem. The search covers three balances. The returned trace shows the starting point only. Select the contribution proposition and open **Code & verification** to see the call that changes the answer.
+
+To compare the two funding choices, open the full example workspace and select **Investigations**. The [tutorial](../../docs/tutorials/capacity.md) also changes the reservation and follows which conclusions need review.
 
 ## Inspect and reproduce
 

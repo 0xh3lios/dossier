@@ -14,10 +14,10 @@ function OtherUses({check}: {check: CheckView}) {
     </a>);
   }
   return <>
-    {!!same.length && <Fold title={"Other propositions using this model · " + same.length} open={same.length <= 3}>
+    {!!same.length && <Fold title={"Other checks using this model · " + same.length} open={same.length <= 3}>
       {links(same)}
     </Fold>}
-    {!!others.length && <Fold title={"Other propositions in this specification · " + others.length}>
+    {!!others.length && <Fold title={"Other checks in this specification · " + others.length}>
       {links(others)}
     </Fold>}
   </>;

@@ -3,22 +3,22 @@
     "address": "osm/updates/poke/updates",
     "implementation": {
       "inputs": {
-        "@model": "c3b8ee7df6b32070bffa7852fa6603a8d2bc50e7d23fa14e8ee4bebb1aefcaf0",
+        "@model": "61d0caa2be492cfac2a02162077cb68580188a5411c3f1ba807394abff770787",
         "@context": "8e6ca0fe7e1074d59ba96de9418388a9817633d0bd005a0326a24a06a79b130e",
         "@claim": "cd44981ec39fed6d96a7b43384571ef03fd74ad863d0dcc4e8b50fe12d11ffed",
         "source:src/osm.sol#L62-L83": "2f1777a7e3ae12dea376a31bb6cc174322b6873f346727f9eb3f3a9112571c2c",
         "source:src/osm.sol#L108-L120": "e2b4af35d50c1b74f4d76c538583727a02c1cbc258a4119122ae5847097df8aa",
         "source:src/osm.sol#L127-L140": "eec61134ff8ef5c3ec5f0f496753582957b66079acaf94dffb368cf502e63bd1",
-        "evidence:test/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
-        "evidence:test/run.sh": "85179c96800968093c8cd31d15efb75c9e8da99026ff46be51c1993baa467bfe",
-        "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
-        "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
+        "evidence:dossiers/osm/evm/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
+        "evidence:dossiers/osm/evm/run.sh": "4e6e7a8e4c7f5614b8ee567f7a502fcd6f780d0705273a87fc66c099d0f8723e",
+        "evidence:dossiers/osm/evm/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
+        "evidence:dossiers/osm/evm/README.md": "236f76c5dffe253a30c317acb9f63aa9c28e5d59767de0ffb5a7a9f026295db2"
       },
       "engine": "0.18.0",
       "basis": "The local EVM exercised a stopped call, early refusal, an invalid response, a valid retry at the same timestamp and a late update. These are samples of the modeled branches with a fixed interval.",
-      "assessedAt": "2026-12-15T16:03:46.486Z",
-      "outcome": "a8a4c4011daeb5d1d798092b6035f12cf5b5084babec767f031cfb5063320a0d"
+      "assessedAt": "2026-12-17T22:10:02.168Z",
+      "outcome": "bfa348162d4e410ab86c4bdc8e4bf824708bb5d97de53e65c05f921ba0c88855"
     }
   },
-  "checksum": "14ea0858c258e3f2a80c06688745c50e8ee3067ce6362c5001e87cc4ff0393f5"
+  "checksum": "7ed77f3ed6b11e803b844c76077095584ba79476ddeef955702c2ee5d7d4b5c8"
 }

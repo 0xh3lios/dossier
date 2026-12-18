@@ -1,65 +1,61 @@
-# Develop a codebase dossier over several passes
+# Commission a full dossier
 
-[Documentation](../README.md) · [Set up a workspace](workspace.md) · [Document a behavior](author.md) · [Coverage](../explanation/coverage.md)
+Ask for a full dossier when you want an account of the implementation that future contributors can extend. For a withdrawal queue, the next engineer should be able to follow one request through refusal and retry, then run a different sequence without rebuilding the queue.
+
+[Author](../../skills/author/SKILL.md) · [Set up a workspace](workspace.md) · [Review coverage](../explanation/coverage.md)
 
 > Develop a full dossier for the withdrawal queue.
 
-That should be enough to start. Give [Author](../../skills/author/SKILL.md) access to the implementation and tests in an [initialized workspace](workspace.md). Specify a revision or boundary if the project has several plausible ones.
+That is enough to start. Add a revision, deployment, use case or boundary if you want to select one. The default commission includes the implementation inventory, independently readable propositions, reusable operations, relevant evidence and a record of what remains open. A [focused investigation](investigate.md) has a smaller objective.
 
-A full dossier should let the next agent exercise the implementation’s operations in a new order. That takes a maintained account of the state they share, the rules that change it and the cases still missing. Use a pressing decision to choose the first sequence. Keep the broader goal open as the work proceeds.
+## Agree on the boundary
 
-For a **focused question**, such as whether a failed payment leaves a particular claim eligible, [find existing rules](explore.md) and [try the question in isolation](investigate.md#run-an-unsaved-trial). A small independent model can answer a narrow question. Explain what it leaves out before carrying the answer into the dossier.
+Ask for the first account of the queue in terms of the implementation a maintainer can inspect. A proxy and its active implementation can have different owners. An inherited check can decide whether the queue pays. A token or recipient can decide the outcome of a transfer.
 
-## 1. Trace the implementation boundary
+| Decision | What the dossier should identify |
+| --- | --- |
+| Which implementation | Source revision, build, entry points, inherited rules and dependencies |
+| Which state | Claim identities, amounts, reservations, time, units and who can change them |
+| Which interactions | Caller at each boundary, external responses, atomicity, rollback and work deferred to others |
+| Which operating circumstances | Relevant deployments, measurements available at a named checkpoint and unknown conditions |
+| Which omissions matter | What could reverse an answer and how the team would establish it |
 
-Start from the revision, public interface, inherited rules, external calls and tests. Follow a withdrawal from share burn through payment or refusal. Identify the account and claim IDs, units, authorization checks and state that one call leaves for the next. The table below gives candidate behaviors to confirm against the code.
+Start with direct references to the source and deployments. Compare upstream specifications, test suites, audits and design notes with the implementation. Recast the useful knowledge in the owning dossier. A familiar upstream rule can suggest a missed obligation. [Implementation verification](verification.md) requires a fresh Dossier project.
 
-| Section | Behavior to check | State to follow |
-| --- | --- | --- |
-| Claim creation | Burning shares creates one outstanding claim | Owner, shares burned, amount owed and conversion rounding |
-| Eligibility | A claim opens at the unlock epoch | Claim ID, unlock epoch and clock |
-| Payment | A failed transfer preserves the claim | Outstanding amount, both balances, transfer result and rollback |
-| Recovery | A successful retry consumes the claim once | Same claim ID, caller authority, remaining debt and receipt |
+## Ask for a first sequence
 
-If the code consumes a claim on failure, document that behavior. Keep preservation as a proposition the model can refute.
+Have the agent [organize the account for a reader](write.md#build-understanding-across-a-dossier). A new teammate needs to understand the life of a request before studying guards, accounting and exceptional paths. A reviewer opening a result directly needs the decisive conditions beside it.
 
-For each important behavior, write down what a reader could reasonably act on. A queue may admit a successful retry while leaving payment dependent on an operator. The decision to retry and the promise to pay on time need [independent answers](author.md#choose-the-unit-of-a-check). Look for a missed refusal, an adverse order and a case at the exact threshold. Let the code and the decision determine which distinctions deserve checks.
+Choose two or three operations that share state. For a queue, create a claim, attempt it too early and then try again when the claim is eligible. Give the payer exactly enough funds and repeat with one unit less. Start with the smallest case that exposes the important distinction.
 
-## 2. Locate the shared rules
+The first pass should leave three things a reviewer can inspect together.
 
-Use [Workspace](workspace.md#keep-records-near-their-owners) to find the project’s collections and conventions. Check the [model inventory](../reference/spock.md#reading-a-model-with-an-agent), then follow the specifications and imports. The inventory lists models selected by checks. It cannot tell you whether two operations debit the same ledger.
+1. A [behavior](author.md) explains how the request changes and who can retry it. Separate propositions cover eligibility, preservation on refusal and payment. Each has evidence or an explicit gap.
+2. The [shared definition](compose.md) preserves the claim and identity across calls. A model environment chooses the starting epoch, balances and schedule. A later question can select another schedule without rewriting the guard.
+3. Independent evidence tests the decisive distinction. A CVL rule can compare the storage before and after a failed attempt. A direct execution can expose what a particular token returned. A Spock counterexample can show that an available retry can still go unused.
 
-Keep the queue’s transitions with their owner. A [system dossier](../explanation/systems.md) can combine the vault and queue at named revisions. Use the same claim and balance definitions in both settings. Record unit conventions in [Guidance](guidance.md) and keep a proposed payout policy in an [investigation](investigate.md).
+Check the sequence early. A full request does not require a single search across the entire interface. Extend the shared operations as the work progresses. Keep each search small enough to understand and say which real executions it excludes or adds.
 
-Several native files and models can share the rules. If a separate aggregate model drops individual unlock epochs, identify the detailed model that owns eligibility, explain which conclusions survive aggregation and name the checks to revisit when the rule changes.
+## Account for the whole interface
 
-## 3. Check a short sequence early
+Group operations by the state and obligations they share. Trace each public operation through internal decisions, writes, interactions, success and failure. Ask which operations can change the truth of an existing statement. A configuration change or inherited pause can matter as much as a payment.
 
-Start with an eligible claim, a failed transfer and a retry. Check the result before adding more operations. [This worked example](compose.md) shows how to share a balance across calls and vary the question.
+> Show which operations we have described, which ones can run together and which claims have evidence for this build. Identify the first operation that another agent would need to implement to test a new sequence.
 
-- Give the payment operation its real inputs. Keep sample accounts, amounts, scheduling and search bounds in the exploration that selects them.
-- Preserve the claimant’s identity across calls. Track the caller each contract sees, including the queue calling the token. Keep nested calls within the transaction and follow the code’s handling of failure.
-- Exercise the refusal. A guard that excludes a failed transfer cannot establish what survives one. Check the balances and claim record after failure, after a successful retry and after another attempt to collect.
-- [Compare the sequence with an independent implementation exercise](author.md#run-and-assess-one-check). Cite the relevant code and record differences in arithmetic, authorization, call outcomes and unchanged fields.
+Use the existing [coverage goal](author.md#maintain-a-coverage-goal) to track those gaps. Give routine getters a concise source description. Give an independently consequential assertion its own proposition. Keep alternate implementations separate where the rules actually differ. One revision can support many bounded model variants.
 
-Extend the same state and operations as the inventory grows. If a simplification excludes real executions or admits extra paths, say how that affects the proposition. A witness may survive a restricted search even when a universal conclusion would exceed its bounds.
+## Establish the operating view separately
 
-If a conclusion depends on exact quantities, ask the agent to vary the smallest unit that can change it. Check whether the next amount depends on the order of earlier calls. A single precomputed fee cannot stand in for a rule that rounds at each update. For a small set of inputs, compare every reachable case with exact calculations and independent implementation calls. Leave missing cases visible. For a claim about arbitrary amounts or sequences, [consider a proof](prove.md) and state how the implementation meets its premises.
+A codebase can be well understood while a particular installation remains unmeasured. Ask [Observe](observe.md) for the identities, balances, roles, clock, configured dependencies and prior commitments that constrain the decision at one checkpoint. An unobserved input stays unknown. If the module has no identified deployment, say so.
 
-## 4. Add evidence for a deployment
+A saved balance can restrict the starting state. A calculation can establish the funds left after reservations. Neither chooses which caller acts first. Use [Investigate](investigate.md) for alternative orders, contributions or missed calls. Keep every hypothetical intervention visible.
 
-When a decision depends on an actual claim, ask [Observe](observe.md) to identify the deployment, checkpoint, recorded owner, amount, prior payments and available funds. Check which values reach the initializer and which remain free. A [matching initial trace](observe.md#reuse-one-mapping) can still leave other starts possible. Keep the operator’s future choices separate from the readings.
+## Test the handoff
 
-## 5. Test the handoff
+Read the dossier in order, then enter through a single search result. From either starting point you should be able to tell what remains due after a refusal and what else has to be true before a retry can pay. Check the reusable operations separately.
 
-Give a fresh agent an unfamiliar sequence of operations already covered. Leave the earlier conversation behind.
+Give another agent the saved workspace and a question you kept back. Try a grant, a failed claim and a retry after the grant has been revoked. Ask it to identify the existing definitions, change only the relevant premise and report the answer with its limits.
 
-> An operator’s first attempt to pay Alice failed. Bob then collected his claim. Can Alice still collect in full? Show the balances after each call and compare them with the implementation. Leave the saved work unchanged.
+A strong handoff lets the second agent spend its effort on revocation and retry. If it must reconstruct the ledger, resolve contradictory guards or guess units, name that work in the coverage goal. Once the sequence is executable, compare its decisive result with an independent implementation test.
 
-Have the reader locate the original propositions, identify which still apply after Bob’s payment and show what had to be checked afresh. Inspect what the agent had to write. A new starting balance, action order or property is ordinary work. If the agent recreated the ledger or copied a transfer guard, find the missing connection. If the existing model only represents one claimant, extend it at its owner and record the open case until then. [Reusing a result](../explanation/reuse.md) requires a separate argument about which executions the earlier check covered.
-
-## 6. Maintain the full goal
-
-Update [the coverage goal](author.md#maintain-a-coverage-goal) against the interface and revision. Distinguish behavior readers can find, operations they can run together and propositions actually checked. Keep missing refusals, arithmetic limits, transaction boundaries, independent comparisons and relevant observation gaps concrete. A successful retry check settles one question. The handoff above may still expose competing claims as unfinished work.
-
-After a change, ask [Review](review.md) which checks and decisions use the affected rule. Follow imports and any parallel representations. A new callback can introduce an ordering absent from every old search. Rerunning those searches alone would miss it.
+[Review the account](review.md) before calling it complete. A passing search settles its selected properties inside its bounds. The claim that the dossier covers an implementation requires a separate comparison with that implementation.

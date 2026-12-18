@@ -47,8 +47,18 @@ test("MCP follows evidence offline and withdraws a finding in the same read-only
   const {tools} = (await request("tools/list", {})).result;
   assert(tools.every((tool:{annotations:{readOnlyHint:boolean}}) => tool.annotations.readOnlyHint));
   assert.deepEqual(tools.map((tool:{name:string}) => tool.name).sort(),
-    ["dossier_impact", "dossier_navigation", "dossier_read", "dossier_related", "dossier_relationships", "dossier_search", "dossier_source"]);
+    ["dossier_impact", "dossier_models", "dossier_navigation", "dossier_read", "dossier_related", "dossier_relationships", "dossier_search", "dossier_source"]);
 
+  const operation = "pool/models/spock/components/pool/pay";
+  const model = (await call("dossier_models", {address:operation})).dossiers[0];
+  assert.equal(model.selections[0].next,"Pool::ordinary");
+  assert.equal(model.selections[0].checks[0].status,"violated");
+  assert.equal(model.theorems[0].declaration,"Pool.capacity");
+  assert(!JSON.stringify(model).includes('"report":'));
+  const inspected = await call("dossier_impact",{address:"pool/claims/payment/propositions/refusal"});
+  assert.equal(inspected.propositions[0].status,"documented");
+  assert.equal(inspected.checks.length,0);
+  assert.equal((await call("dossier_impact",{address:operation})).checks[0].status,"violated");
   const nav = await call("dossier_navigation", {});
   assert.deepEqual(nav.dossiers, ["pool"]);
   assert.deepEqual(nav.issues, []);
@@ -83,6 +93,7 @@ test("MCP follows evidence offline and withdraws a finding in the same read-only
   appendFileSync(join(root,path), "\n-- revised proof input\n");
   const revised = files();
   assert.equal((await call("dossier_read", {address})).evidence[0].status, "stale");
+  assert.equal((await call("dossier_models",{address:operation})).dossiers[0].theorems[0].status,"stale");
   const after = await decision();
   assert(after.conclusionStale && !after.conclusion);
   assert.equal(after.references[0].freshness, "current");

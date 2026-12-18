@@ -95,6 +95,8 @@ test("a changed condition reopens only the intended correspondence and dependent
 test("local check selection and frozen comparisons omit sibling relationships",t=>{
   const {root,b,save,dir}=copy(t);
   b.checks.push({...b.checks[0],id:"second"});
+  b.propositions.push({id:"other",statement:"A second model allows full payment.",
+    uses:[{role:"supports",check:"second",basis:"Independent selection for the sibling relationship."}]});
   b.relationships.push({...b.relationships[1],id:"other",check:"second"});
   save();
   const ws=load(root);

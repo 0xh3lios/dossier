@@ -116,6 +116,7 @@ test("an unavailable Lean command and a failed implementation exercise supply no
 test("an evidence-only dossier needs no model and a missing consumer input remains visible",t=>{
   const root=copy(t), d=read(root,manifest);
   d.modules=[];
+  for (const file of ["spock/models.json","results/models.json"]) rmSync(join(root,"dossiers/pool",file));
   writeFileSync(join(root,manifest),JSON.stringify(d));
   rmSync(join(root,"dossiers/investigations"),{recursive:true});
   assert.equal(cli(root,0,"verify","pool").checks.length,0);
@@ -171,7 +172,7 @@ test("unsafe input conversions and a one-unit change cannot silently preserve a 
 
 test("a changed reservation assumption reopens reasoning even for the same input integers", t=>{
   const root=copy(t);
-  const path="dossiers/pool/mapping.json";
+  const path="dossiers/pool/starts/mapping.json";
   const data=read(root,path);
   data.assumptions=["Reservations may expire before payment."];
   writeFileSync(join(root,path),JSON.stringify(data));

@@ -9,7 +9,7 @@ import { checkRoot } from "./layout.ts";
 import { version } from "./spock.ts";
 import { load } from "./workspace.ts";
 
-const format = 12;
+const format = 16;
 const path = "dossiers/.scratch/index.sqlite";
 type Header = { format: number; engine: string; root: string; builtAt: string; records: number; links: number; owners: number };
 type Snapshot = { db: DatabaseSync; header: Header; stamps: Stamps };
@@ -38,8 +38,8 @@ function counts(db: DatabaseSync) {
   return { records: Number(row.records), owners: Number(row.owners), links: Number(row.links) };
 }
 
-function populate(root: string, file: string): Snapshot {
-  const { value: ws, stamps } = readOnce(root, () => load(root));
+function populate(root: string, file: string, focus?: string): Snapshot {
+  const { value: ws, stamps } = readOnce(root, () => load(root, undefined, focus));
   const db = open(file);
   try {
     db.exec("BEGIN; CREATE TABLE snapshot (header TEXT, inputs TEXT, checksum TEXT);");
@@ -111,20 +111,21 @@ export function buildIndex(root: string) {
 }
 
 // Long-lived readers reuse at most one in-memory fallback. Disk writes are explicit.
-let memory: Snapshot | undefined;
-export function query<T>(root: string, read: (db: DatabaseSync) => T): T {
-  const state = inspect(root);
-  if (state.status === "current") {
+let memory: (Snapshot & {focus?: string}) | undefined;
+export function query<T>(root: string, read: (db: DatabaseSync) => T, focus?: string): T {
+  // Focused sessions never serve unrelated rows from the workspace index.
+  const state = focus ? undefined : inspect(root);
+  if (state?.status === "current") {
     const { db } = state.snapshot;
     try { return read(db); }
     catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "ERR_SQLITE_ERROR" && !(e instanceof SyntaxError)) throw e;
     } finally { db.close(); }
   }
-  if (memory && (memory.header.root !== root || changedPath(root, memory.stamps))) {
+  if (memory && (memory.header.root !== root || memory.focus !== focus || changedPath(root, memory.stamps))) {
     memory.db.close();
     memory = undefined;
   }
-  memory ??= populate(root, ":memory:");
+  memory ??= {...populate(root, ":memory:", focus), focus};
   return read(memory.db);
 }

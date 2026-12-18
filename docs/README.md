@@ -1,70 +1,64 @@
-# Dossier documentation
+# Dossier
 
-Use [Dossier](../README.md) with a coding agent that can read your repository and run the plugin, such as Codex or Claude Code. You can start with a question about existing code, a decision at a particular block or a change you want to test. The agent can show you the evidence it found, the model it ran and the cases that remain open.
+A dossier explains how a system behaves and preserves the evidence behind individual statements about it. A team can keep that account alongside the code, then use the same rules to investigate a question the original author never asked.
 
-[First conversation](#first-conversation) · [Tutorials](#tutorials) · [How-to guides](#how-to-guides) · [Explanation](#explanation) · [Reference](#reference)
+**[Read a first dossier](tutorials/read-a-dossier.md)**. A pool refuses a withdrawal of two units, then pays one. Follow the balances, then see whether another order of calls could have paid the full amount. You can inspect the saved results with Node.js alone.
 
-## First conversation
+## Reading a claim
 
-[Install the plugin](how-to/workspace.md#install-the-plugin-locally) and ask **Explore** to read the bundled Oracle Security Module (OSM) example. Node.js is enough to read the saved evidence offline.
+Start with **Behaviors** in Dossier Explorer. A behavior describes a mechanism. Its [propositions](explanation/reading.md) separate conclusions that can change independently. For the pool, preserving the debt after a refusal is one proposition. Being able to pay it is another.
 
-> Use Dossier Explore on the bundled OSM example. If an operator stops updates, can a permitted reader still get a valid price? Show me the decisive step and the contract code. Separate what was measured from what was simulated. Use saved results only.
+Follow an evidence label beneath a proposition to examine that part of the answer.
 
-Look for the distinction between stopping updates and invalidating a quote. The saved counterexample shows a stopped oracle with a valid price. The checkpoint establishes the starting conditions. It gives no evidence that an operator actually stopped the oracle.
+| Explorer view | What you can establish | What could change the answer |
+| --- | --- | --- |
+| **Code & verification** | What an execution did and what a verified rule covers in a particular build | A different caller, a changed guard or a call the rule excluded |
+| **Models & proofs** | Which sequences the model admits and what a mathematical argument establishes | A different start, an additional action or a missing premise |
+| **Operations** | Which conditions held together at a deployment and how they constrain the model | A new checkpoint, an unmeasured balance or a participant who may never act |
 
-[Follow the answer in Explorer](how-to/explore.md) or [read the underlying Spock model](reference/spock.md#one-property-two-actions). For your own project, give the agent a revision, a behavior or a decision. Say whether to read existing work, try a change in isolation or update the shared record.
+The [pool example](explanation/reading.md#one-behavior-four-propositions) shows why the same evidence can help answer several questions. To apply that distinction in another system, [follow an oracle price through a pause](how-to/explore.md). For an existing project, [open a workspace](reference/cli.md#explorer), [use the CLI](reference/cli.md) or [connect an MCP client](reference/mcp.md).
 
 ## Tutorials
 
-Each exercise pairs a conversation with the evidence you should see. Expand the replay sections to inspect the files and commands. The first exercise uses the bundled evidence. The authoring and investigation exercises need [Spock](how-to/workspace.md#prepare-the-cli). The pool exercise includes a saved Lean proof that you can inspect with Node.js alone.
+Stay with the pool to study funding. Use the queue to learn how to author a check. The two oracle tutorials share a recorded starting point and ask different questions about what could happen next.
 
-| Tutorial | What you will learn |
+| Worked example | What you’ll be able to do |
 | --- | --- |
-| [A quote withdrawal decision at a recorded block](tutorials/operational-review.md) | Reconstruct a historical observation, compare two interventions and see why one inconsistent reading can withdraw a finding. |
-| [One unit changes the funding decision](tutorials/capacity.md) | Follow a theorem, exact calculation, behavioral search and actual calls through a change in the starting balance. |
-| [The first eligible withdrawal epoch](tutorials/first-check.md) | Build a behavior and a check from scratch. Change the implementation, then the model, and follow the difference. |
-| [A possible update and a guaranteed update](tutorials/investigation.md) | Use a temporary trial to challenge a stronger property. Compare a witness and a counterexample from the same start. |
+| [A refused withdrawal](tutorials/read-a-dossier.md) | Distinguish a failed call from a search that rules out every way to pay in full with the existing funds. |
+| [One unit changes the funding decision](tutorials/capacity.md) | Reconstruct the balance, follow a Lean proof and see which conclusions survive a larger reservation. |
+| [The first eligible withdrawal epoch](tutorials/first-check.md) | Build an executable rule, compare it with code and catch a boundary change. |
+| [An oracle decision at a recorded block](tutorials/operational-review.md) | Compare stopping and clearing from the same historical state. |
+| [A possible update and a guaranteed update](tutorials/investigation.md) | Reuse the same rules to challenge a stronger proposition. |
 
 ## How-to guides
 
-For a full module, ask **Author** to [develop a codebase dossier](how-to/commission.md). The guide follows the work from shared executable rules to a new question in a fresh session. For a specific job, choose the skill that owns it.
+In Codex or Claude Code, describe the decision you need to make and whether the agent may change the project. The guides include prompts for the six skills and commands for checking their work.
 
-| Skill | Guide | Useful when |
+| Task | Skill | Guide |
 | --- | --- | --- |
-| Workspace | [Set up a project](how-to/workspace.md) | Records live beside several modules and a central collection. |
-| Workspace | [Manage source references](how-to/sources.md) | A behavior depends on local code or a pinned external revision. |
-| Workspace | [Maintain shared guidance](how-to/guidance.md) | Several contributors need the same interpretation of units, roles or time. |
-| Explore | [Read a saved answer](how-to/explore.md) | You need the decisive path, its assumptions and any gaps in scope. |
-| Author | [Document a behavior](how-to/author.md) | A rule deserves an executable check or an explicit place in the inventory. |
-| Author | [Run two operations against the same balance](how-to/compose.md) | A new question needs the state left by an earlier operation. |
-| Author and Review | [Check a Lean theorem and review its use](how-to/prove.md) | A decision depends on an accounting identity or a reduction that the finite search leaves open. |
-| Author | [Write for a protocol reader](how-to/write.md) | Another engineer will need to understand the result without the original chat. |
-| Observe | [Establish an operational starting state](how-to/observe.md) | An answer depends on a deployment, exact amounts or a sequence of events. |
-| Investigate | [Compare alternatives](how-to/investigate.md) | You want to change one assumption, keep a finding or export a comparison for replay. |
-| Review | [Reassess an answer](how-to/review.md) | Code, measurements or assumptions have changed and a decision needs another look. |
+| Locate an answer or a reusable operation | Explore | [Follow a claim](how-to/explore.md) · [Read implementation evidence](how-to/verification.md) |
+| Organize a project | Workspace | [Workspace and collections](how-to/workspace.md) · [Source revisions](how-to/sources.md) · [Shared guidance](how-to/guidance.md) |
+| Document an implementation | Author | [Commission a full dossier](how-to/commission.md) · [Write a behavior](how-to/author.md) · [Establish a CVL rule](how-to/verification.md#author-a-dossier-specification) · [Name claims and findings](how-to/write.md) |
+| Extend the executable model | Author | [Share state across operations](how-to/compose.md) · [Check a mathematical obligation](how-to/prove.md) |
+| Start from a deployment | Observe | [Bind and refresh a checkpoint](how-to/observe.md) |
+| Change a premise | Investigate | [Run a trial or retain a comparison](how-to/investigate.md) |
+| Decide what still applies | Review | [Review and renew evidence](how-to/review.md) |
 
 ## Explanation
 
-These essays explore the judgments behind the records. The cases use the models, measurements and tests shipped with Dossier.
-
-- [The unit of documentation](explanation/knowledge.md) follows one withdrawal obligation through codebase and system dossiers, investigations and guidance.
-- [Lean proofs and the limits of a search](explanation/lean.md) explains when a theorem helps, what remains to be checked against the code and why a new fee changes the argument.
-- [The scope of a result](explanation/evidence.md) distinguishes the model, the evidence for the starting conditions and the decision a check supports.
-- [Reusing a model and its results](explanation/reuse.md) shows how two searches can pass the same property with identical bound values while only one admits the recorded prices.
-- [From observations to operational state](explanation/operational-state.md) examines two views of a price, a one-unit difference and a missing ledger entry.
-- [State that survives a transaction](explanation/systems.md) follows debt settlement across three contracts and a governance instruction across two chains.
-- [Possibility, control and progress](explanation/decisions.md) explores five claims about a single repayment, including a path where the option to pay survives forever.
-- [Coverage and the next useful check](explanation/coverage.md) explains how a successful search can coexist with substantial gaps in what the team knows.
+- [Behaviors and propositions](explanation/reading.md) and [ownership of knowledge](explanation/knowledge.md) explain what belongs in a dossier, an investigation or guidance.
+- [The scope of evidence](explanation/evidence.md), [model reuse](explanation/reuse.md) and [mathematical proofs](explanation/lean.md) distinguish a result from the argument for applying it.
+- [Shared state across contracts](explanation/systems.md) and [operational state](explanation/operational-state.md) explain which interactions and measurements matter.
+- [Reconciling an operational balance](explanation/reconciliation.md) explains how a ledger can balance with a missing row and when a single raw unit matters.
+- [Possibility, control and progress](explanation/decisions.md) and [coverage](explanation/coverage.md) explain what a decision can rely on and what remains open.
 
 ## Reference
 
-Use the reference to audit an agent’s work, reproduce a result or automate a workflow. Shell examples use the plugin directory as the working directory and `"$workspace"` for the project’s absolute path.
+Use the reference when you know which record, field or command you need. A proposition identifies the statement under review. Each result identifies the particular rule, calculation or execution that bears on it.
 
-| Reference | Look up |
+| Subject | Look up |
 | --- | --- |
-| [Evidence records](reference/evidence.md) | Theorem declarations, host calculations, implementation exercises, support links and review status |
-| [Spock in Dossier](reference/spock.md) | Models, properties, starting values and the evidence behind a verdict |
-| [Read-only MCP](reference/mcp.md) | Connect an agent to one workspace, inspect a Lean declaration and trace a change to its consumers |
-| [CLI and Explorer](reference/cli.md) | Discovery, arguments, write effects, exit status, navigation and local HTTP interface |
-| [Records and addresses](reference/records.md) | Project layout, identifiers, manifests, source citations, snapshots and references |
-| [Execution and results](reference/results.md) | Search limits, native reports, freshness, applicability and retained findings |
+| Project data | [Records and addresses](reference/records.md) · [Propositions](reference/propositions.md) · [Certora projects and outcomes](reference/certora.md) |
+| Executable definitions | [Components and environments](reference/models.md) · [Spock](reference/spock.md) |
+| Evidence | [Lean and host records](reference/evidence.md) · [Outcomes, freshness and applicability](reference/results.md) |
+| Interfaces | [Explorer](reference/explorer.md) · [Commands and exit status](reference/cli.md) · [Read-only MCP](reference/mcp.md) |

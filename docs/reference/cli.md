@@ -1,8 +1,8 @@
-# CLI and Explorer
+# Dossier CLI
+
+Use `--root` to select a workspace and a [logical address](records.md#addresses) to select a record. Reading saved results requires Node.js alone. `verify` reads existing evidence. `check` runs Spock and can replace saved results. See [command effects](#command-effects) before choosing a command.
 
 [Documentation](../README.md) · [Spock](spock.md) · [Records](records.md) · [Results](results.md)
-
-In a coding session, ask a [Dossier skill](#plugin-skills) to do the work. Use this reference to inspect the commands it proposes, check what they will write or reproduce an answer independently.
 
 ```text
 bin/dossier <command> [arguments] [--root <directory>] [--json | --text]
@@ -24,8 +24,11 @@ An agent can read a saved comparison, run an experiment or replace evidence. The
 | Serve one project to an agent | [`mcp --root <directory>`](mcp.md) | Read-only stdio. Requires an explicit root and uses MCP framing instead of `--text` or `--json`. |
 | Inspect a theorem or host result | `evidence [address]`, `search --kind theorem`, `related` | Reads the saved [evidence](evidence.md) offline |
 | Check a theorem in a trusted Lean project | `prove <evidence-address>` | Runs Lake and Lean on the declared files and replaces the receipt even on failure |
-| Record a host exercise | `attest <evidence-address> --basis <text> [--failed]` | Saves the reviewer’s outcome and input fingerprints. The project runs its own exercise. |
-| Locate a model and compare the settings of two checks | `models`, `compare` | Read only. Neither runs Spock. |
+| Inspect or stage a Certora project | `certora <dossier>/<run> [--out <dir>]` | Reads the selection. `--out` stages only the declared inputs in a new directory. |
+| Retain a local Prover run | `certora <dossier>/<run> --from <dir>` | Checks the native inputs, saves the report and inventory and updates the run entry. No Prover execution. |
+| Record a host result | `attest <evidence-address> --basis <text> [--failed]` | Saves the reviewer’s outcome and input fingerprints. The host performs the calculation or execution. |
+| Read a model or compare settings | `models`, `models <address> --structure`, `compare` | Read saved data offline |
+| Refresh a compiler inventory | `models <id> --capture [--dry-run]` | Replaces only `results/models.json` beside the dossier. A dry run previews the selection without invoking Spock. |
 | Inspect the selected model | `lint [address] [--no-search]` | Runs Spock diagnostics in temporary directories. Leaves evidence and assessments unchanged. |
 | Reproduce native results | `replay [address]` | Executes Spock in temporary directories and leaves the workspace unchanged. |
 | Evaluate the evidence already on disk | `verify`, `impact` | Read only, including when an outcome is missing or stale |
@@ -106,19 +109,20 @@ All `new` commands accept `--title <text>`. The default expands the ID into word
 | --- | --- |
 | `navigation [--check]` | Ordered [dossier outline](records.md#dossier-outline). JSON includes `file`, `mode` (`curated` or `folders`), direct `dossiers`, nested `groups` and `issues`. Text pairs each ID with its title. |
 | `catalog [address] [--participant <name>]` | Inventory or focused record. Accepts `guidance` and `guidance/<id>` as well as dossier and investigation addresses. The participant filter matches a declared actor name exactly on behaviors and retains investigations referencing their checks. An unmatched participant is an error. In text output, a focused selection includes linked conditions or complete comparison groups. An exact investigation check appears first with a command to open the full comparison. |
+| `models <address> --structure` | Read [operations, environments, theorems and selected properties](models.md). A component, operation or environment address implies `--structure`. |
 | `models [address]` | Groups uses of the same specification, extension and authored model in the selected catalog. Omit the address to include roles across the workspace. |
 | `compare <exact-check> --with <exact-check>` | Compares two saved check records by address. Both standing checks and checks local to investigations are eligible. A result file is optional. |
 | `guidance [id]` | Shared entries or one entry with review details and direct users. Supply the bare ID. The `manifest` field in JSON locates the entry on disk. |
 | `search [words] [--kind <kind>]` | Ranked records. Quote several words as one argument. Omit the words to browse. |
 | `relationships [participant] [--direction in\|out\|both] [--relation kind]` | [Directed relationships](records.md#directed-relationships) across all collections. Follow an exact participant key. Direction defaults to both. A specific direction requires a key. The kind selects the domain meaning. |
 | `related participant:<key>` | Address links for one endpoint. Open a relationship address with `catalog` or `impact` to inspect the owner and the associated proposition. |
-| `related <address>` | Incoming and outgoing links for an exact record and its descendants. A group such as `investigations` is not a record. |
+| `related <address>` | Incoming and outgoing links for an exact record and its descendants. Choose an individual record within a group such as `investigations`. |
 | `related file:<path>` | Incoming links to the exact workspace path or `@id/path`, without a line range. An unknown target is an error. |
-| `impact [address]` | Behavior titles, check propositions and bounds, inventory gaps, changes, suggested actions and affected findings. Includes dependent withdrawals without expanding the check selection. |
+| `impact [address]` | Behavior titles, propositions, Certora selections, Spock checks and bounds, inventory gaps, changes, suggested actions and affected findings. Includes dependent withdrawals without expanding the check selection. |
 
 `search`, `relationships` and `related` accept `--limit <n>` from 1 to 200, default 30, and `--offset <n>` starting at 0. All three return arrays. Empty matches return `[]`.
 
-Search kinds are `dossier`, `section`, `behavior`, `relationship`, `check`, `investigation`, `guidance`, `theorem`, `calculation` and `execution`. Every search word must match a token prefix. Exact addresses rank first, then weighted text matches. Indexed fields include title, summary, address, manifest, status and context. Dossier and section searches include their [coverage goals](records.md#coverage-goals). Dossier and behavior searches include linked conditions. Investigation searches include comparison groups. Check context includes projected observations, assessment rationales and symbols from current [saved models](results.md#native-model-details). Search excludes raw cited files, native reports and the investigation's original question.
+Search kinds are `dossier`, `section`, `behavior`, `proposition`, `certora`, `component`, `operation`, `environment`, `relationship`, `check`, `investigation`, `guidance`, `theorem`, `calculation` and `execution`. Every search word must match a token prefix. Exact addresses rank first, then weighted text matches. Indexed fields include title, summary, address, manifest, status and context. Dossier and section searches include their [coverage goals](records.md#coverage-goals). Dossier and behavior searches include linked conditions. Investigation searches include comparison groups. Check context includes projected observations, assessment rationales and symbols from current [saved models](results.md#native-model-details). Search excludes raw cited files, native reports and the investigation's original question.
 
 To follow an accounting effect from the affected claim, run `bin/dossier --root examples/pool relationships pool/claim --direction in --relation accounting`. An entry describes a relationship. Only the nested `proposition` carries the linked check’s result. Its `freshness`, `status` and `applicability` describe different decisions. Follow `behavior` for the rule and `sources` for the implementation. A search hit marked `documented` means that the relationship was authored.
 
@@ -146,14 +150,22 @@ A `related` row has a source (`from`), a relationship (`relation`) and a target 
 | `baseline`, `uses` | Investigation | A standing dossier check |
 | `guidance` | Record declaring an entry | `guidance/<id>`. A child can inherit this entry without a link of its own |
 | `deployment` | Investigation check | Dossier supplying an installation or peer |
-| `source` | Behavior, check or guidance entry | Cited `file:<path>`, including inherited citations. Several line ranges can share one link |
+| `source` | Behavior, check, component, operation, environment or guidance entry | Cited `file:<path>`, including inherited citations. Several line ranges can share one link |
 | `input` | Check, dossier or fact | File used by the model, mapping, initial replay, measurement, proof project, exercise or deployment definition |
+| `models`, `defines` | Dossier or component | Described component or environment, or an operation on the component |
+| `calls` | Operation | Another described operation called directly in Spock |
+| `step` | Operation or environment | Operation cited by an authored step |
+| `compiled-with` | Check | Described operation in its compiled initializer or next-action dependencies |
+| `environment` | Check | Its authored execution environment |
+| `mathematics` | Operation | Related Lean theorem |
 | `support` | Behavior, check or investigation | Theorem, calculation or execution used by the consumer |
 | `output` | Calculation or execution | Retained result of a host exercise |
 
 For example, `related osm/operations/stop/validity` returns an incoming `baseline` link from `investigations/withdraw` and an outgoing `source` link to `file:src/osm.sol`. The source link alone does not identify the lines under review. The behavior's `sources` field retains the line ranges. Search and links cover declared records and inputs. They cannot discover an undeclared code dependency.
 
 ## Evidence commands
+
+`models <id> --capture` compiles the selected dossier’s standing programs and saves a [shared inventory](models.md#compiler-inventory). The optional `--dry-run` reports its destination and check count. This command runs no search. `verify` and `impact` list inventory warnings in `modelIssues` separately from `gaps`. These warnings alone leave exit status unchanged.
 
 For `check`, `verify` and `impact`, an omitted address selects the whole workspace. Use a [dossier, section, behavior or check address](records.md#addresses), `investigations`, or an individual investigation address. Selectors include descendants. For a saved theorem or host record, use `verify` or `impact` with `evidence/<owner>/<id>`. `check` runs Spock. It never rebuilds Lean. For shared guidance use `guidance <id>` instead. Selecting an investigation or one of its checks includes **all its referenced dossier checks**. Running the selection replaces their results too. Selecting a dossier check leaves investigations that reference it outside the run.
 
@@ -164,6 +176,7 @@ For `check`, `verify` and `impact`, an omitted address selects the whole workspa
 | `attest <evidence-address> --basis <text> [--failed]` | Record a calculation or implementation exercise after running it independently. Never executes the host method. |
 | `lint [address] [--no-search]` | Inspect prepared models, including extensions and bound constants. Returns one [native diagnostic report](spock.md#model-diagnostics) per check. Use `--no-search` for static findings. |
 | `replay [address]` | Reproduce native Spock outcomes and initial replays in temporary directories. Read the saved comparison without replacing results or renewing reviews. |
+| `certora <dossier>/<run> [--out <dir> \| --from <dir>] [--dry-run]` | Inspect the [Dossier project](certora.md), stage it at a new path, or retain a completed local run from its native directory. The two path options are mutually exclusive. |
 | `verify [address]` | Reads saved results and applicability, reports coverage and sets an exit status. Runs no models. |
 | `check [address]` | Runs Spock for every selected check and replaces individual result files. Leaves assessments unchanged. |
 | `assess <check> --basis <text> [--layer <layer>]` | Requires an exact check address, current conclusive result and supporting inputs. Replaces the named `implementation`, `operation` or `reasoning` assessment while preserving the others. Without `--layer`, replaces the assessment with a single rationale for every required layer. |
@@ -175,7 +188,7 @@ For `check`, `verify` and `impact`, an omitted address selects the whole workspa
 
 ## Preview writes
 
-Use `--dry-run` with `new`, `check` or `investigate` to inspect the intended writes. No files change and Spock does not run. A valid preview exits 0 even if the selected checks have no saved result. Invalid selections or blocked inputs can exit 2. Previewing cannot establish that execution or a future write will succeed.
+Use `--dry-run` with `new`, `check`, `investigate`, `models --capture` or `certora --from` / `--out` to inspect the intended writes. No files change and Spock does not run. A valid Spock preview exits 0 even if the selected checks have no saved result. A [Certora import preview](certora.md#comparing-a-rerun) reads the supplied outcomes and returns their exit status. Invalid selections or blocked inputs can exit 2. Previewing cannot establish that execution or a future write will succeed.
 
 ```sh
 bin/dossier new codebase queue --root examples/osm --dry-run
@@ -195,13 +208,17 @@ For `check`, `verify`, `investigate` and `trial`, the first applicable row wins.
 | --- | --- |
 | **2** | Command error, empty selection, stale or unrun result, `error`, `inconclusive`, pending review or assessment, or a gap in the selected inventory. |
 | **1** | At least one `violated` or `diverges` result in an otherwise complete selection. |
-| **0** | Every selected result is current and reports `holds`, `matches` or `proved`, with no outstanding requirements in scope. |
+| **0** | Every selected native result is current and positive, with no outstanding requirements in scope. A successful exit cannot validate a prose conclusion. |
 
 Authors’ remaining work appears separately under [coverage goals](records.md#coverage-goals). A listed item alone cannot change the exit status.
 
-A check clears the missing-check diagnostic for its behavior. `verify` cannot judge whether that check supports every sentence. For a whole behavior or wider selection, compare the behavior titles and check titles in `impact`, then [review the properties](../how-to/review.md#review-what-a-reader-could-rely-on) in `catalog` and the specification. The coverage reminder leaves the exit code unchanged.
+`verify` and `impact` accept [proposition and Certora rule addresses](propositions.md). A statement selects its uses. A rule selects its own result and the prerequisites it declares. A saved verification can stand on its own without a Spock check. `check`, `lint`, `assess` and `replay` act on Spock selections. Use `certora <dossier>/<run>` to inspect the verification project.
 
-Inventory gaps include empty dossiers or sections, behaviors without checks, investigations without checks or references, and declared guidance awaiting review. A withdrawn finding counts when the whole investigation is selected, including workspace verification. A single check can still stand independently. Trials evaluate new outcomes and referenced checks without a workspace coverage test. A `model-only` result can exit 0. An unresolved initializer or required starting replay, or a group that fails `sameBindings`, makes a trial exit 2. Inspect `start.issues`, `groupIssues` and the individual verdicts. A saved investigation also reports failed binding agreements as gaps.
+For `certora --from`, including its dry run, a rejected input, unconfirmed prerequisite, missing rule or inconclusive selection exits 2. A recognized violation in an otherwise conclusive selection exits 1. All selected declarations verified exits 0. Inspect `outcomes` even on a nonzero exit. The command can retain partial or negative results. A rejected directory leaves the earlier files in place.
+
+A check or an authored proposition clears the empty-behavior diagnostic. An open proposition exits 2 when selected directly. A wider review lists the gap without letting that open item alone determine the outcome. `verify` cannot judge whether that check supports every sentence. For a whole behavior or wider selection, compare the behavior titles and check titles in `impact`, then [review the properties](../how-to/review.md#review-what-a-reader-could-rely-on) in `catalog` and the specification. The coverage reminder leaves the exit code unchanged.
+
+Inventory gaps include empty dossiers or sections, behaviors with neither propositions nor checks, investigations without checks or references, and declared guidance awaiting review. A withdrawn finding counts when the whole investigation is selected, including workspace verification. A single check can still stand independently. Trials evaluate new outcomes and referenced checks without a workspace coverage test. A `model-only` result can exit 0. An unresolved initializer or required starting replay, or a group that fails `sameBindings`, makes a trial exit 2. Inspect `start.issues`, `groupIssues` and the individual verdicts. A saved investigation also reports failed binding agreements as gaps.
 
 `navigation --check` exits 2 if the outline is missing, unusable or has placement issues. Plain `navigation` returns the usable order and any issues. Neither command changes evidence or the index.
 
@@ -230,44 +247,20 @@ The last two selections illustrate why a caller should read `checks[]` and `gaps
 
 ## Explorer
 
-`explore [--port <port>]` starts a read-only HTTP server on `127.0.0.1` and prints the URL. The default port is 3677. The accepted range is 0–65535, with 0 requesting an available port. The process stays open until stopped.
+`explore [dossier] [--port <port>]` starts a read-only HTTP server on `127.0.0.1` and prints the URL. The default port is 3677. The accepted range is 0–65535, with 0 requesting an available port. The process stays open until stopped.
+
+The optional selection accepts an ID, a dossier directory or the path to `dossier.json`. A relative path starts at `--root`. Use the same workspace root for either invocation.
+
+```sh
+bin/dossier --root examples/pool explore pool --port 0
+bin/dossier --root examples/pool explore dossiers/pool/dossier.json --port 0
+```
+
+The focused reader discovers configured owner locations and reads the selected dossier, its evidence and the guidance it cites. Search, source access and connections use this selection. Dossier investigations and other owners’ inventories remain outside the view. A cited fact can still come from another owner. The reader uses an in-memory projection and leaves the workspace index untouched. Omit the selector to browse the full workspace.
 
 ### Record links
 
-The fragment after the server URL selects the record and view. Give an agent the [logical address](records.md#addresses) to reopen a record in a different session. The server URL and port belong to the current process.
-
-| Example fragment | Content |
-| --- | --- |
-| `#/dossiers/osm?view=conditions` | Named distinctions and the behaviors they affect |
-| `#/dossiers/osm/operations/stop/validity?view=model` | Native model details, when saved with the result |
-| `#/dossiers/osm/operations/stop/validity?view=snapshot` | The selected checkpoint and values |
-| `#/dossiers/evidence/pool/capacity` | Lean declaration, proof receipt, assumptions and consumers in the pool workspace |
-| `#/investigations/withdraw?view=compare` | Pair of alternatives. `left` and `right` can each select a full check address |
-| `#/guidance/authority-scope?view=connections` | Direct links to shared guidance and its sources |
-
-A pair comparison defaults to the baseline when present, then prefers a different local check as the second choice. Filtering differences is a display operation. The [comparison digest](results.md#comparisons) still covers all participating checks.
-
-### Changes feed
-
-**Evidence** lives under its dossier. Open the pool’s Evidence view or search for `Pool.capacity`. The declaration links to the native source and its consumers. The check page gives the reasoning assessment separately from its result. Changes to the proof, assumptions or inputs can leave a current check with an open review. See the [pool tutorial](../tutorials/capacity.md).
-
-**Needs attention** at `#/changes` counts distinct records. It includes stale or unresolved checks, outstanding assessments, unresolved evidence, affected investigations and guidance in review or in use while awaiting review. A current, assessed counterexample needs no attention solely because it refutes a proposition. An unchecked behavior still appears in coverage gaps even when the feed is empty.
-
-**Recent changes** at `#/changes/recent` shows at most one event per current address. By default it includes the last 30 days measured at catalog read time. The initial load uses saved run, assessment and guidance review timestamps. A catalog refresh can also detect an edit, a new record or a change of review status. The time marked **Detected** is when Explorer noticed it. Reloading the page discards these in-memory comparisons.
-
-The feed does not reconstruct past versions, deleted records or the date of an undated edit. Use repository history for those. A snapshot's `asOf` describes the measurement and never dates the feed event.
-
-### HTTP interface
-
-| GET endpoint | Response |
-| --- | --- |
-| `/`, `/app.js`, `/style.css`, `/lookup.css`, `/check.css` | Explorer page and static assets. |
-| `/api/catalog` | Catalog JSON. Optional `address` uses the same selection as `catalog`. For the unscoped view, `navigation=1` includes the current dossier outline in `navigation`. |
-| `/api/search` | Search results as JSON. Optional `q`, `kind`, `limit` and `offset` follow CLI search rules. |
-| `/api/related?address=<address>` | Direct incoming and outgoing links for one record or `file:<path>`. The CLI also includes descendants of a record. Optional `limit` and `offset` use the same bounds as `related`. |
-| `/api/source?path=<path>` | Full UTF-8 text of a currently referenced file. Supply a workspace path or pinned reference without the line suffix. Each request checks the live workspace. |
-
-Pinned responses include `X-Dossier-Repository` (percent-encoded), `X-Dossier-Commit` and `X-Dossier-SHA256`. Requests require the exact host `127.0.0.1:<port>`. A mismatched host returns 403, other methods return 405, unknown resources return 404 and request or workspace errors return 400.
+[Explorer reference](explorer.md#record-links) covers record URLs, scope, view controls, the change feed and the read-only HTTP interface.
 
 ## Plugin skills
 

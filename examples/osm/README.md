@@ -1,10 +1,19 @@
 # Oracle Security Module
 
-This directory is the project root for a small, offline example. The [local tests](test/README.md) compile the [contract](src/osm.sol) directly from the project’s source directory. The [original license](src/LICENSE) accompanies the contract. The [historical observations](observations/README.md) describe PIP_SKY at Ethereum block 26,038,516.
+A price can remain valid after an oracle stops accepting updates. A consumer that expects the price to disappear needs to know which call the operator made.
 
-The [dossier](dossiers/osm/dossier.json) cites the project's source ranges, test files and observations by paths relative to this directory. It owns the [Spock model](dossiers/osm/spec/osm.spock), behavior descriptions, model results and correspondence assessments. The [shared guidance](dossiers/guidance/foundations/authority-scope/entry.json) distinguishes ward authority from permission to read. The [investigation](dossiers/investigations/withdraw/investigation.json) compares two hypothetical actions from the recorded starting state.
+The [Oracle Security Module](src/osm.sol) holds a current quote and stages the next one. An authorized operator, called a *ward*, can stop updates with `stop()` or clear both slots with `void()`. Stopping alone leaves both quotes as they were. Reading those slots requires [separate permission](dossiers/guidance/foundations/authority-scope/entry.json).
 
-Four checks use the [same mapping](dossiers/osm/spec/checkpoint.json) to bind observations to Spock constants. The getter trace tests whether the model can reproduce the recorded fields. The three checks of hypothetical actions also replay that observation against their own initializer. A matching start leaves the subsequent actions hypothetical. [Reusing a model](../../docs/explanation/reuse.md) shows how a different initializer can discard the supplied prices.
+| What to establish | Where to start |
+| --- | --- |
+| What happens to each quote | [Read the behavior and its propositions](../../docs/how-to/explore.md#inspect-the-oracle-comparison). |
+| What this build enforces | Compare the [local tests](dossiers/osm/evm/README.md) with the [three verification rules](../../docs/how-to/verification.md#read-the-retained-rule). |
+| Which values held together | Inspect the [historical readings](observations/README.md) of PIP_SKY at Ethereum block 26,038,516. |
+| What each intervention could change | Follow the [comparison](dossiers/investigations/withdraw/investigation.json) from that shared start. Neither intervention was observed. |
+
+The [dossier](dossiers/osm/dossier.json) cites the contract and its [original license](src/LICENSE) is kept beside it. The dossier owns its verification inputs, [model](dossiers/osm/spock/osm.spock), concrete tests and assessments.
+
+Four checks use the [same mapping](dossiers/osm/starts/checkpoint.json) to supply recorded values to the model. One tests whether the getter trace fits. The other three replay those fields against their own starting states before exploring hypothetical actions. [Reusing a model](../../docs/explanation/reuse.md) shows why supplying a value alone cannot establish the model used it.
 
 ## Quote validity after a pause
 
@@ -19,4 +28,12 @@ bin/dossier verify investigations/withdraw --root examples/osm
 
 The final command exits 1. Spock found a counterexample to the proposition that stopping updates invalidates the current quote for a permitted reader. The same reader would see a false validity flag after clearing. The historical reads establish the starting state only.
 
-In a project of your own, use the existing source, tests and observations at their own paths. A [workspace](dossiers/workspace.json) can keep its dossiers in the central collection or group them alongside the code they describe.
+## Local verification
+
+The [verification project](dossiers/osm/certora/runs.json) was written for this dossier against [the selected OSM](src/osm.sol). It supplies a minimal [feed interface](dossiers/osm/certora/value.sol) to compile the contract. The three rules make no call to the feed. [View the saved output](dossiers/osm/results/certora/pause/output.json) or [reproduce it locally](../../docs/how-to/verification.md#stage-and-run-locally).
+
+The retained run used Certora CLI 8.22.0, JDK 21, `solc-0.5.12`, Z3 5.5.0, cvc5 1.5.0, Yices 2.8.0 and `tac_optimizer` from the matching Prover revision. The [8.22.0 JAR](https://github.com/Certora/CertoraProver/releases/tag/8.22.0) reported build `86fda496a8.dirty`. Its SHA-256 was `8eaaaf21017e9a58697d55d7a4c3a470736771a85325a21988d568ff67e9091c`.
+
+The Prover warns that reverted calls leave return values undefined. The rules save each revert flag and guard returned data by success. Separate negative controls invalidated the assertions on the current quote after `stop()` and `void()`. In both cases the modified rule failed. The [walkthrough](../../docs/how-to/verification.md#challenge-the-result) gives the exact changes.
+
+For your own [workspace](dossiers/workspace.json), keep direct references to the selected implementation, deployment and measured observations. Write fresh verification inputs under the owning dossier.

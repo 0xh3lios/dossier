@@ -1,3 +1,4 @@
+import { read } from "./files.ts";
 import { resolveSource } from "./sources.ts";
 import { relationshipKinds } from "./types.ts";
 import type { RelationshipView } from "./relationships.ts";
@@ -7,7 +8,7 @@ import { query } from "./store.ts";
 import type { Catalog, CheckView, InvestigationView } from "./types.ts";
 import { catalogAt, load } from "./workspace.ts";
 
-export function readCatalog(root: string, selector?: string): Catalog {
+export function readCatalog(root: string, selector?: string, focus?: string): Catalog {
   return query(root, db => {
     const catalog: Catalog = { dossiers: [], investigations: [] };
     const [first, second] = selector?.split("/") ?? [];
@@ -58,19 +59,25 @@ export function readCatalog(root: string, selector?: string): Catalog {
       return { ...catalog, guidance: [entry] };
     }
     return catalogAt({ catalog }, selector);
-  });
+  }, focus);
 }
 
 // The index cannot grant read access to arbitrary paths or formerly cited files.
-export function sourceDetails(root: string, path: string) {
-  return load(root).sources.has(path) ? resolveSource(root, path) : undefined;
+export function sourceDetails(root: string, path: string, focus?: string) {
+  const ws = load(root, undefined, focus);
+  if (!ws.sources.has(path)) return;
+  // The two retained files are readable only by explicit selection.
+  // Never make arbitrary generated receipts available as source inputs.
+  if (ws.catalog.dossiers.some(d=>d.certora?.some(r=>path===r.inputs || path===r.report)))
+    return {location:path,text:read(root,path),pin:undefined};
+  return resolveSource(root,path);
 }
 
 export function readSource(root: string, path: string): string | undefined {
   return sourceDetails(root, path)?.text;
 }
 
-type Page = { limit?: number; offset?: number };
+type Page = { limit?: number; offset?: number; focus?: string };
 function page({ limit = 30, offset = 0 }: Page) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) throw new Error("Expected limit 1–200");
   if (!Number.isSafeInteger(offset) || offset < 0) throw new Error("Expected a nonnegative offset");
@@ -92,7 +99,7 @@ export function search(root: string, text: string, options: Page & {kind?: strin
       "r.rowid LIMIT ? OFFSET ?").all(...(match ? [match] : []), ...(kind ? [kind] : []),
         ...(match ? [text.trim()] : []), ...bounds);
     return rows.map(row => Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)) as SearchHit);
-  });
+  }, options.focus);
 }
 
 export function relationships(root: string, participant?: string,
@@ -136,5 +143,5 @@ export function related(root: string, address: string, options: Page & { direct?
       " ORDER BY src, relation, dst LIMIT ? OFFSET ?")
       .all(...(file ? [address] : options.direct ? [address, address] : [address, address, subtree, subtree]), ...bounds);
     return rows.map(row => ({ from: String(row.from), relation: String(row.relation), to: String(row.to) }));
-  });
+  }, options.focus);
 }

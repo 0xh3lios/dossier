@@ -18,7 +18,7 @@ function copy(t: TestContext) {
   return {dir, root};
 }
 
-const spec = "dossiers/osm/spec/osm.spock";
+const spec = "dossiers/osm/spock/osm.spock";
 const seed = "osm/updates/seed/first_two";
 const stop = "osm/operations/stop/validity";
 

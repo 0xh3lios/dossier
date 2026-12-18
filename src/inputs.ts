@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { digest, json, read, resolveFile } from "./files.ts";
+import { citationDigest, digest, json, read, resolveFile } from "./files.ts";
 import { resolveSource } from "./sources.ts";
 import { input, mapping, snapshot, sourceRef } from "./schema.ts";
 import type { Check, Deployment, Mapping, Snapshot } from "./types.ts";
@@ -12,6 +12,7 @@ export type Plan = {
   bind?: Check["bind"];
   startDigest?: string;
   startSpec?: string;
+  appended?: {file:string; offset:number};
   model: string;
   files: Map<string, string>;
   inputs: Record<string, string>;
@@ -63,12 +64,14 @@ function observationFor(root: string, c: Check, bind: Check["bind"]): Snapshot |
 }
 
 export function sourceDigest(root: string, ref: string) {
-  const { path, first, last } = sourceRef(ref);
-  const { text: full, pin } = resolveSource(root, path);
-  if (!first || !last) return digest({ pin, full });
-  const lines = full.replace(/\n$/, "").split(/\r?\n/);
-  if (lines.length < last) throw new Error("Missing source lines: " + ref);
-  return digest({ pin, lines: lines.slice(first - 1, last) });
+  return citationDigest(root, ref, () => {
+    const { path, first, last } = sourceRef(ref);
+    const { text: full, pin } = resolveSource(root, path);
+    if (!first || !last) return digest({ pin, full });
+    const lines = full.replace(/\n$/, "").split(/\r?\n/);
+    if (lines.length < last) throw new Error("Missing source lines: " + ref);
+    return digest({ pin, lines: lines.slice(first - 1, last) });
+  });
 }
 
 // A block can include calls to several installations. Resolve all of them
@@ -120,7 +123,10 @@ export function prepare(
       files.set(trace, read(root, trace));
     }
     for (const [file, content] of files) inputs["file:" + file] = digest(content);
-    if (extension) files.set(spec, files.get(spec) + "\n" + files.get(extension) + "\n");
+    if (extension) {
+      plan.appended = {file:extension,offset:files.get(spec)!.split("\n").length};
+      files.set(spec, files.get(spec) + "\n" + files.get(extension) + "\n");
+    }
     let obs: Snapshot | undefined;
     try { obs = observationFor(root, check, bind); }
     catch (error) {

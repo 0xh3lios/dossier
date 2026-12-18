@@ -1,12 +1,12 @@
 # A quote withdrawal decision at a recorded block
 
-[Documentation](../README.md) · [Operational state](../explanation/operational-state.md) · [Build a check](first-check.md)
+An operator wants to withdraw a price by stopping updates. A contract that reads the price may still receive the old value with a valid flag. Before advising the operator, establish what that contract could read at a particular block.
 
-An operator wants to withdraw an oracle quote. They propose stopping updates and expect downstream readers to see an invalid price immediately. Your job is to decide whether that expectation follows from the saved evidence. Halfway through the review, one of the measurements will stop agreeing with the others.
+The Oracle Security Module (OSM) holds a **current** quote and a **staged** quote for the next update. A permitted address can read them. An authorized operator, called a *ward*, can stop updates or clear the quotes. In this example the operator and the reader are different addresses.
 
-Use a coding session with the Dossier plugin and [Node.js](../reference/cli.md#runtime). The bundled Sky Oracle Security Module (OSM) example includes the historical readings, executable decoder and saved Spock results. You can do the exercise offline without a blockchain connection, compiler or model run.
+You’ll reconstruct the two quotes from [saved readings](../../examples/osm/observations/README.md), compare the operator’s choices from that same state and test what survives an error in one reading. The operator’s choices are hypothetical throughout.
 
-Send the prompts in order. The expandable sections show a reproducible replay from the Dossier directory in one shell.
+Use a coding session with the Dossier plugin and [Node.js](../reference/cli.md#runtime). The [bundled OSM](../../examples/osm/README.md) contains everything needed for offline review. Send the prompts in order or run the expandable blocks in one shell from the plugin directory.
 
 ## 1. Recover the starting state
 
@@ -17,7 +17,7 @@ Send the prompts in order. The expandable sections show a reproducible replay fr
 
 ```sh
 workspace=$(mktemp -d "${TMPDIR:-/tmp}/dossier-observation.XXXXXXXX")
-cp -R examples/osm/dossiers examples/osm/observations examples/osm/src examples/osm/test "$workspace/"
+cp -R examples/osm/dossiers examples/osm/observations examples/osm/src "$workspace/"
 obs="$workspace/observations"
 node "$obs/decode.mjs" > "$workspace/decoded.json"
 node "$obs/decode.mjs" --trace > "$workspace/decoded.jsonl"
@@ -29,7 +29,7 @@ diff "$obs/peek.jsonl" "$workspace/decoded.jsonl"
 
 Both comparisons should produce no differences. If either fails, stop here and resolve the discrepancy before quoting the historical state.
 
-Open the [checkpoint](../../examples/osm/observations/checkpoint.json). At Ethereum block 26,038,516 on 23 September 2026 at 06:53:11 UTC, PIP_SKY was running. The [saved calls](../../examples/osm/observations/reads.json) identify a permitted reader through `bud` and a separate authorized operator, called a ward, through `wards`. These permissions apply to the recorded addresses.
+Open the [checkpoint](../../examples/osm/observations/checkpoint.json). At Ethereum block 26,038,516 on 23 September 2026 at 06:53:11 UTC, PIP_SKY was running. The [saved calls](../../examples/osm/observations/reads.json) establish read permission through `bud` and the operator’s authority through `wards` for the selected addresses at that block.
 
 > Trace the current price from the raw response and storage to the model. Show the calculation in integers. How would I know if the model had rounded away a difference?
 
@@ -56,9 +56,11 @@ node -p 'require(process.argv[1]).result.report.coverage' \
 
 </details>
 
-The [report](../../examples/osm/dossiers/osm/results/quotes/read/observed.json) says **`matches`**. One observed state contains both prices, both validity flags, `reader`, `ward` and `stopped`. The observed action list is empty. The recorded trace omits `now` and `zzz` even though the reconstructed state contains both. Follow `mapping` in the [check definition](../../examples/osm/dossiers/osm/dossier.json) to the [binding map](../../examples/osm/dossiers/osm/spec/checkpoint.json). Trace `NOW` and `ZZZ` through [the initializer](../../examples/osm/dossiers/osm/spec/osm.spock#L38-L52) to see where the model clock comes from.
+The [report](../../examples/osm/dossiers/osm/results/quotes/read/observed.json) says **`matches`**. It found a modeled state compatible with both prices, both validity flags, `reader`, `ward` and `stopped`. The list of observed actions is empty.
 
-If the agent describes a historical stop transaction, ask it for the transaction record. The getter responses and storage agree on the starting point. Neither tells you that the operator used its authority.
+The model also knows the time, even though `now` and `zzz` are missing from the trace. Follow `mapping` in the [check definition](../../examples/osm/dossiers/osm/dossier.json) to the [binding map](../../examples/osm/dossiers/osm/starts/checkpoint.json). It supplies `NOW` and `ZZZ` to the [initializer](../../examples/osm/dossiers/osm/spock/osm.spock#L38-L52), which builds the starting state from those values.
+
+The recorded fields and the model inputs do different jobs. If the agent describes a historical stop transaction, ask for the transaction record. The supplied evidence establishes only the [starting conditions](../explanation/operational-state.md#what-reaches-the-model).
 
 ## 3. Compare two actions from that state
 
@@ -78,16 +80,16 @@ node -p 'require(process.argv[1]).investigations[0].conclusion' "$workspace/befo
 
 </details>
 
-Look for `Oracle::checkpoint` on both sides. Both actions use the same [mapping](../../examples/osm/dossiers/osm/spec/checkpoint.json). Each also replays `peek.jsonl` separately against its own initial conditions. A match establishes compatibility with the seven supplied fields. The group’s `sameBindings` requirement checks that the alternatives select the same inputs. Read the [two requests](../../examples/osm/dossiers/osm/spec/osm.spock#L158-L166) to see which step changes.
+Look for `Oracle::checkpoint` on both sides. Both actions use the same [mapping](../../examples/osm/dossiers/osm/starts/checkpoint.json). Each also replays `peek.jsonl` separately against its own initial conditions. A match establishes compatibility with the seven supplied fields. The group’s `sameBindings` requirement checks that the alternatives select the same inputs. Read the [two requests](../../examples/osm/dossiers/osm/spock/osm.spock#L158-L166) to see which step changes.
 
-The checks ask whether the action succeeds, stops updates and leaves an invalid current quote. Both use [the same invariant](../../examples/osm/dossiers/osm/spec/osm.spock#L320-L329).
+The checks ask whether the action succeeds, stops updates and leaves an invalid current quote. Both use [the same invariant](../../examples/osm/dossiers/osm/spock/osm.spock#L320-L329).
 
 | Hypothetical action | Updates stopped | Reader’s `peek()` in model units | Result |
 | --- | --- | --- | --- |
 | `stop()` | Yes | `(714999886, true)` | `violated` |
 | `void()` | Yes | `(0, false)` | `holds` |
 
-The [stop trace](../../examples/osm/dossiers/osm/results/operations/stop/validity.json) shows `stopped` changing to true while `currentValid` stays true. The [clear result](../../examples/osm/dossiers/investigations/withdraw/results/clear.json) contains no counterexample. To justify the **zero** in the second row, inspect [the write in `void()`](../../examples/osm/src/osm.sol#L122-L125) and [the implementation exercise](../../examples/osm/test/OSM.t.sol#L77-L86). The invariant requires an invalid flag and leaves the number unspecified.
+The [stop trace](../../examples/osm/dossiers/osm/results/operations/stop/validity.json) shows `stopped` changing to true while `currentValid` stays true. The [clear result](../../examples/osm/dossiers/investigations/withdraw/results/clear.json) contains no counterexample. To justify the **zero** in the second row, inspect [the write in `void()`](../../examples/osm/src/osm.sol#L122-L125) and [the implementation exercise](../../examples/osm/dossiers/osm/evm/OSM.t.sol#L77-L86). The invariant requires an invalid flag and leaves the number unspecified.
 
 The combined verification exits 1. The counterexample explains why stopping updates alone fails the operator’s requirement. You can still read the saved finding.
 
@@ -157,6 +159,8 @@ node -e '
 
 The original finding returns. Verification once again exits 1 because the counterexample still applies. Restoring the exact bytes worked because you introduced the error yourself and had the untouched original. In a real dispute, reconcile the reads at the named block before renewing any review.
 
-A useful briefing would say that from the recorded running state, `stop()` would leave the permitted reader’s quote valid. A successful `void()` from the same state would clear it. The example establishes neither today’s permissions nor what a consumer does with a cached price.
+> From the running state at Ethereum block 26,038,516, `stop()` would leave the permitted reader’s current quote valid. A successful `void()` from the same state would clear it. We would need fresh evidence of today’s permissions and a separate review of any price the consumer cached.
+
+To check the basis for that advice in the Solidity build, [inspect the three implementation rules](../how-to/verification.md#read-the-retained-rule). To keep the checkpoint and change the question, [try the next update](investigation.md).
 
 Ask the agent to remove the temporary copy. For your own project, follow [the observation guide](../how-to/observe.md) and [the review guide](../how-to/review.md). To challenge a new guarantee with Spock, try [the update investigation](investigation.md).

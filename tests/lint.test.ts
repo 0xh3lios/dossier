@@ -37,7 +37,7 @@ test("lint follows the selected model and preserves receipts, including when an 
   assert.equal(bound.search,false);
   assert.equal(bound.maxDistinct,undefined);
   assert.deepEqual(files,before());
-  writeFileSync(join(root,"dossiers/osm/spec/osm.spock"),"invalid specification");
+  writeFileSync(join(root,"dossiers/osm/spock/osm.spock"),"invalid specification");
   const broken = before();
   const [result] = run(2,"osm/updates/seed");
   assert(result.error);

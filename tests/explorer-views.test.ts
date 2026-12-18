@@ -5,7 +5,7 @@ import { readCatalog, related } from "../src/query.ts";
 import { explore } from "../src/server.ts";
 import { hitPath, organize, recordGroup, recordNoun } from "../explorer/reader.ts";
 import { emptyFilters, filterTree } from "../explorer/navigation.ts";
-import { alternative, comparisonChecks, executionSettings, inputLabel, linkedConditions, matchingGroups, modelDetailsLabel,
+import { alternative, comparisonChecks, comparisonHeadings, executionSettings, inputLabel, linkedConditions, matchingGroups, modelDetailsLabel,
   pair, sharedSpecification, views, viewUrl } from "../explorer/views.ts";
 
 const root = join(import.meta.dirname,"../examples/osm");
@@ -33,16 +33,16 @@ test("a condition leads to its behaviors and the recorded model on the relevant 
   assert(!names("Oracle::promotion").includes(seed.path));
 });
 
-test("readers see propositions while addresses and saved check view links stay stable", () => {
+test("investigation counts select Spock checks at their existing addresses", () => {
   const book = organize(readCatalog(root));
   const study = book.resolve("#/investigations/withdraw");
   assert(study?.kind === "investigation");
-  assert.deepEqual(views(study).find(([id]) => id === "checks"), ["checks", "Propositions", 2]);
+  assert.deepEqual(views(study).find(([id]) => id === "checks"), ["checks", "Spock checks", 2]);
   assert.equal(viewUrl(study, "checks"), "#/investigations/withdraw?view=checks");
   const claim = book.resolve("#/dossiers/osm/operations/stop/validity");
   assert(claim?.kind === "check");
-  assert.equal(recordNoun(claim.kind), "proposition");
-  assert.equal(recordGroup(claim.kind), "Propositions");
+  assert.equal(recordNoun(claim.kind), "Spock check");
+  assert.equal(recordGroup(claim.kind), "Spock checks");
   assert.equal(recordGroup("evidence"), "Evidence");
   assert.equal(recordGroup("behavior"), "Behaviors");
   assert.equal(claim.check.result?.status, "violated");
@@ -64,6 +64,22 @@ test("comparison links preserve order, reject duplicate sides and never drop uns
   assert.deepEqual(pair(i,new URLSearchParams({left:"unknown"})),[a,b]);
   assert.deepEqual(comparisonChecks(i),[a,b]);
   assert.ok(i.conclusion);
+});
+
+test("comparison headings follow the chosen order and only collapse a shared question for unambiguous alternatives", () => {
+  const study = readCatalog(join(root,"../pool")).investigations[0];
+  const [a,b] = comparisonChecks(study);
+  const pair = comparisonHeadings(study,[b,a]);
+  assert.equal(pair.common,a.title);
+  assert.deepEqual(pair.columns.map(col=>col.change),["Allow one contribution of one unit","Use only existing assets"]);
+  assert.deepEqual(pair.columns.map(col=>col.title),[undefined,undefined]);
+  const other = {...b,title:"The pool can always pay in full"};
+  assert.deepEqual(comparisonHeadings(study,[a,other]).columns.map(c=>c.title),[a.title,other.title]);
+  assert.deepEqual(comparisonHeadings({...study,groups:undefined},[a,b]).columns.map(c=>c.title),[a.title,b.title]);
+  const group = study.groups![0];
+  const multiple = {...study,groups:[group,{...group,id:"second"}]};
+  assert(!comparisonHeadings(multiple,[a,b]).common);
+  assert(!comparisonHeadings(study,[a]).common);
 });
 
 test("comparison links distinguish previous model details from a stale check without them", () => {

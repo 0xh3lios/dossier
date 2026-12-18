@@ -9,16 +9,19 @@ import { create, draft, init } from "./create.ts";
 import { json, pretty, read, rootPath } from "./files.ts";
 import { freeze } from "./freeze.ts";
 import { describeGuidance, guidanceInputs, reviewEntry } from "./guidance.ts";
+import { modelPath, structure, structureText } from "./structure.ts";
+import { captureModels } from "./modelFiles.ts";
 import { models, modelsText, compare, compareText } from "./models.ts";
-import { goalText, impactText, participant, report } from "./report.ts";
+import { claimText, goalText, impactText, inspection, participant, report } from "./report.ts";
 import { navigationText, readNavigation } from "./navigation.ts";
+import { passageState, ruleAddress, rulePath, ruleStatus, resolveUse } from "./propositions.ts";
 import { readCatalog, related, relationships, search } from "./query.ts";
 import { buildIndex, indexStatus } from "./store.ts";
 import { input, investigation } from "./schema.ts";
 import { explore } from "./server.ts";
 import { engineVersion } from "./spock.ts";
 import type { Catalog, CheckView, InvestigationView } from "./types.ts";
-import { catalogAt, execute, lint, load, preview, replay, select, trial } from "./workspace.ts";
+import { catalogAt, execute, inspectModel, lint, load, preview, replay, select, trial } from "./workspace.ts";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const piped = !process.stdout.isTTY;
@@ -28,7 +31,7 @@ function summary(row: CheckView): string {
   const { freshness, result, applicability } = row;
   const changes = [...new Set([...row.changed, ...applicability.changed])];
   return [row.address, row.scope, freshness === "current" ? result?.status : freshness, applicability.status,
-    "Proposition  " + row.title, freshness === "current" && result?.detail, changes.length && "Changed  " + changes.join(", ")].filter(Boolean).join("  ");
+    "Spock check  " + row.title, freshness === "current" && result?.detail, changes.length && "Changed  " + changes.join(", ")].filter(Boolean).join("  ");
 }
 
 function details(c: CheckView): string[] {
@@ -114,13 +117,22 @@ function inventory(catalog: Catalog, selector?: string): string {
       if (condition.predicates?.length) lines.push("    Spock references  " + condition.predicates.join(", "));
       for (const limit of condition.limits ?? []) lines.push("    Limit  " + limit);
     }
-    if (!d.modules.length) lines.push("  No sections documented.");
+    if (selector) for (const run of d.certora ?? []) {
+      lines.push("  Certora  " + run.title + " · " + run.version + " · " + run.compiler);
+      for (const text of [...run.assumptions,...run.limits,...run.changed]) lines.push("    " + text);
+      for (const rule of run.rules) {
+        lines.push("    " + ruleAddress(d.id,run.id,rule.name) + "  " + ruleStatus(run,rule) + "  " + rule.title,
+          "      " + run.spec + "#" + rule.lines);
+        for (const issue of rule.issues) lines.push("      " + issue);
+      }
+    }
+    if (!d.modules.length && !d.certora?.length) lines.push("  No sections documented.");
     for (const m of d.modules) {
       lines.push("  " + m.title + (m.behaviors.length ? "" : "  [no behaviors]"));
       if (m.coverageGoal) lines.push(...goalText(m.coverageGoal, d.id + "/" + m.id).map(line => "    " + line));
       for (const b of m.behaviors) {
-        lines.push("    " + b.address + "  " + b.title + (b.checks.length ? "" : "  [no checks]"));
-        const focused = selector === b.address || selector?.startsWith(b.address + "/");
+        lines.push("    " + b.address + "  " + b.title + (b.checks.length ? "" : b.propositions ? "  [no Spock checks]" : "  [no checks]"));
+        const focused = selector === b.address || selector?.startsWith(b.address + "/") || (selector && rulePath(selector));
         if (selector) for (const r of b.relationships ?? []) {
           lines.push("      " + r.from + " → " + r.to + "  " + r.kind + " · " + r.title,
             "      " + b.address + "/relationships/" + r.id + (r.when ? " · " + r.when : "") +
@@ -138,6 +150,21 @@ function inventory(catalog: Catalog, selector?: string): string {
           for (const text of b.assumptions ?? []) lines.push("    Assumes  " + text);
           for (const text of [...d.limitations ?? [], ...b.limitations ?? []]) lines.push("    Limit  " + text);
           for (const ref of b.sources ?? []) lines.push("    Source  " + ref);
+        }
+        for (const p of b.propositions ?? []) {
+          const status = passageState(d,b,catalog.evidence ?? [],p);
+          lines.push("      " + b.address + "/propositions/" + p.id + "  " + status + "  " + p.statement);
+          if (!focused) continue;
+          if (p.when) lines.push("        When  " + p.when);
+          for (const u of p.uses) {
+            const r = resolveUse(d,b,catalog.evidence ?? [],u);
+            const ref = "check" in u ? b.address + "/" + u.check : "fact" in u ? "evidence/" + d.id + "/" + u.fact : u.rule;
+            lines.push("        " + u.role + "  " + ref + " · " + (r.ready ? r.outcome : "review") +
+              "  " + (r.ready ? u.basis : r.changed.join(" · ") || "Review this use."));
+          }
+          if (p.exception) lines.push("        Exception  " + p.exception);
+          if (p.gap) lines.push("        Open  " + p.gap);
+          if (p.consequence && status === "documented") lines.push("        " + p.consequence);
         }
         for (const c of b.checks) {
           lines.push("      " + summary(c));
@@ -242,7 +269,7 @@ async function main() {
   if (cmd === "explore") {
     const port = values.port ?? "3677";
     if (!/^\d+$/.test(port) || Number(port) > 65535) throw new Error("Expected port 0–65535");
-    const { url } = await explore(root, Number(port));
+    const { url } = await explore(root, Number(port), arg);
     return print({ url }, "Dossier Explorer  " + url);
   }
   if (cmd === "navigation") {
@@ -271,7 +298,7 @@ async function main() {
     if (cmd === "search") {
       const rows = search(root, arg ?? "", { ...page, kind: values.kind });
       return print(rows, rows.map(r => [r.address, r.kind, r.status, r.scope, r.applicability,
-        r.implementation && "implementation " + r.implementation, r.operation && "operation " + r.operation, r.reasoning && "reasoning " + r.reasoning, r.kind === "check" && "Proposition", r.title,
+        r.implementation && "implementation " + r.implementation, r.operation && "operation " + r.operation, r.reasoning && "reasoning " + r.reasoning, r.kind === "check" && "Spock check", r.title,
         r.kind === "investigation" && r.summary, r.manifest].filter(Boolean).join("  ")).join("\n") || "No matching records.");
     }
     const rows = related(root, arg, page);
@@ -282,7 +309,47 @@ async function main() {
     if (arg && !rows.length) throw new Error("Unknown evidence address: " + arg);
     return print(arg ? rows[0] : rows, () => rows.map(evidenceText).join("\n\n") || "No evidence records.");
   }
+  if (cmd === "certora") {
+    const parts=arg.split("/");
+    if (parts.length!==2 || !parts.every(Boolean)) throw new Error("Choose a dossier and run, such as osm/pause");
+    const {certoraProject}=await import("./certoraProject.ts");
+    const dossier=load(root,undefined,parts[0]).catalog.dossiers.find(d=>d.id===parts[0]);
+    if (!dossier) throw new Error("Unknown dossier " + parts[0]);
+    const report=certoraProject(root,dossier,parts[1],{from:values.from,out:values.out,dryRun:values["dry-run"]});
+    if (report.outcomes) {
+      if (report.outcomes.some(r=>r.issues.length || !["verified","violated"].includes(r.outcome))) process.exitCode=2;
+      else if (report.outcomes.some(r=>r.outcome==="violated")) process.exitCode=1;
+    }
+    return print(report,()=>[
+      report.selection + " · " + report.revision,
+      ...report.files.map(f=>"  " + f.file + " ← " + f.path),
+      ...(report.outcomes?.map(r=>r.name + " · " + r.outcome + (r.issues.length ? " · " + r.issues.join(", ") : "")) ??
+        report.rules.map(name=>"  " + name)),
+      report.build && "Prover runtime SHA-256  " + report.build.runtimeHash,
+      report.comparison && "Compared with the retained run  " + [
+        "Build settings " + (report.comparison.settingsMatch ? "match" : "differ"),
+        "runtime bytes " + (report.comparison.runtimeMatches ? "match" : "differ"),
+        "report bytes " + (report.comparison.reportMatches ? "match" : "differ"),
+      ].join(" · "),
+      report.folder && (report.dryRun ? "Would stage in " : "Staged in ") + report.folder,
+      report.report && (report.dryRun ? "Would retain " : "Retained ") + report.report
+    ].filter(Boolean).join("\n"));
+  }
   if (cmd === "models") {
+    if (values.capture) {
+      if (!arg || arg.includes("/") || values.structure) throw new Error("Use models <dossier> --capture [--dry-run]");
+      const workspace = load(root,undefined,arg);
+      if (!values["dry-run"]) engineVersion();
+      const result = captureModels(root,workspace.catalog.dossiers[0],workspace.plans,inspectModel,!!values["dry-run"]);
+      return print(result,(result.dryRun ? "Would capture " : "Captured ") + result.checks + " selections in " + result.path);
+    }
+    if (values["dry-run"]) throw new Error("Use --dry-run with --capture");
+    if (values.structure || arg && modelPath(arg)) {
+      if (!arg || arg.startsWith("investigations/") || arg === "investigations") throw new Error("Select a dossier, section, behavior, proposition or standing check for --structure");
+      const result = structure(readCatalog(root,arg));
+      if (!result.dossiers.length) throw new Error("No dossier selections at " + arg);
+      return print(result,() => structureText(result));
+    }
     const groups = models(readCatalog(root, arg));
     return print(groups, () => modelsText(groups));
   }
@@ -293,7 +360,7 @@ async function main() {
   if (cmd === "catalog") {
     let catalog = readCatalog(root, arg);
     if (values.participant) catalog = participant(catalog, values.participant);
-    return print(catalog, () => inventory(catalog, arg));
+    return print(catalog, () => arg && modelPath(arg) ? structureText(structure(catalog)) : inventory(catalog, arg));
   }
   if (cmd === "guidance" && !values.review) {
     const entries = readCatalog(root, "guidance").guidance ?? [];
@@ -388,20 +455,24 @@ async function main() {
       ws = load(root);
     }
   }
-  const checks = select(ws, selector);
+  const checks = inspection(ws, selector);
   const assessment = report(ws, checks, selector);
   if (cmd === "impact") return print(assessment, impactText(assessment));
-  if (!checks.length && assessment.evidence?.length && cmd === "verify") {
-    process.exitCode = assessment.gaps.length ? 2 : 0;
+  const hasOther = assessment.evidence?.length || assessment.verification?.length;
+  const violated = assessment.verification?.some(r=>r.status==="violated");
+  if (!checks.length && hasOther && cmd === "verify") {
+    process.exitCode = assessment.gaps.length ? 2 : violated ? 1 : 0;
     return print(assessment, impactText(assessment));
   }
-  process.exitCode = status(checks, !!assessment.gaps.length ||
+  const code = status(checks, !!assessment.gaps.length ||
     checks.some(c => ["review", "unassessed"].includes(c.applicability.status)));
+  process.exitCode = !code && violated ? 1 : code;
   if (cmd === "investigate") {
     const study = ws.catalog.investigations.find(item => item.id === arg)!;
     return print(study, () => inquiry(study, true));
   }
-  print({ ...assessment, checks }, [...checks.map(summary), ...assessment.gaps,
+  print({ ...assessment, checks }, [...claimText(assessment), ...checks.map(summary), ...assessment.gaps,
+    ...(assessment.modelIssues ?? []).map(issue=>"Model inventory  " + issue),
     ...(cmd === "verify" && assessment.coverageNote ? [assessment.coverageNote] : []),
     ...assessment.coverageGoals?.flatMap(g => goalText(g, g.address)) ?? [],
     ...(!checks.length ? ["No checks in the selected scope."] : [])].join("\n"));

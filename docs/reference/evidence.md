@@ -1,14 +1,14 @@
 # Evidence records
 
-[Documentation](../README.md) · [Record fields](records.md) · [Execution and results](results.md) · [Proof and review procedure](../how-to/prove.md)
+The optional `facts` array gives each theorem, calculation or execution its own address in a dossier. A **receipt** records the outcome for a particular set of inputs. A proposition cites the fact in `uses` and explains its relevance. A check can depend on the same fact through `support`.
 
-A dossier’s optional `facts` array owns reusable evidence. Each record names one result, the premises behind it and the files needed to reproduce it. A consumer’s `support` link explains why that result matters here. The recorded fact and the argument for using it have separate review histories.
+[Documentation](../README.md) · [Record fields](records.md) · [Execution and results](results.md) · [Proof and review procedure](../how-to/prove.md)
 
 | Kind | Successful status | What the receipt represents |
 | --- | --- | --- |
 | `theorem` | `proved` | Dossier inspected a named Lean theorem and recorded its native type and axiom dependencies. |
 | `calculation` | `calculated` | A reviewer attested to the output of a host calculation on the declared inputs. |
-| `execution` | `executed` | A reviewer attested to a concrete implementation exercise and its recorded output. |
+| `execution` | `executed` | A reviewer attested to a concrete execution of the implementation and its recorded output. |
 
 A Spock check has its own [native outcome](results.md#outcomes). Spock’s `mode: "prove"` attempts induction for a model. The CLI command `prove` inspects a Lean declaration.
 

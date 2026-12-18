@@ -5,7 +5,7 @@ import type { CheckView, ComparisonGroup, InvestigationView, Layer } from "../sr
 import { assessment, reviewNames, reviewStatus, supportingFiles } from "./evidence.ts";
 import { SupportLinks } from "./Support.tsx";
 import { checkpoint } from "./Check.tsx";
-import { alternative, comparisonChecks, currentModel, executionSettings, inputLabel, matchingGroups, modelDetailsLabel, pair, viewUrl } from "./views.ts";
+import { alternative, comparisonChecks, comparisonHeadings, currentModel, executionSettings, inputLabel, matchingGroups, modelDetailsLabel, pair, viewUrl } from "./views.ts";
 import { checkPath, modelStatus, type Book, type Page } from "./reader.ts";
 import { Files, FileLink, Fold, Items, Status, useReader } from "./ui.tsx";
 
@@ -26,7 +26,7 @@ function files(title: string, paths: (c: CheckView) => string[] | undefined): Fi
   return {title, value: paths, render: c => <Files paths={paths(c)}/>};
 }
 
-function comparisonFields(book: Book, selected: CheckView[], study: InvestigationView): Field[] {
+function comparisonFields(book: Book, selected: CheckView[], study: InvestigationView, heading?: ComparisonGroup): Field[] {
   function assumptions(c: CheckView) {
     const parent = book.pages.get(checkPath(c))?.parent;
     const inherited = parent?.kind === "behavior" ? parent.behavior.assumptions : undefined;
@@ -74,6 +74,7 @@ function comparisonFields(book: Book, selected: CheckView[], study: Investigatio
   const constants = new Set(selected.flatMap(c => currentModel(c)?.constants.map(k=>k.name) ?? []));
   const highlights: Field[] = [];
   for (const group of matchingGroups(study, selected)) {
+    if (group === heading) continue;
     const changes = new Map(group.alternatives.map(a=>[alternative(study,a.check)?.address,a.change]));
     highlights.push({title:group.title,value:c=>changes.get(c.address)});
   }
@@ -122,7 +123,7 @@ function comparisonFields(book: Book, selected: CheckView[], study: Investigatio
 type StudyPage = Extract<Page,{kind:"investigation"}>;
 
 const role = (study: InvestigationView, c: CheckView) =>
-  c.address === study.baseline ? "Baseline" : study.checks.includes(c) ? "Local proposition" : "Reference";
+  c.address === study.baseline ? "Baseline" : study.checks.includes(c) ? "Local check" : "Reference";
 
 function Basis({group}: {group: ComparisonGroup}) {
   return <div className="option-basis">
@@ -139,7 +140,8 @@ function Comparison({page}: {page: StudyPage}) {
   const checks = comparisonChecks(study);
   const selected = pair(study, params);
   const [onlyDifferences, filter] = useState(false);
-  const fields = comparisonFields(book, selected, study);
+  const {group, common, columns} = comparisonHeadings(study,selected);
+  const fields = comparisonFields(book,selected,study,group);
   const compared = fields.map(field => {
     const values = selected.map(field.value);
     const present = values.map(v => Array.isArray(v) ? v.length > 0 : v != null && v !== "");
@@ -155,7 +157,7 @@ function Comparison({page}: {page: StudyPage}) {
     </div>
     {checks.length > 2 && <div className="pair">
       {selected.map((check,i) =>
-        <label key={i}>Proposition {i + 1}
+        <label key={i}>Check {i + 1}
           <select value={check.address} onChange={e => {
             const ids = selected.map(c=>c.address);
             ids[i] = e.target.value;
@@ -176,10 +178,12 @@ function Comparison({page}: {page: StudyPage}) {
     {matchingGroups(study,selected).map(g => <Fold key={g.id} title={g.title + " · Shared premises and outcomes"}>
       <Basis group={g}/>
     </Fold>)}
-    <table aria-label="Proposition comparison">
-      <thead><tr><th>Proposition</th>{selected.map(c =>
-        <th key={c.address}><a href={checkPath(c)}>
-          <span>{role(study,c)} <Status value={modelStatus(c)}/></span>{c.title}
+    {common && <h3 className="comparison-question">{common}</h3>}
+    <table aria-label={common ?? "Spock check comparison"}>
+      <thead><tr><th scope="col">{group ? group.title : "Spock check"}</th>{columns.map(({check:c,change,title}) =>
+        <th key={c.address} scope="col"><a href={checkPath(c)}>
+          <span>{role(study,c)} <Status value={modelStatus(c)}/></span>
+          {change ? <><strong>{change}</strong>{title && <small>{title}</small>}</> : title}
         </a></th>)}</tr></thead>
       <tbody>{rows.map(({field, values, present, differs}, n) =>
         <tr key={n} className={differs ? "differs" : ""}>
@@ -239,8 +243,8 @@ export function Investigation({page,view}: {page: StudyPage;view:string}) {
         <a href="#/changes">Review changes</a><Items list={study.groupIssues}/></div>}
     {view === "compare" ? <Comparison page={page}/> : view === "checks" ? <CheckList study={study}/> : <>
       {study.conclusion && !study.conclusionStale && study.comparison &&
-        <div className="finding"><h2>Authored finding</h2><p>{study.conclusion}</p></div>}
-      {!count ? <p>Draft investigation. No propositions selected.</p> : study.groups?.length ?
+        <div className="finding"><h2>Finding</h2><p>{study.conclusion}</p></div>}
+      {!count ? <p>Draft investigation. No Spock checks selected.</p> : study.groups?.length ?
         <Alternatives page={page}/> : <>
           <a className="study-compare" href={viewUrl(page,"compare")}>Inspect comparison <ArrowRight size={14}/></a>
           <CheckList study={study}/>

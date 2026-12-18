@@ -1,12 +1,14 @@
-# Execution and results
+# Results, freshness and applicability
+
+For a saved Spock check, `result.status` describes the last run, `freshness` compares its executable inputs with the workspace, and `applicability` records the review connecting that outcome to code, observations and supporting arguments. A counterexample can be current and applicable.
 
 [Documentation](../README.md) · [Spock](spock.md) · [Commands](cli.md) · [Records](records.md)
-
-A check exposes three independent fields. `result.status` describes the last run. `freshness` compares its executable inputs with the workspace. `applicability` records the review linking that outcome to code, observations or supporting arguments. A current counterexample can have a valid implementation review and a disputed starting point.
 
 [Reading a result](#reading-a-result) · [Execution](#execution) · [Outcomes](#outcomes) · [Receipts](#receipts) · [Native model details](#native-model-details) · [Starting evidence](#starting-evidence) · [Freshness](#freshness) · [Applicability](#applicability) · [Guidance](#guidance-status) · [Comparisons](#comparisons) · [JSON](#json-views)
 
 ## Reading a result
+
+Start with the [proposition](propositions.md), then inspect each cited result. `verify` exposes `propositions[]` with the statement and its status, `verification[]` for [Certora outcomes](certora.md#outcomes), `checks[]` for Spock and `evidence[]` for selected [Lean and host records](evidence.md) where relevant. Absent arrays can mean that category has no selected evidence. A CVL result can stand alone. The fields below describe the additional lifecycle of a Spock check.
 
 A response from an agent can combine a model outcome with a claim about real operation. The [stop check](../../examples/osm/dossiers/osm/results/operations/stop/validity.json) and its [two assessments](../../examples/osm/dossiers/osm/assessments/operations/stop/validity.json) show which fields support each part. The paths below start at the check returned by `verify osm/operations/stop/validity` in the bundled example.
 
@@ -15,8 +17,8 @@ A response from an agent can combine a model outcome with a claim about real ope
 | `address` | `osm/operations/stop/validity` | The standing check whose proposition is under review |
 | `freshness` | `current` | The stored run still matches the executable inputs |
 | `result.status` | `violated` | The proposition that stopping invalidates the current quote is false in the model |
-| `result.report.trace[1].state` | `stopped: true` and `currentValid: true` | A concrete counterexample after the modeled call |
-| `applicability.implementation.basis` | The assignment and local EVM exercise preserve valid quotes | The reviewer's grounds for relating this transition to the contract |
+| `result.report.trace[1].state` | `stopped: true` and `currentValid: true` | The modeled stop leaves the current quote valid |
+| `applicability.implementation.basis` | The assignment and local execution test preserve valid quotes | The reviewer's grounds for relating this transition to the contract |
 | `start.expectedInit` | `Oracle::checkpoint` | The initializer named in the shared mapping |
 | `start.compatibility` | `matches` | A separate replay admits the supplied fields together at the start |
 | `observation.block.number` | `26038516` | The historical block anchoring the selected starting values |
@@ -44,8 +46,8 @@ For a check with `startTrace`, Dossier runs an additional native trace in its ow
 
 | `result.status` | Meaning |
 | --- | --- |
-| `holds` | A nonempty finite search completed within bounds with recognized property or deadlock scope and no unchecked requirements. Read the property's quantifier. A possibility property may require only one path. |
-| `violated` | Spock supplied a counterexample for an invariant, step property, temporal property or deadlock. In trace mode the violation can occur on a reconstructed step. |
+| `holds` | A nonempty finite search completed within bounds with recognized property or deadlock scope and no unchecked requirements. Read the property's quantifier. For `possibly`, each admitted start needs a path to the goal. |
+| `violated` | Spock supplied a counterexample for an invariant, step property, temporal property or deadlock. A [branching counterexample](spock.md#paths-in-a-native-report) can show only the starting state. In trace mode the violation can occur on a reconstructed step. |
 | `matches` | At least one behavior matches every supplied observation. The trace is nonempty and records at least one field or action. Other histories can fit. |
 | `diverges` | Spock could find no matching behavior at the reported trace line. |
 | `proved` | All induction obligations were proved, with at least one obligation, no failures or unknowns and no unchecked requirements. Reachability remains open. |
@@ -260,7 +262,7 @@ A full check view shows the effective `scope`, the resolved `bind` map where use
 | Evidence within a check | Paths under `result.report` |
 | --- | --- |
 | Native outcome | `outcome.kind`, `outcome.name`, `unchecked`, `distinct` when present |
-| Witness and finite counterexample | `witnesses[].trace[]` for possibility, `trace[]` for a counterexample. Temporal loops can include `back_to` and `back_step`. |
+| Witness and counterexample | `witnesses[].trace[]` for a witness, `trace[]` for a counterexample. With `trace_kind: "branching_prefix"` the path ends where the branching property fails. Temporal loops can include `back_to` and `back_step`. |
 | Trace reconstruction | `matched`, `states`, `behavior[]`, `coverage.observed_fields`, `coverage.missing_fields`, `coverage.actions`, `coverage.missing_actions`. A null `behavior[].line` marks a hidden step. |
 | Induction | `obligations`, `proved`, `failed`, `unknown`, `failures[].reachability`. A bounded failure to reach a step applies only through the reported depth. |
 

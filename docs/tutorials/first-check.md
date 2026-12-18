@@ -1,14 +1,10 @@
 # The first eligible withdrawal epoch
 
-[Documentation](../README.md) · [Next tutorial](investigation.md)
+A queue promises that a withdrawal opens at epoch 3. A developer changes `>=` to `>` in the implementation. At epoch 3 the queue now refuses the request, even though the saved model result still says `holds`.
 
-A queue promises that claims open at epoch 3. A developer changes `>=` to `>`. A saved Spock check still says `holds`. Can you tell a user that their withdrawal is eligible?
+You’ll build the original check, change the code and see why a correct answer about a model can become the wrong advice for a beneficiary. The queue decides eligibility only. The [withdrawal pool](read-a-dossier.md) addresses the separate question of funding.
 
-Work in a chat with access to the Dossier checkout and [Spock 0.18.0](../how-to/workspace.md#prepare-the-cli). Send the prompts in order. The **Author** skill builds the example and the **Review** skill helps you decide when to withdraw the claim. Ask the agent to follow this tutorial so the example uses the same names throughout.
-
-By the end you will have a reviewable answer for one changed rule. Keep a short record of three things as you go. Which epochs does the code accept? What promise does the model test? Does the last review connect the two?
-
-The expandable sections show the exact files and commands behind each answer. For a manual replay, run the blocks in order in one shell from the Dossier directory.
+Work in a coding session with the Dossier checkout and [Spock 0.18.0](../how-to/workspace.md#prepare-the-cli). Send the prompts in order or run the expandable blocks in one shell from the plugin directory. Keep the work in the temporary project.
 
 ## 1. Exercise the boundary
 
@@ -36,11 +32,13 @@ node "$workspace/exercise.mjs"
 
 </details>
 
-Expect `2 false`, `3 true` and `4 true`. Keep these three observations. The middle row distinguishes the two rules.
+The three calls should return `2 false`, `3 true` and `4 true`. Keep these results for comparison with the model.
 
 Before you go on, predict what a test suite covering only epochs 2 and 4 would tell you after the edit. Both implementations reject the early attempt and accept the late one. Selecting a representative from each side of the boundary would miss the change at equality.
 
 ## 2. Model one claim attempt
+
+A refusal is a decision we need to inspect. If we allowed only eligible attempts, the model could never tell us about a claimant who tried too early. Record both the attempt and the answer.
 
 > Use Author to create the queue dossier and its `unlock` model. Start with one pending withdrawal and an authorized claimant. Allow one attempt at each possible starting epoch, including a refusal. Show me how Spock can reach a completed refusal and how you express the promise independently of the guard.
 
@@ -51,8 +49,9 @@ Before you go on, predict what a test suite covering only epochs 2 and 4 would t
 bin/dossier init --root "$workspace"
 bin/dossier new codebase queue --title "Withdrawal queue" --root "$workspace"
 folder="$workspace/dossiers/queue"
+mkdir -p "$folder/spock"
 
-cat > "$folder/claim.spock" <<'SPOCK'
+cat > "$folder/spock/claim.spock" <<'SPOCK'
 struct Claim {
     epoch: Int,
     attempted: Bool,
@@ -96,7 +95,7 @@ SPOCK
 
 Look for three starting states in `pending` and three completed decisions in `decide`. If the model used `require self.epoch >= 3`, it would exclude the completed refusal at epoch 2. Recording `allowed` keeps that decision visible.
 
-The invariant `on_time` spells out the accepted epochs, 3 and 4. The implication `==>` tests the answer once `attempted` is true. The model ends after one attempt. It leaves clock advancement, liquidity and the transfer itself outside the check.
+An **invariant** is a statement we require in every state the model reaches. Here `on_time` spells out the accepted epochs, 3 and 4. The implication `==>` tests the answer once `attempted` is true. The model ends after one attempt. It leaves clock advancement, liquidity and the transfer itself outside the check.
 
 > Show the six states as pairs. Which field distinguishes a pending claim at epoch 2 from one that has already been refused?
 
@@ -110,9 +109,11 @@ Reconstruct the table from the action definitions. Spock’s eventual state coun
 
 The flag `attempted` records a decision even when the answer is false. Without it, the first row could look unchanged. If an agent reports six states, ask whether anyone tried to claim twice. Each pair is a separate execution starting at one epoch.
 
-## 3. Connect the behavior to the check
+## 3. Connect the behavior, proposition and model
 
-> Document the rule and cite the implementation and exercise. Run `queue/withdrawals/claim/unlock`. Show me the proposition, the number of distinct states and the implementation review status. Leave the review open for now.
+The behavior describes the queue’s current guard. The proposition preserves the promise made to the beneficiary. Keeping them separate lets you revise the implementation and ask whether the promise still holds.
+
+> Document withdrawal eligibility, give the promise its own proposition and name the reusable decision in the model. Cite the implementation and the three direct calls. Run `queue/withdrawals/claim/unlock`. Show me the proposition, the number of distinct states and the implementation review status. Leave the review open for now.
 
 <details>
 <summary>Behavior record and first check</summary>
@@ -132,11 +133,22 @@ cat > "$folder/dossier.json" <<'JSON'
       "title": "Claims open at epoch 3",
       "description": "The queue accepts a claim at epoch 3 or later.",
       "sources": ["src/queue.mjs"],
+      "propositions": [{
+        "id": "eligibility",
+        "statement": "A pending claim is refused at epoch 2 and accepted at epochs 3 and 4.",
+        "when": "The claimant has permission and makes one attempt.",
+        "uses": [{
+          "check": "unlock",
+          "role": "supports",
+          "location": "Claim::on_time",
+          "basis": "The invariant compares the decision at each selected epoch with the promised answer."
+        }]
+      }],
       "checks": [{
         "id": "unlock",
         "title": "The queue refuses epoch 2 and accepts epochs 3 and 4",
         "scope": "design",
-        "spec": "dossiers/queue/claim.spock",
+        "spec": "dossiers/queue/spock/claim.spock",
         "model": "unlock",
         "implementationEvidence": ["exercise.mjs"],
         "boundary": "One attempt per starting epoch with all other conditions satisfied."
@@ -145,7 +157,40 @@ cat > "$folder/dossier.json" <<'JSON'
   }]
 }
 JSON
+cat > "$folder/spock/models.json" <<'JSON'
+{
+  "version": 1,
+  "components": [{
+    "id": "claim",
+    "title": "Pending withdrawal",
+    "source": "dossiers/queue/spock/claim.spock",
+    "type": "Claim",
+    "purpose": "Keep the epoch and distinguish a refusal from a claim nobody attempted.",
+    "operations": [{
+      "name": "decide",
+      "title": "Decide eligibility",
+      "effect": "Record an attempt and the answer at the current epoch.",
+      "refusal": "An early attempt ends with allowed set to false."
+    }]
+  }],
+  "environments": [{
+    "id": "boundary",
+    "title": "A single decision near the opening epoch",
+    "spec": "dossiers/queue/spock/claim.spock",
+    "kind": "sequence",
+    "next": "Claim::decide",
+    "start": "One pending claim at epoch 2, 3 or 4.",
+    "steps": [{"title": "Attempt the claim", "via": "claim/decide"}],
+    "retains": "The epoch stays fixed through the decision.",
+    "limits": "No transfer, retry or passage of time.",
+    "checks": {"withdrawals/claim/unlock": {"title": "Eligibility on either side of epoch 3"}}
+  }]
+}
+JSON
 address=queue/withdrawals/claim/unlock
+claim=queue/withdrawals/claim/propositions/eligibility
+bin/dossier models queue --capture --root "$workspace"
+bin/dossier models queue --structure --root "$workspace" --text
 bin/dossier check "$address" --root "$workspace" || test "$?" -eq 2
 bin/dossier catalog "$address" --root "$workspace"
 ```
@@ -154,11 +199,11 @@ bin/dossier catalog "$address" --root "$workspace"
 
 Expect **`holds`**, **six distinct states** and **`unassessed`**. Spock checked every state in this model. The link to JavaScript still needs review. Exit code 2 can mean pending review or an error. Ask for the actual result if the agent reports only the exit code.
 
-The address names the dossier, section, behavior and check. Keep it stable as the code changes. The behavior title describes what the code does. The check title states the promise you want to test even if the code breaks it.
+The **proposition** belongs to the behavior. Its address ends in `propositions/eligibility`. The **check** ends in `unlock`. It selects a model that can support or challenge the same sentence after a change. The operation `Claim::decide` sits in a [component](../reference/models.md). The environment chooses three epochs and a single attempt. A later study could reuse the decision under a different schedule.
 
 > Show me the files behind that address. Which file would I edit to change the promise, and which would I inspect to see the last outcome?
 
-Under `dossiers/queue/`, find the behavior and source citation in `dossier.json`. Find the executable promise in `claim.spock` under `Claim::on_time`. Open `results/withdrawals/claim/unlock.json` and check `result.report.distinct`. A new phrase in the title cannot change the predicate Spock evaluated.
+Under `dossiers/queue/`, find the behavior and source citation in `dossier.json`. Find the executable promise in `spock/claim.spock` under `Claim::on_time`. Open `results/withdrawals/claim/unlock.json` and check `result.report.distinct`. A new phrase in the title cannot change the predicate Spock evaluated.
 
 ## 4. Record the implementation review
 
@@ -170,7 +215,7 @@ Under `dossiers/queue/`, find the behavior and source citation in `dossier.json`
 ```sh
 bin/dossier assess "$address" --root "$workspace" --layer implementation \
   --basis "Both guards use >= 3. Direct calls at epochs 2, 3 and 4 returned false, true and true. This covers eligibility only."
-bin/dossier verify "$address" --root "$workspace"
+bin/dossier verify "$claim" --root "$workspace"
 ```
 
 </details>
@@ -202,18 +247,18 @@ Only epoch 3 flips to `false`. The model still reads `current` and `holds`. The 
 
 > Read the saved result again. Compare its digest and timestamp with the ones we recorded. If neither changed, explain why Review raised a concern.
 
-Both values should match. The source file is a dependency of the implementation assessment. The model still contains the inclusive guard. Read the middle row of your table again and mark where the new implementation disagrees with it.
+Both values should match. Spock still has the inclusive guard, so its answer remains current for that model. The implementation assessment cites the changed JavaScript file. It now needs review because the code disagrees with the middle row of your table.
 
 ## 6. Reproduce the refusal in Spock
 
-> Update the action and behavior description to match the strict guard. Keep the original invariant and check title. Show me the impact before rerunning the check, then run it and explain the decisive trace.
+> Update the action and behavior description to match the strict guard. Keep the original proposition, invariant and check title. Show me the impact before rerunning the check, then run it and explain the decisive trace.
 
 <details>
 <summary>Model revision and impact before the rerun</summary>
 
 ```sh
-sed 's/self.epoch >= 3/self.epoch > 3/' "$folder/claim.spock" > "$folder/strict.tmp"
-mv "$folder/strict.tmp" "$folder/claim.spock"
+sed 's/self.epoch >= 3/self.epoch > 3/' "$folder/spock/claim.spock" > "$folder/strict.tmp"
+mv "$folder/strict.tmp" "$folder/spock/claim.spock"
 sed -e 's/"inclusive"/"strict"/' \
     -e 's/Claims open at epoch 3/Claims open at epoch 4/' \
     -e 's/at epoch 3 or later/after epoch 3/' \
@@ -230,6 +275,7 @@ The saved result becomes **`stale`** because the executable model changed. Runni
 <summary>Rerun and inspect the trace</summary>
 
 ```sh
+bin/dossier models queue --capture --root "$workspace"
 bin/dossier check "$address" --root "$workspace" || test "$?" -eq 2
 node -p 'require(process.argv[1]).result.report.trace.map(step => step.state)' \
   "$folder/results/withdrawals/claim/unlock.json"
@@ -247,12 +293,12 @@ Expect **`violated`** and a two-state trace. The epoch stays at 3. `attempted` c
 ```sh
 bin/dossier assess "$address" --root "$workspace" --layer implementation \
   --basis "Both guards use > 3. Direct calls returned false, false and true. The refusal at epoch 3 reproduces the counterexample."
-bin/dossier verify "$address" --root "$workspace" || test "$?" -eq 1
+bin/dossier verify "$claim" --root "$workspace" --text || test "$?" -eq 1
 ```
 
 </details>
 
-The final result reads **`violated` and `linked`**. Exit code 1 reports the violation. The code and model agree on the refusal at epoch 3. The first eligible epoch is now 4. Nothing in this exercise establishes that a deployment has funds to pay.
+The result is now **`violated` and `linked`**. The model refutes the promise about epoch 3, and the reviewer has confirmed the code gives the same refusal. Verification exits 1. The proposition appears as **challenged**. The first eligible epoch is now 4, with funding still outside the scope of this check.
 
 ## 7. Hand off the changed rule
 

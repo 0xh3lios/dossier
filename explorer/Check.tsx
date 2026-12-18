@@ -9,7 +9,7 @@ import { currentModel, inputLabel, provenanceOnly } from "./views.ts";
 import { Facts, FileLink, Files, Fold, Items, ListSection, Section, Status } from "./ui.tsx";
 
 type Props = { check: CheckView };
-const date = (stamp: string) => stamp.replace(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(\.\d+)?Z$/, "$1 $2 UTC");
+export const date = (stamp: string) => stamp.replace(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(\.\d+)?Z$/, "$1 $2 UTC");
 
 export function checkpoint(check: CheckView) {
   const s = check.observation;

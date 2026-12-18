@@ -76,7 +76,7 @@ test("replay reproduces a refutation, a positive witness and an initial trace wi
   assert.throws(()=>replay(ws,[]),/No saved/);
   assert.deepEqual(files(),original);
 
-  const model=join(root,"dossiers/pool/pool.spock");
+  const model=join(root,"dossiers/pool/spock/pool.spock");
   writeFileSync(model,readFileSync(model,"utf8")+"\n");
   const stale=call();
   assert.equal(stale.status,2);

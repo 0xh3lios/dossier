@@ -1,10 +1,12 @@
 # Maintain shared project guidance
 
+Two transfers of 50 units incur a fee of one unit if the system charges one percent on the batch and rounds down. Applying the same rate to each transfer and rounding first yields zero. If several teams depend on the rounding convention, give it a shared entry in Guidance.
+
+Keep the rule that calculates the fee in the implementation’s [dossier](author.md). Record the fee charged at a particular block in an [observation](observe.md). The guidance entry explains which rounding convention applies, where to check it and what change should prompt a review.
+
 [Documentation](../README.md) · [Workspace setup](workspace.md) · [Record formats](../reference/records.md)
 
-Use guidance for a distinction that several readers or decisions rely on. A convention for rounding a fee belongs here. The formula for one implementation belongs in its [dossier](author.md), the balance at a block in an [observation](observe.md) and a fee change under consideration in an [investigation](investigate.md).
-
-Keep one distinction per entry so a change to rounding leaves unrelated guidance intact. Guidance explains how to interpret evidence. It cannot authorize an action, constrain a Spock execution or establish a measured value.
+Guidance affects how readers interpret evidence. It cannot authorize an action, constrain a Spock execution or establish a measured value.
 
 ## Find an existing convention
 
@@ -12,7 +14,7 @@ Ask [Workspace](../../skills/workspace/SKILL.md) to find an existing convention 
 
 > Check whether our fee is rounded per transfer or once per batch. Show the source, a case where the answers differ and which records rely on this interpretation. If the evidence conflicts, leave the convention open.
 
-For an example of the links to look for, these queries follow an authority convention in the [OSM example](../../examples/osm/).
+To see how Dossier links a convention to the records that use it, follow a permission through the [bundled oracle](../../examples/osm/). The fee example below uses your own workspace.
 
 ```sh
 bin/dossier search "authority" --kind guidance --root examples/osm
@@ -103,7 +105,7 @@ Add `"guidance": ["fee-rounding"]` to the narrowest record whose interpretation 
 | --- | --- |
 | Dossier | All its behaviors share the context and every check depends on it. |
 | Behavior | The rule travels with that behavior and its checks. |
-| Check | Only that proposition uses the entry directly. |
+| Check | That check depends on the entry. Several propositions can rely on the same check. |
 | Investigation | The new checks and comparison depend on it. Referenced checks retain their original dependencies. A comparison can rely on guidance even without new checks. |
 
 Reopen the entry to confirm the expected direct users. An unlinked entry remains discoverable without affecting unrelated checks.

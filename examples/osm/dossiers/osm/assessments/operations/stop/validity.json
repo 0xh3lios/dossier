@@ -3,7 +3,7 @@
     "address": "osm/operations/stop/validity",
     "implementation": {
       "inputs": {
-        "@model": "4ede16697207dbe67b4ded45b576635df5c6198ed65fd4395900c26396809ea9",
+        "@model": "9c83793957a9e6e052c3ff2c724d1824de4deeb45b49c7fd65658ee9ab92a3ec",
         "@context": "d945085dc79c56b58981eeed3a2439c5b7eb0ae7dfcd83cd04cbc6190e5ac391",
         "@claim": "51eef6cc3e63b9484ec8e4e2f57c08b7b025deca524ba7abe6f769265e02f9b1",
         "source:src/osm.sol#L53-L64": "a41ca97dd4a1a77ceea24ef61e83af09db015330c60e9079cb457e35931c03db",
@@ -11,20 +11,20 @@
         "source:src/osm.sol#L97-L102": "0843806099f7f5c13539f82649908e5b9d6d64c361f5d1295ee86a2e57206150",
         "source:src/osm.sol#L122-L125": "08fe4ec4752a6a607c533cb01f895df6b75070e8fc6012f2e3a880e7bd6ffb83",
         "source:src/osm.sol#L131-L153": "0941df94ac3d66fee5da431e8e348d4a9dafc3a67773f34b1d783e09659aeb40",
-        "evidence:test/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
-        "evidence:test/run.sh": "85179c96800968093c8cd31d15efb75c9e8da99026ff46be51c1993baa467bfe",
-        "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
-        "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
+        "evidence:dossiers/osm/evm/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
+        "evidence:dossiers/osm/evm/run.sh": "4e6e7a8e4c7f5614b8ee567f7a502fcd6f780d0705273a87fc66c099d0f8723e",
+        "evidence:dossiers/osm/evm/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
+        "evidence:dossiers/osm/evm/README.md": "236f76c5dffe253a30c317acb9f63aa9c28e5d59767de0ffb5a7a9f026295db2"
       },
       "engine": "0.18.0",
       "basis": "The stop() assignment changes only the stopped flag. In the local EVM the permitted reader retained both valid quotes after stop().",
-      "assessedAt": "2026-12-15T16:03:46.490Z",
-      "outcome": "af4dab39084d9f118f9fc2021b97ea3749fa4a249df4bc52803839f2370ec540"
+      "assessedAt": "2026-12-17T22:10:02.184Z",
+      "outcome": "1e6c248abf8610c06bef5a2c540b3ac73524db9bdb20e11bf71e16dc81f27a93"
     },
     "operation": {
       "inputs": {
-        "@model": "4ede16697207dbe67b4ded45b576635df5c6198ed65fd4395900c26396809ea9",
-        "@mapping:dossiers/osm/spec/checkpoint.json": "6002af189b8c8d656ffcc8b6ecf66c9ed787d91aeff6783d16f4416e3798797b",
+        "@model": "9c83793957a9e6e052c3ff2c724d1824de4deeb45b49c7fd65658ee9ab92a3ec",
+        "@mapping:dossiers/osm/starts/checkpoint.json": "6002af189b8c8d656ffcc8b6ecf66c9ed787d91aeff6783d16f4416e3798797b",
         "@snapshot:observations/checkpoint.json": "bbe4059f305029d504257d783c306e08c94ae65c79d61de066d5122d55753029",
         "@claim": "51eef6cc3e63b9484ec8e4e2f57c08b7b025deca524ba7abe6f769265e02f9b1",
         "deployment:pip-sky": "ef45fefc3511fcf64f53f98edbef16e8110f0974091d5fc89f9f6eefb3e4869a",
@@ -32,13 +32,13 @@
         "evidence:observations/reads.json": "74fb19b998f0dcaefed0916939536ec73a1b9061e836af3adb6969cb7bd35e28",
         "evidence:observations/decode.mjs": "5a70c40cb1b276e89d203503fa17708ed64ed482a9eeca0d2a0f386b51f50ff4",
         "evidence:observations/README.md": "342728001bd78c9c85513701d6e6c4f238f6774f3d330efba3bbb0dd8d1f6334",
-        "@replay": "9cb335baa02ab0336361683a24e9dc1c1fd94a40678e20858215742eb8307562"
+        "@replay": "cfda4dad1d65f41428514cc8776e00922ff0e5cb3e888fcf5bea8cddb156d823"
       },
       "engine": "0.18.0",
       "basis": "The historical reads show a running OSM with two valid quotes, a permitted reader and a separate ward. The counterexample assumes the ward calls stop() from that state. The initial replay matched the getter fields with Oracle::checkpoint. Timing comes from the bound clock values.",
-      "assessedAt": "2026-12-15T16:03:46.491Z",
-      "outcome": "af4dab39084d9f118f9fc2021b97ea3749fa4a249df4bc52803839f2370ec540"
+      "assessedAt": "2026-12-17T22:10:02.186Z",
+      "outcome": "1e6c248abf8610c06bef5a2c540b3ac73524db9bdb20e11bf71e16dc81f27a93"
     }
   },
-  "checksum": "9cb2ec63051f2a5fca2bbfbd204f99f0eae264610973135ad859ae5f18ae737d"
+  "checksum": "038e9e7abc2d82817160b1a272e57908be3b62d35025295931c969e92e548537"
 }

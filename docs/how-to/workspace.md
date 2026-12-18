@@ -1,16 +1,18 @@
 # Set up a Dossier workspace
 
-[Documentation](../README.md) · [CLI reference](../reference/cli.md) · [Record formats](../reference/records.md)
+In a repository with a price feed and a vault, each team can maintain its own dossier. Someone looking into a failed withdrawal needs to find both. Register the two locations in one workspace and give the team a shared reading order.
 
-Open your repository in Codex or Claude Code. If needed, [register the plugin](#install-the-plugin-locally) first. Tell [Workspace](../../skills/workspace/SKILL.md) which directories own the code and which records you want to share.
+- **First use.** [Install the plugin locally](#install-the-plugin-locally) in Codex or Claude Code, then ask [Workspace](../../skills/workspace/SKILL.md) to inspect the project.
+- **Existing project.** [Check discovery](#check-the-layout-from-a-second-module) before changing the layout. For a repository with records at the root and no workspace configuration, [identify the earlier layout](#move-a-standalone-workspace) before running `init`.
+- **CLI only.** [Prepare the CLI](#prepare-the-cli), then [initialize](#initialize-the-project) a new project or [inspect](explore.md) a saved one.
 
 > Use Dossier’s Workspace skill to inspect this repository. We want module records under `modules/*/dossiers` and shared decisions at the root. Show me which records already exist, where new ones would go and which tools are available. Leave the files as they are.
 
-Look for one project root containing the records and the files they cite. Check for an older layout before [initializing](#initialize-the-project) or [adding collections](#keep-records-near-their-owners). The commands below show the operations behind these requests. The agent runs `bin/dossier` from the plugin directory. Without `--root`, the CLI uses the current directory and never searches parent directories.
+The **plugin directory** contains `bin/dossier`. The **project root** contains the records and the files they cite. Run the commands here from the plugin directory and pass the project root as `--root`. Without it, the CLI uses the current directory and never searches parent directories.
 
 ## Prepare the CLI
 
-Ask Workspace to check the active plugin copy. It needs Node.js 22.18 or later on the 22 line, or 24.3 or later. Keep plugin dependencies out of the project you are studying.
+Use Node.js 22.18 or later on the 22 line, or 24.3 or later. Keep plugin dependencies out of the project you are studying. A lookup in the bundled oracle is enough to check a read-only installation.
 
 **To find a command**, describe the task with `bin/dossier cli search "review changed inputs"`. Follow a match with `bin/dossier impact --help` for usage or `bin/dossier schema impact` for its inputs. Piping a command gives you [compact JSON](../reference/cli.md#output). Use `--text` to capture the terminal view.
 
@@ -27,7 +29,9 @@ npm ci --omit=dev --ignore-scripts
 bin/dossier doctor
 ```
 
-Once `doctor` reports Spock 0.18.0 you can [run the tutorials](../README.md#tutorials). The CLI also works independently of either host.
+Once `doctor` reports Spock 0.18.0, you can run the [first check](../tutorials/first-check.md). The CLI works independently of either host.
+
+**To inspect a Solidity verification**, use `bin/dossier verify osm/verification/pause/rules/quotesAfterStop --root examples/osm`. Dossier reads the retained report with Node alone. To run a fresh project, follow [the local Certora procedure](verification.md). Keep the Prover and its working directory outside the plugin.
 
 **To read Lean proofs**, use `bin/dossier evidence evidence/pool/capacity --root examples/pool --text`. Node can read the saved statement, axiom list and consumers. Rebuilding a theorem uses the project’s [pinned Lean and Lake installation](prove.md#check-the-declaration). A Spock-only project needs no Lean setup. The `doctor` command checks Spock alone.
 
@@ -102,9 +106,52 @@ bin/dossier search --root "$workspace"
 
 Look for `feed`, `investigations/delay` and `settlement`. The `manifest` field in `search --json` identifies the file to edit. Codebase and system dossiers share a workspace-wide ID namespace. Grouping folders never qualify an ID. If a record is missing, inspect the collection pattern and check for an enclosing manifest or nested workspace.
 
-Keep the implementation, tests, deployments and observations with their maintainers. The `feed` dossier can [cite](sources.md) `modules/prices/src/feed.sol` and use `deploymentFiles` to select `deployments/feed.json`. [Author the behaviors](author.md) and [define the comparison](investigate.md) in their respective manifests.
+Keep the implementation, deployment records, raw observations and upstream test suite with their maintainers. The `feed` dossier can [cite](sources.md) `modules/prices/src/feed.sol` and use `deploymentFiles` to select `deployments/feed.json`. [Author the behaviors](author.md) and [define the comparison](investigate.md) in their respective manifests.
 
 After moving records, [look them up by address](explore.md) and check the links from related investigations.
+
+## Organize one dossier
+
+Keep `dossier.json` as the entry point. Group files by the work that changes them. A small subject might have only the manifest and one native file. Create a folder when there is something to put in it.
+
+```text
+modules/queue/dossiers/queue/
+  dossier.json
+  behaviors/
+    withdrawals.json
+    reservations.json
+  certora/
+    runs.json
+    Withdrawals.spec
+    withdrawals.conf
+  evm/
+    Withdrawals.t.sol
+  spock/
+    queue.spock
+    models.json
+  starts/
+    checkpoint.json
+  lean/
+    Capacity.lean
+    lakefile.toml
+    lean-toolchain
+  results/
+  assessments/
+```
+
+| What belongs together | Where to edit |
+| --- | --- |
+| The behavior, its conditions, reader-facing propositions, their evidence uses and local checks | A module object in `dossier.json` or the same object in `behaviors/<section>.json`. For the latter, put the section ID in `modules`. The order of that array controls reading order. |
+| Verification of the implementation | A [fresh CVL project](verification.md) and its inputs under `certora/`. Use `evm/` for dossier-owned tests of concrete Solidity executions. |
+| Reusable state and operations | Native programs and optional [descriptions](../reference/models.md) under `spock/`. Use `starts/` for projections from checkpoint fields to the model. |
+| General mathematical results | An owned Lean project or a reference to the established proof at its owner. Name each theorem in [the evidence records](../reference/evidence.md). |
+| Reviewed outcomes and their dependencies | Tool-generated files under `results/` and `assessments/`. Keep temporary builds in disposable storage. |
+
+Cite the actual implementation and deployment identities directly. Preserve measurements and the ability to reproduce them. Read upstream documentation, tests, audits and specifications for leads. Reconstruct useful distinctions, obligations and examples in the dossier’s own terms. When a prior artifact matters for a comparison, a `references/` note can identify it and explain its limits. A reference report stays outside the dossier’s verification results.
+
+For a first project, compare [the pool](../../examples/pool/dossiers/pool) with [the oracle](../../examples/osm/dossiers/osm). Both keep a small account inline. The oracle also has a separate CVL project and execution tests. The pool refers to a mathematical result and concrete calculations maintained by its host. Both examples preserve one authoritative definition of each reusable operation.
+
+To split an existing module, move the whole object into `behaviors/withdrawals.json` and replace that item in `modules` with `"withdrawals"`. Keep every ID, reference and check unchanged. Search for a proposition from the moved section, confirm its `manifest` now points to that file, then compare `verify` and `impact` with the earlier selection. Moving a native input also changes its path. Recheck the imports and renew the affected evidence.
 
 ## Curate the dossier outline
 
@@ -134,7 +181,7 @@ When an author adds or retires a dossier, update the outline in the same change.
 
 ## Check the layout from a second module
 
-Before adding every module, ask Workspace to follow one dependency across the proposed boundary.
+Before repeating the layout across the repository, ask Workspace to follow one dependency from the price feed to the vault.
 
 > Our price feed and vault are maintained separately. Show me where the feed’s read rule, the vault’s response to an invalid price and our decision to change feeds would each live. Trace the proposed decision back to the exact checks. Flag any evidence outside this checkout.
 
@@ -194,7 +241,7 @@ Run `init` **after** the move. Adding `dossiers/workspace.json` manually would i
 Earlier Spock builds can share a version label while using different record formats. Keep a copy of the project and the exact plugin that read it. Work on a separate copy until the new reader can account for every retained record.
 
 1. Keep the IDs. Replace question headings with [declarative names](write.md). Give each investigation and trial a one-line `objective` that captures its decision conditions. Retain the original `question` only as optional provenance.
-2. Compare duplicate inputs with the maintained files before replacing them with [citations](sources.md). Separate implementation exercises from [measurement evidence](observe.md). Repair invalid manifests at the reported paths.
+2. Compare duplicate inputs with the maintained files before replacing them with [citations](sources.md). Separate execution tests from [measurement evidence](observe.md). Repair invalid manifests at the reported paths.
 3. Run `impact`. Changes confined to dossier, section or investigation titles or the optional question leave the modeled inputs unchanged. A revised behavior, check title, shared convention or objective can reopen an assessment or comparison while the Spock result stays current.
 4. Review changed guidance. Run fresh checks for older combined receipts and any missing or stale results. [Assess each applicable layer](review.md) independently.
 5. Recompute affected comparisons, including those given a new objective. Reconsider withdrawn findings against the new comparison. Never transplant a prior comparison ID. Verify the retained answers and record any counterexamples or remaining gaps.

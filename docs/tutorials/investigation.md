@@ -1,12 +1,10 @@
 # A possible update and a guaranteed update
 
-[Documentation](../README.md) · [Withdrawal tutorial](first-check.md) · [Operational review](operational-review.md)
+An application expects to read a new price as soon as the oracle’s waiting period ends. At that instant the oracle can accept an update. Whether it actually changes the price depends on the next call and the reply from its source.
 
-Sky’s Oracle Security Module (OSM) keeps two prices. Readers get the current price. A staged sample waits for a successful update. Can a downstream application count on that sample becoming current at the first eligible attempt?
+The Oracle Security Module holds a current quote and stages the next one. A successful update can promote the staged quote to current. You’ll first see how the two slots fill, then return to [a recorded block](operational-review.md) and test a stronger promise about the next attempt.
 
-Open the Dossier checkout in a chat with [Spock installed](../how-to/workspace.md#prepare-the-cli). Use **Explore** to read the saved evidence and **Investigate** to challenge the guarantee. Send the prompts in order. The expandable sections preserve the exact trial inputs. For manual replay, run those blocks in one shell from the Dossier directory.
-
-You will read three executions. For each, keep the starting state, the proposition and the decisive action together. At the end you will choose the pair that answers the application developer’s question. A trial gives you new results in the chat without replacing any saved check.
+Open the Dossier checkout in a chat with [Spock installed](../how-to/workspace.md#prepare-the-cli). Use **Explore** to read saved evidence and **Investigate** for each trial. A trial returns a result without replacing the standing check. Send the prompts in order or run the expandable steps in one shell from the plugin directory.
 
 ## Trial investigations
 
@@ -20,7 +18,7 @@ You will read three executions. For each, keep the starting state, the propositi
 ```sh
 bin/dossier doctor
 workspace=$(mktemp -d "${TMPDIR:-/tmp}/dossier-promotion.XXXXXXXX")
-cp -R examples/osm/dossiers examples/osm/observations examples/osm/src examples/osm/test "$workspace/"
+cp -R examples/osm/dossiers examples/osm/observations examples/osm/src "$workspace/"
 bin/dossier --root "$workspace" trial - --json > "$workspace/first.json" <<'JSON'
 {
   "title": "First quote after initialization",
@@ -30,7 +28,7 @@ bin/dossier --root "$workspace" trial - --json > "$workspace/first.json" <<'JSON
     "title": "The first sample can become current",
     "scope": "design",
     "intent": "possibility",
-    "spec": "dossiers/osm/spec/osm.spock",
+    "spec": "dossiers/osm/spock/osm.spock",
     "model": "first_two"
   }]
 }
@@ -41,7 +39,7 @@ node -p 'require(process.argv[1]).checks[0].result.report.witnesses[0].trace.map
 
 </details>
 
-In the [first_two model](../../examples/osm/dossiers/osm/spec/osm.spock#L374-L389), both validity flags start false. The first call stages 11. After a wait, the second call stages 12 and makes 11 current. The check reports `holds`. This witness establishes that the sequence **can** work from empty buffers.
+In the [first_two model](../../examples/osm/dossiers/osm/spock/osm.spock#L374-L389), both validity flags start false. The first call stages 11. After a wait, the second call stages 12 and makes 11 current. The check reports `holds`. This witness establishes that the sequence **can** work from empty buffers.
 
 | Modeled time in seconds | Action | Current `(price, valid)` | Staged `(price, valid)` |
 | ---: | --- | --- | --- |
@@ -52,7 +50,7 @@ In the [first_two model](../../examples/osm/dossiers/osm/spec/osm.spock#L374-L38
 
 > Pause at the end of the wait. Could a permitted reader already read 11 as the current price? Show me the action that actually moves it.
 
-The clock now permits another update. The current buffer is still invalid. Only the second successful call moves 11 from the staged buffer. Check [the `seed` action](../../examples/osm/dossiers/osm/spec/osm.spock#L258-L268) to see how the model chose the samples. This exercise supplies two valid responses by construction. It cannot tell you how the oracle behaves when the source returns an invalid response.
+At the end of the wait the current quote is still invalid. Only the second successful call moves 11 from the staged slot. The [`seed` action](../../examples/osm/dossiers/osm/spock/osm.spock#L258-L268) supplies two valid responses by construction. We still need to find out what happens if a source responds with an invalid sample.
 
 ### 2. Change the starting point
 
@@ -86,11 +84,13 @@ The stored interval boundary `zzz` is 1,790,143,200. The contract [rounds the up
 
 ### 3. Strengthen the property
 
+The previous path supplies an example of promotion. The application relies on a stronger promise. Keep the checkpoint and the choices fixed so that the next result tells us about the promise itself.
+
 > Run the tutorial’s `force` trial. Keep the starting state, bindings and action choices of `advance`. Test whether every admitted attempt promotes the staged price at the first eligible time. Show the decisive path and the evidence status. Keep the trial inputs in the temporary project without adding an investigation to the catalog.
 
-The extension changes the [reachability property](../../examples/osm/dossiers/osm/spec/osm.spock#L298-L313) from `possibly` to `inevitably`. Dossier appends it to a staged copy of the original specification.
+The extension changes the [reachability property](../../examples/osm/dossiers/osm/spock/osm.spock#L298-L313) from `possibly` to `inevitably`. Dossier appends it to a staged copy of the original specification.
 
-Before reading the new result, predict a path that could defeat the guarantee. [The action choices](../../examples/osm/dossiers/osm/spec/osm.spock#L297-L300) admit an early attempt as well as one after waiting. An early revert would be enough to refute success on every path. A failure **at** the gate would address the application developer’s concern more directly.
+Before reading the new result, predict a path that could defeat the guarantee. [The action choices](../../examples/osm/dossiers/osm/spock/osm.spock#L297-L300) admit an early attempt as well as one after waiting. An early revert would be enough to refute success on every path. A failure **at** the gate would address the application developer’s concern more directly.
 
 <details>
 <summary>Spock extension for the stronger property</summary>
@@ -121,7 +121,7 @@ SPOCK
 
 </details>
 
-The baseline retrieves the saved witness. The trial explicitly selects the same snapshot and [mapping](../../examples/osm/dossiers/osm/spec/checkpoint.json) as the [standing check](../../examples/osm/dossiers/osm/dossier.json). The group asks Dossier to check the shared bindings. The extension above shows why the two models allow the same attempts.
+The baseline retrieves the saved witness. The trial explicitly selects the same snapshot and [mapping](../../examples/osm/dossiers/osm/starts/checkpoint.json) as the [standing check](../../examples/osm/dossiers/osm/dossier.json). The group asks Dossier to check the shared bindings. The extension above shows why the two models allow the same attempts.
 
 <details>
 <summary>Trial inputs and counterexample</summary>
@@ -148,13 +148,13 @@ cat > "$workspace/promotion.json" <<'JSON'
     "title": "Every admitted attempt promotes the staged price at the first eligible time",
     "intent": "progress",
     "boundary": "One attempted update before or at the first eligible timestamp.",
-    "spec": "dossiers/osm/spec/osm.spock",
+    "spec": "dossiers/osm/spock/osm.spock",
     "extension": "question.spock",
     "model": "force",
     "snapshot": "observations/checkpoint.json",
     "evidence": ["observations/reads.json", "observations/decode.mjs", "observations/README.md"],
-    "implementationEvidence": ["test/OSM.t.sol", "test/run.sh", "test/value.sol", "test/README.md"],
-    "mapping": "dossiers/osm/spec/checkpoint.json",
+    "implementationEvidence": ["dossiers/osm/evm/OSM.t.sol", "dossiers/osm/evm/run.sh", "dossiers/osm/evm/value.sol", "dossiers/osm/evm/README.md"],
+    "mapping": "dossiers/osm/starts/checkpoint.json",
     "startTrace": "observations/peek.jsonl"
   }]
 }
@@ -168,7 +168,7 @@ node -p 'require(process.argv[1]).checks[0].result.report.trace.map(
 
 </details>
 
-Expect exit **1**. In `outcome.json` the new check reports `violated` under `checks[0].result.status`. The saved witness appears under `references[0]`. The trial is `model-only` even though its input lists evidence for a later review.
+Expect exit **1**. The saved example of a successful update stands. The stronger guarantee has a counterexample. In `outcome.json` look for `violated` at `checks[0].result.status` and the earlier witness under `references[0]`. The trial is `model-only`. Listing evidence in the request makes it available for a later review.
 
 Inspect the saved result at `references[0].result.report.witnesses[0].trace` and the new result at `checks[0].result.report.trace`. The saved witness names the reachability property `Oracle::at_gate`. The counterexample belongs to the stronger requirement. If the agent reports only that the trial failed, ask it to name the property and read the final action.
 
@@ -201,4 +201,4 @@ An eligible `poke()` can return normally and leave the price unchanged. To estab
 
 Ask Explore to read `osm/updates/poke/advance` again. Its saved result should still say `holds`, and the catalog should contain no new investigation named `scratch`. A trial’s `investigations/scratch/guarantee` address identifies its result during that run.
 
-To [keep the comparison](../how-to/investigate.md#retain-the-tutorial-trial), ask the agent to preserve `promotion.json` and `question.spock` until you finish the handoff. The report in `outcome.json` cannot serve as the manifest. Otherwise, ask the agent to remove the temporary project. The [operational review tutorial](operational-review.md) follows a different decision from raw measurements to a saved finding and back.
+To [keep the comparison](../how-to/investigate.md#retain-the-tutorial-trial), ask the agent to preserve `promotion.json` and `question.spock` until you finish the handoff. The report in `outcome.json` cannot serve as the manifest. Otherwise, ask the agent to remove the temporary project. The [operational review tutorial](operational-review.md) uses the same checkpoint to compare two interventions.

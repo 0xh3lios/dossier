@@ -65,7 +65,7 @@ test("Explorer groups by folder and keeps search links stable when a manifest mo
 test("search labels use the query's current status even if the open page still has an older result", () => {
   const page = { type: "Check", record: { freshness: "current", result: { status: "holds" } } };
   assert.equal(reader.hitLabel({ kind: "check", status: "stale", applicability: "review" }, page),
-    "Proposition · stale · Needs review");
+    "Spock check · stale · Needs review");
   assert.equal(reader.hitLabel({ kind: "guidance", status: "review" }), "guidance · Needs review");
 });
 
@@ -79,7 +79,7 @@ test("a current proposition retains its operational basis through an implementat
     },
     snapshot: "observations/block.json", evidence: ["observations/reads.json"], implementationEvidence: ["test/guards.t.sol"],
   };
-  assert.equal(reader.recordLabel({ type: "Check", record: check }), "Proposition · violated · Needs review");
+  assert.equal(reader.recordLabel({ type: "Check", record: check }), "Spock check · violated · Needs review");
   assert.deepEqual(reader.assessment(check, "implementation"), {
     ...check.applicability.implementation, name: "Implementation", basisLabel: "Previous basis",
   });
@@ -115,13 +115,13 @@ test("source identity belongs to a verified response and missing ranges keep nav
   ]);
 });
 
-test("check links and search results label propositions with their exact current outcome or freshness", () => {
+test("check links and search results label Spock checks with their exact current outcome or freshness", () => {
   for (const status of ["holds", "violated", "matches", "diverges", "proved", "inconclusive", "error", "stale", "unrun"]) {
     const freshness = ["stale", "unrun"].includes(status) ? status : "current";
     const result = status === "unrun" ? undefined : { status: status === "stale" ? "holds" : status };
     const applicability = status === "stale" ? "review" : "unassessed";
     const record = { freshness, result, applicability: { status: applicability } };
-    const expected = "Proposition · " + status + (applicability === "review" ? " · Needs review" : "");
+    const expected = "Spock check · " + status + (applicability === "review" ? " · Needs review" : "");
     assert.equal(reader.recordLabel({ type: "Check", record }), expected);
     assert.equal(reader.hitLabel({ kind: "check", status, applicability }), expected);
   }
@@ -162,6 +162,19 @@ test("check help distinguishes recorded starts and counterexamples from matching
   assert.ok(!read.includes("Recorded checkpoint") && !read.includes("Counterexample"));
 });
 
+test("the pool search counts three states but returns only its starting state", () => {
+  const pool = fileURLToPath(new URL("../examples/pool", import.meta.url));
+  const page = organize(readCatalog(pool)).resolve("#/dossiers/pool/claims/payment/short");
+  assert(page?.kind === "check" && page.check.result);
+  const result = page.check.result;
+  assert.equal(result.report.distinct, 3);
+  const [path] = reader.modelPaths(result);
+  assert.equal(path.steps.length, 1);
+  assert.equal(path.title, "Starting state where the property fails");
+  const topics = helpFor(page, false).topics.map(([name]) => name);
+  assert.ok(topics.includes("Search and trace") && !topics.includes("Counterexample"));
+});
+
 test("Explorer distinguishes the violated proposition from its behavior and from changes to its evidence", () => {
   const catalog = readCatalog(example);
   const book = organize(catalog);
@@ -186,7 +199,8 @@ test("Explorer distinguishes the violated proposition from its behavior and from
   assert.equal(revised.affected(article.behavior), true);
   assert.deepEqual(revised.impacted, [check.check]);
   assert.deepEqual(revised.studies, catalog.investigations);
-  assert.equal(revised.alerts, 2);
+  assert.deepEqual(revised.reviews.get(article.path)?.map(p => p.id), ["validity"]);
+  assert.equal(revised.alerts, 3, "The claim, its check and the dependent decision each need attention");
 });
 
 test("a moved dossier keeps its links and passes down pending guidance even to unchecked behaviors", () => {

@@ -1,28 +1,32 @@
 # The unit of documentation
 
-[Documentation](../README.md) · [Record formats](../reference/records.md)
+A withdrawal can begin when a vault burns shares and end several transactions later, when the beneficiary collects the underlying assets. In between, an operator may need to fund the withdrawal queue.
 
-A withdrawal can span three transactions. A vault burns shares and creates a claim. An operator funds a queue. The beneficiary collects assets. Each transaction is atomic. The obligation to pay survives the first two.
+Each transaction is atomic. The obligation to pay persists across them.
 
-That obligation explains why Dossier organizes a protocol around **behaviors**. A list of functions exposes three entry points. A behavior can express what a caller can rely on after each one, including the states in which a later step refuses to execute.
+That obligation explains why Dossier organizes knowledge around **behaviors**. A function list tells us where to call the vault and the queue. A behavior explains what a beneficiary can rely on after each call, including what still has to happen if a later payment fails.
 
 ## A behavior has one owner
 
-Consider a queue that checks the current epoch, the beneficiary and the available balance. Its codebase dossier might group three rules under **Withdrawal claims**.
+The queue decides whether a beneficiary can collect a pending withdrawal. Its codebase dossier groups the relevant behaviors under **Withdrawal claims**. One behavior might describe collection, including an early refusal, a successful payment and what happens when someone submits the same request again.
 
-- A beneficiary can collect at the unlock epoch if the queue holds enough assets.
-- An early attempt leaves the claim outstanding.
-- A successful payment consumes the claim once.
+### A behavior contains independently readable propositions
 
-Each rule can cite the same function. They need different evidence. The first depends on the boundary comparison. The second depends on the state after refusal. The third requires at least two attempts or an invariant over claim consumption. A one-call model can miss a double payment completely.
+| What a beneficiary could rely on | What a reviewer would inspect |
+| --- | --- |
+| A funded request can be collected at the unlock epoch. | The comparison at the boundary, the caller and a successful transfer. |
+| An early attempt leaves the amount owed unchanged. | The guard and the resulting state after refusal. |
+| A successful payment consumes the request once. | A second attempt on the same request or an invariant over consumption. |
 
-A behavior’s address identifies it independently of its filesystem location. A project may move `queue/withdrawals/claim` next to the queue code while retaining an investigation’s reference to its check. Its source citations still resolve from the project root. A source move can therefore require a new assessment even when the behavior’s address stays fixed.
-
-### One behavior can need several checks
+All three statements can refer to the same function. A model that ends after one attempt may explain the early refusal perfectly and miss a double payment.
 
 The rule about collecting at the unlock epoch has at least three readings. The contract comparison can admit the boundary, the account can have enough liquidity at a given block, and the payment can complete under a particular sequence of other withdrawals. Their answers can change independently.
 
-The behavior gives the reader a stable place to find the rule. Each check states a narrower proposition and points to the model that can settle it. A later contributor can add an operational case without replacing the original design result. If the reader needs to know how a proposed change to priority affects other claimants, the decision has its own investigation.
+Each **proposition** states one claim in language a reader can assess. A check tests a property of a particular model. One check may inform several propositions, and one proposition can draw on several checks, a recorded execution or a proof. The author explains what each result contributes and names any gap. The [withdrawal pool](reading.md) shows how these pieces fit together.
+
+The behavior’s address, for example `queue/withdrawals/claim`, stays stable when a maintainer moves its file. Source citations still resolve from the project root. A source move can therefore require a new review even when every link to the behavior still works.
+
+A later contributor can add an operational case without replacing the original design result. A proposed change to the order of payment belongs in an investigation.
 
 A **condition** gives a name to a distinction shared across behaviors. An eligible claim can remain unpaid. A funded queue can hold no eligible claim. Labeling both conditions helps the reader look for the case where they coincide. The author still has to encode the conjunction wherever the property depends on it.
 
@@ -44,7 +48,7 @@ An investigation can rely on existing checks or add properties of its own. A tem
 
 ### The handoff from an investigation
 
-Suppose an investigation comparing two funding schedules finds that a failed outbound transfer leaves a claim payable. That rule matters to every future schedule. It belongs in the queue dossier with its source and check. The comparison still owns the chosen funding amounts, starting block and conclusion about the two alternatives.
+Suppose an investigation comparing two funding schedules finds that a failed outbound transfer leaves a claim payable. That rule matters to every future schedule. It belongs in the queue dossier with its source, the precise proposition and evidence that covers the failure path. The comparison still owns the chosen funding amounts, starting block and conclusion about the two alternatives.
 
 This division matters during maintenance. A change to the transfer logic can affect every decision that references the standing rule. A corrected funding amount may concern only one investigation. Copying the same check into every investigation would give the next agent several versions of a rule and no obvious place to correct it.
 
@@ -63,6 +67,7 @@ This layout places local and system records at different levels of the same proj
 ```text
 dossiers/
   workspace.json
+  navigation.json
   sources.json
   guidance/foundations/asset-units/entry.json
   systems/redemption/dossier.json
@@ -73,7 +78,7 @@ modules/queue/
   observations/
   dossiers/queue/
     dossier.json
-    spec/claim.spock
+    spock/claim.spock
     results/
     assessments/
 ```

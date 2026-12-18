@@ -41,7 +41,7 @@ function pinnedProject(t: TestContext) {
   const digest = (file: string) => createHash("sha256").update(readFileSync(join(example, file))).digest("hex");
   const sha256 = digest("src/osm.sol");
   const commit = dossier.revision;
-  const files = { "src/osm.sol": sha256, "src/LICENSE": digest("src/LICENSE"), "test/value.sol": digest("test/value.sol") };
+  const files = { "src/osm.sol": sha256, "src/LICENSE": digest("src/LICENSE"), "dossiers/osm/evm/value.sol": digest("dossiers/osm/evm/value.sol") };
   const oracle = { repository, commit, files };
   writeFileSync(join(root, "dossiers/sources.json"), JSON.stringify({ version: 1, sources: { oracle, unused: oracle } }));
   const rows = run(root, 0, "sources", "oracle", "--from", example);
@@ -81,7 +81,7 @@ test("a pinned implementation supports a portable decision while local cache los
     version: 1, sources: { oracle: { repository, commit, checkout, files: { "src/osm.sol": sha256, "src/LICENSE": createHash("sha256").update(license).digest("hex") } } },
   });
   assert.deepEqual(readFileSync(join(out, checkout, "src/osm.sol")), readFileSync(join(root, cache)));
-  assert.ok(!existsSync(join(out, checkout, "test/value.sol")));
+  assert.ok(!existsSync(join(out, checkout, "dossiers/osm/evm/value.sol")));
   assert.ok(!existsSync(join(out, "dossiers/.scratch")));
 
   buildIndex(root);
@@ -141,7 +141,7 @@ test("Explorer serves the cited pin as plain text with provenance and denies unc
   assert.equal(response.headers.get("X-Dossier-Commit"), commit);
   assert.equal(response.headers.get("X-Dossier-SHA256"), sha256);
   assert.equal(await response.text(), readFileSync(join(example, "src/osm.sol"), "utf8"));
-  for (const file of [cache, "@oracle/test/value.sol", "@unused/src/osm.sol", "@oracle/src/LICENSE"]) {
+  for (const file of [cache, "@oracle/dossiers/osm/evm/value.sol", "@unused/src/osm.sol", "@oracle/src/LICENSE"]) {
     assert.equal((await get(file)).status, 404, file);
   }
   rmSync(join(root, cache));

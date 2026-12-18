@@ -1,10 +1,12 @@
 import type { DatabaseSync } from "node:sqlite";
+import { passageState, ruleAddress, ruleStatus, propositionPath } from "./propositions.ts";
 import { describeRelationship } from "./relationships.ts";
+import { compiled, modelAddress, modelPath, symbol } from "./structure.ts";
 import { conditionsByBehavior } from "./conditions.ts";
 import type { CheckView } from "./types.ts";
 import type { Workspace } from "./workspace.ts";
 
-export const kinds = ["dossier", "section", "behavior", "relationship", "check", "investigation", "guidance", "theorem", "execution", "calculation"] as const;
+export const kinds = ["dossier", "section", "behavior", "proposition", "certora", "component", "operation", "environment", "relationship", "check", "investigation", "guidance", "theorem", "execution", "calculation"] as const;
 export type SearchHit = {
   address: string; kind: typeof kinds[number]; title: string; summary: string; manifest?: string;
   status: string; scope?: string; applicability?: string; implementation?: string; operation?: string; reasoning?: string;
@@ -65,22 +67,90 @@ export function project(db: DatabaseSync, ws: Workspace) {
     }
   }
   for (const d of ws.catalog.dossiers) {
-    const { id, title, summary, modules, ...context } = d;
+    const { id, title, summary, modules, certora, models, ...context } = d;
     const manifest = ws.locations.get(id)!;
     const conditions = conditionsByBehavior(d.conditions);
+    const verification = manifest.slice(0,-"dossier.json".length) + "certora/runs.json";
+    for (const run of certora ?? []) for (const r of run.rules) {
+      const path = ruleAddress(id,run.id,r.name);
+      add({address:path,kind:"certora",title:r.title,summary:run.title + " · " + r.name,
+        status:ruleStatus(run,r),manifest:verification}, [run.spec,run.version,r.kind,r.methods,r.requires]);
+      edge.run(id,"verification",path);
+      for (const name of r.requires ?? []) edge.run(path,"requires",ruleAddress(id,run.id,name));
+      for (const file of [run.report,run.inputs,...run.files]) source(path,file);
+    }
+    if (models) {
+      const manifest = d.manifest!.slice(0,-"dossier.json".length) + "spock/models.json";
+      const addresses = new Map<number,string>();
+      const component = (name:string)=>modelAddress(id,"components",name);
+      for (const c of models.components) {
+        const address = component(c.id);
+        add({address,kind:"component",title:c.title,summary:c.purpose,status:"documented",manifest},[c.type,c.source,c.state]);
+        edge.run(id,"models",address);
+        source(address,c.source);
+        for (const op of c.operations) {
+          const def = compiled(models.program,c,op);
+          const path = address + "/" + op.name;
+          const status = def ? "located" : "documented";
+          add({address:path,kind:"operation",title:op.title,summary:op.effect,status,manifest},
+            [c.title,symbol(c,op),c.source,op,def?.kind !== "struct" && def?.parameters]);
+          edge.run(address,"defines",path);
+          source(path,c.source);
+          if (def) addresses.set(models.program!.definitions.indexOf(def),path);
+          for (const step of op.steps ?? []) if (step.via) edge.run(path,"step",component(step.via));
+        }
+      }
+      const program = models.program;
+      if (program) {
+        for (const [index,address] of addresses) {
+          const def = program.definitions[index];
+          if (def.kind !== "struct") for (const n of def.calls) {
+            if (addresses.has(n)) edge.run(address,"calls",addresses.get(n)!);
+          }
+        }
+        for (const [key,ref] of Object.entries(program.uses)) for (const n of ref.definitions) {
+          if (addresses.has(n)) edge.run(id + "/" + key,"compiled-with",addresses.get(n)!);
+        }
+      }
+      for (const e of models.environments) {
+        const address = modelAddress(id,"environments",e.id);
+        const status = models.issues?.["*"] || Object.keys(e.checks).some(k=>models.issues?.[k]) ? "review" : "documented";
+        add({address,kind:"environment",title:e.title,summary:e.start,status,manifest},e);
+        edge.run(id,"models",address);
+        source(address,e.spec);
+        for (const key of Object.keys(e.checks)) edge.run(id + "/" + key,"environment",address);
+        for (const s of e.steps) if (s.via) edge.run(address,"step",component(s.via));
+      }
+    }
     owner.run(id, JSON.stringify(d));
     add({ address: id, kind: "dossier", title, summary, manifest, status: "" }, context);
     for (const file of Object.values(d.deploymentFiles ?? {})) edge.run(id, "input", "file:" + file);
     for (const section of modules) {
+      const manifest = section.manifest ?? d.manifest!;
       const prefix = id + "/" + section.id;
       add({ address: prefix, kind: "section", title: section.title, summary: title, manifest, status: "" }, section.coverageGoal ?? []);
       edge.run(id, "contains", prefix);
       for (const b of section.behaviors) {
-        const { address, title, description, checks, ...context } = b;
+        const { address, title, description, checks, propositions, ...context } = b;
         add({ address, kind: "behavior", title, summary: description, manifest,
           status: checks.length ? "modeled" : "unchecked" }, [section.title, context, conditions.get(section.id + "/" + b.id)]);
         edge.run(prefix, "contains", address);
         for (const ref of b.sources ?? []) source(address, ref);
+        for (const p of propositions ?? []) {
+          const path = address + "/propositions/" + p.id;
+          const status = passageState(d,b,ws.catalog.evidence ?? [],p);
+          add({address:path, kind:"proposition", title:p.statement, summary:p.gap ?? p.when ?? b.title,
+            status, manifest}, [title,p]);
+          edge.run(address,"contains",path);
+          for (const u of p.uses) {
+            if ("check" in u) edge.run(path,u.role,address + "/" + u.check);
+            if ("fact" in u) edge.run(path,u.role,"evidence/" + id + "/" + u.fact);
+            if ("rule" in u) {
+              const [run,name] = u.rule.split("/");
+              edge.run(path,u.role,ruleAddress(id,run,name));
+            }
+          }
+        }
         for (const r of b.relationships ?? []) {
           const link = describeRelationship(d, b, r);
           const a = link.address;
@@ -123,7 +193,7 @@ export function project(db: DatabaseSync, ws: Workspace) {
     owner.run(f.address, JSON.stringify(f));
     add({ address:f.address, kind:f.kind, title:f.title, summary:f.statement, manifest:f.manifest, status:f.status }, f);
     edge.run(f.owner, "contains", f.address);
-    for (const consumer of f.usedBy) edge.run(consumer, "support", f.address);
+    for (const consumer of f.usedBy) if (!propositionPath(consumer)) edge.run(consumer, modelPath(consumer) ? "mathematics" : "support", f.address);
     for (const file of f.files) edge.run(f.address, "input", "file:" + file);
     if (f.kind !== "theorem") edge.run(f.address, "output", "file:" + f.output);
   }

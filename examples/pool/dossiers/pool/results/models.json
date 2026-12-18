@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "owner": "pool",
+  "spock": "0.18.0",
+  "program": {
+    "definitions": [
+      {
+        "file": "dossiers/pool/spock/pool.spock",
+        "first": 13,
+        "last": 15,
+        "name": "Pool::open",
+        "kind": "action",
+        "parameters": [],
+        "calls": []
+      },
+      {
+        "file": "dossiers/pool/spock/pool.spock",
+        "first": 44,
+        "last": 47,
+        "name": "Pool::ordinary",
+        "kind": "action",
+        "parameters": [],
+        "calls": [
+          2,
+          3
+        ]
+      },
+      {
+        "file": "dossiers/pool/spock/pool.spock",
+        "first": 17,
+        "last": 24,
+        "name": "Pool::release",
+        "kind": "action",
+        "parameters": [
+          {
+            "name": "amount",
+            "type": "Int"
+          }
+        ],
+        "calls": []
+      },
+      {
+        "file": "dossiers/pool/spock/pool.spock",
+        "first": 26,
+        "last": 33,
+        "name": "Pool::pay",
+        "kind": "action",
+        "parameters": [
+          {
+            "name": "amount",
+            "type": "Int"
+          }
+        ],
+        "calls": []
+      },
+      {
+        "file": "dossiers/pool/spock/pool.spock",
+        "first": 5,
+        "last": 10,
+        "name": "Pool",
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "locked",
+            "type": "Int"
+          },
+          {
+            "name": "free",
+            "type": "Int"
+          },
+          {
+            "name": "due",
+            "type": "Int"
+          },
+          {
+            "name": "received",
+            "type": "Bool"
+          }
+        ]
+      }
+    ],
+    "uses": {
+      "claims/payment/short": {
+        "input": "d1413ac3ab9a6a0222c1b714ec0e2cc4a7838a8e024c5461d90e47e5d4bfe7c2",
+        "definitions": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "expressions": [
+          {
+            "property": "Pool::payable",
+            "role": "predicate",
+            "source": "self.due == 0"
+          }
+        ]
+      }
+    }
+  },
+  "checksum": "8ea1e011e9341ee2a3bfcd980480bca50b161dee992061ba1993b95de2f878d9"
+}

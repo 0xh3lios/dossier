@@ -10,12 +10,17 @@ import { installationIds, prepare } from "./inputs.ts";
 import { guidanceInputs, library, noteUses, withGuidance } from "./guidance.ts";
 import type { Library } from "./guidance.ts";
 import type { Plan } from "./inputs.ts";
-import { deployment, dossier, investigation, sourceRef } from "./schema.ts";
+import { deployment, investigation, sourceRef } from "./schema.ts";
 import { applicability, complete, differences, outcome, recordPath } from "./assessment.ts";
 import { describeSpock, lintSpock, runSpock, validIntegers, version } from "./spock.ts";
 import { bindingIssues, checkInputs } from "./starts.ts";
 import { forScope, prepareEvidence, supported, useEvidence } from "./evidence.ts";
 import type { EvidencePlan } from "./evidence.ts";
+import { modelPath, modelSelection, scopedModels, localKey } from "./structure.ts";
+import { readModels } from "./modelFiles.ts";
+import { readDossier } from "./owner.ts";
+import { readPassages } from "./passages.ts";
+import { propositionPath, rulePath, citedRule, selectedStatements, selectedVerification } from "./propositions.ts";
 import { validNative } from "./native.ts";
 import type { Catalog, CheckView, Deployment, Investigation, InvestigationView, Result } from "./types.ts";
 
@@ -190,23 +195,54 @@ function inquiryPlans(ws: Workspace, id: string, data: Investigation, references
   });
 }
 
-export function load(root: string, layout?: Layout): Workspace {
-  return readOnce(root, () => assemble(root, layout ?? discover(root))).value;
+export function load(root: string, layout?: Layout, focus?: string): Workspace {
+  return readOnce(root, () => {
+    const found = layout ?? discover(root);
+    if (!focus) return assemble(root, found);
+    const path = found.locations.get(focus);
+    if (!path || focus.includes("/")) throw new Error("Unknown dossier: " + focus);
+    const owner = readDossier(root,path);
+    const keys = new Set([focus]);
+    const records = new Set<string>();
+    // A single-dossier reader still needs the exact guidance and evidence
+    // its checks consume. Do not parse other owners or local investigations.
+    function collect(item: { guidance?: string[]; support?: {record:string}[] }) {
+      for (const id of item.guidance ?? []) keys.add("guidance/" + id);
+      for (const {record} of item.support ?? []) {
+        keys.add(record.split("/")[1]);
+        records.add(record);
+      }
+    }
+    collect(owner);
+    for (const m of owner.modules) for (const b of m.behaviors) {
+      collect(b);
+      b.checks.forEach(collect);
+    }
+    const locations = new Map([...found.locations].filter(([id]) => keys.has(id)));
+    return assemble(root, {...found, locations}, {id:focus, records});
+  }).value;
 }
 
-function assemble(root: string, layout: Layout): Workspace {
+function assemble(root: string, layout: Layout, focus?: {id:string; records:Set<string>}): Workspace {
   const ws: Workspace = {
     root, locations: layout.locations, guidance: library(root, layout),
     catalog: { dossiers: [], investigations: [] }, evidence: new Map(), plans: new Map(), views: new Map(), sources: new Set(),
   };
-  const all = entries(root, layout, "dossier.json", dossier);
+  const all = [...layout.locations].flatMap(([id,manifest]) => {
+    if (!manifest.endsWith("/dossier.json")) return [];
+    const paths = new Map<string,string>();
+    try { return [{id,manifest,paths,data:readDossier(root,manifest,paths)}]; }
+    catch (error) { throw new Error(manifest + ": " + (error instanceof Error ? error.message : String(error))); }
+  });
   for (const {id, manifest, data} of all) for (const fact of data.facts ?? []) {
+    if (focus && id !== focus.id && !focus.records.has("evidence/" + id + "/" + fact.id)) continue;
     const plan = prepareEvidence(root, id, manifest, fact);
     ws.evidence.set(plan.view.address, plan);
     for (const file of plan.files.keys()) ws.sources.add(file);
   }
   if (ws.evidence.size) ws.catalog.evidence = [...ws.evidence.values()].map(p => p.view);
-  for (const { id, manifest, data } of all) {
+  for (const { id, manifest, paths, data } of all) {
+    if (focus && id !== focus.id) continue;
     delete data.facts;
     const deploymentIssues: Record<string, string> = Object.create(null);
     if (data.deploymentFiles) {
@@ -221,9 +257,9 @@ function assemble(root: string, layout: Layout): Workspace {
     noteUses(ws.guidance, id, data.guidance);
     const conditions = conditionsByBehavior(data.conditions);
     const modules = data.modules.map(m => ({
-      ...m, behaviors: m.behaviors.map(b => {
+      ...m, ...(paths.has(m.id) ? {manifest:paths.get(m.id)} : {}), behaviors: m.behaviors.map(b => {
         const address = [id, m.id, b.id].join("/");
-        const { checks, support, relationships, ...statement } = b;
+        const { checks, support, relationships, propositions: _claims, example: _example, ...statement } = b;
         useEvidence(ws.evidence, address, support);
         noteUses(ws.guidance, address, b.guidance);
         for (const c of checks) noteUses(ws.guidance, address + "/" + c.id, c.guidance);
@@ -237,8 +273,11 @@ function assemble(root: string, layout: Layout): Workspace {
             guidanceInputs(ws.guidance, data.guidance, b.guidance, c.guidance), undefined, deploymentIssues), manifest)) };
       }),
     }));
-    ws.catalog.dossiers.push({ ...data, id, manifest, modules,
-      ...(Object.keys(deploymentIssues).length ? { deploymentIssues } : {}) });
+    const view = { ...data, id, manifest, modules,
+      ...(Object.keys(deploymentIssues).length ? { deploymentIssues } : {}) };
+    readPassages(root, view, ws.catalog.evidence ?? [], ws.sources);
+    readModels(root,view,ws.plans,ws.evidence);
+    ws.catalog.dossiers.push(view);
   }
   for (const { id, manifest, data } of entries(root, layout, "investigation.json", investigation)) {
     noteUses(ws.guidance, "investigations/" + id, data.guidance);
@@ -260,6 +299,51 @@ export function at(path: string, selector?: string) {
 
 export function catalogAt(ws: Pick<Workspace, "catalog">, selector?: string): Catalog {
   if (!selector) return ws.catalog;
+  const target = modelPath(selector);
+  if (target) {
+    const source = ws.catalog.dossiers.find(d=>d.id === target.owner);
+    const models = source?.models && modelSelection(source.models,target);
+    if (!source || !models) throw new Error("Unknown address: " + selector);
+    const keys = new Set([...models.environments.flatMap(e=>Object.keys(e.checks)), ...Object.keys(models.program?.uses ?? {})]);
+    const modules = source.modules.flatMap(m=>{
+      const behaviors = m.behaviors.flatMap(b=>{
+        const checks = b.checks.filter(c=>keys.has(localKey(c)));
+        if (!checks.length) return [];
+        const {propositions:_,example:__,...context} = b;
+        return [{...context,checks}];
+      });
+      return behaviors.length ? [{...m,behaviors}] : [];
+    });
+    const d = {...selectedVerification(selectModules(source,modules)),models};
+    return forScope(ws.catalog,withGuidance({dossiers:[d],investigations:[]},ws.catalog.guidance),selector);
+  }
+  const rule = rulePath(selector);
+  if (rule) {
+    const source = ws.catalog.dossiers.find(d => d.id === rule.owner);
+    const selected = citedRule(source?.certora, rule.run + "/" + rule.name);
+    if (!source || !selected) throw new Error("Unknown address: " + selector);
+    const selectedKey = rule.run + "/" + rule.name;
+    const modules = source.modules.flatMap(m => {
+      const behaviors = m.behaviors.flatMap(b => {
+        const uses = b.propositions?.filter(p => p.uses.some(u => "rule" in u && u.rule === selectedKey));
+        return uses?.length ? [selectedStatements(b,uses)] : [];
+      });
+      return behaviors.length ? [{...m,behaviors}] : [];
+    });
+    const d = scopedModels(selectedVerification(selectModules(source,modules),selectedKey));
+    return forScope(ws.catalog, withGuidance({dossiers:[d],investigations:[]},ws.catalog.guidance),selector);
+  }
+  const passage = propositionPath(selector);
+  if (passage) {
+    const context = catalogAt(ws, passage.behavior);
+    const b = context.dossiers[0].modules[0].behaviors[0];
+    const p = b.propositions?.find(p => p.id === passage.id);
+    if (!p) throw new Error("Unknown address: " + selector);
+    const owner = context.dossiers[0];
+    const section = {...owner.modules[0], behaviors: [selectedStatements(b,[p])]};
+    const d = scopedModels(selectedVerification(selectModules(owner,[section])));
+    return forScope(ws.catalog, withGuidance({dossiers:[d],investigations:[]},ws.catalog.guidance),selector);
+  }
   const selected = relationshipPath(selector);
   if (selected) {
     const source = catalogAt(ws, selected.behavior);
@@ -298,19 +382,25 @@ export function catalogAt(ws: Pick<Workspace, "catalog">, selector?: string): Ca
     const modules = d.modules.flatMap(m => {
       const behaviors = m.behaviors.flatMap(b => {
         const checks = b.checks.filter(c => at(c.address, selector) || references.has(c.address));
-        return checks.length || at(b.address, selector) ? [{ ...b, checks }] : [];
+        if (!checks.length && !at(b.address, selector)) return [];
+        if (checks.length === b.checks.length) return [{...b, checks}];
+        const {propositions, example, ...context} = b;
+        return [{...context, checks}];
       });
       return behaviors.length || at(d.id + "/" + m.id, selector) ? [{ ...m, behaviors }] : [];
     });
     if (!modules.length && !at(d.id, selector)) return [];
     const whole = selector === d.id ? "dossier" : modules.some(m => selector === d.id + "/" + m.id) ? "section" : undefined;
-    return [selectModules(d, modules, whole)];
+    const view = selectModules(d, modules, whole);
+    return [whole === "dossier" ? view : scopedModels(selectedVerification(view),whole === "section")];
   });
   if (!dossiers.length && !investigations.length) throw new Error("Unknown address: " + selector);
   return forScope(ws.catalog, withGuidance({ dossiers, investigations }, ws.catalog.guidance), selector);
 }
 
 export function select(ws: Workspace, selector?: string): CheckView[] {
+  if (selector && (rulePath(selector) || propositionPath(selector) || modelPath(selector)))
+    throw new Error("This is a reader address. Use catalog, related, verify or impact to inspect it. Select a native check to run it.");
   if (relationshipPath(selector)) {
     const selected = catalogAt(ws, selector).dossiers[0].modules[0].behaviors[0];
     return selected.checks;
@@ -353,7 +443,7 @@ export function lint(ws: Workspace, rows: CheckView[], noSearch = false) {
 
 export function inspectModel(plan?: Plan) {
   if (!plan || plan.blocked || plan.problem) return;
-  return staged(plan, root => describeSpock({ root, spec: plan.check.spec, model: plan.model }));
+  return staged(plan, root => describeSpock({ root, spec: plan.check.spec, model: plan.model, appended:plan.appended }));
 }
 
 function run(plan: Plan): Result {

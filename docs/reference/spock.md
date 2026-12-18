@@ -1,8 +1,8 @@
 # Spock in Dossier
 
-[Documentation](../README.md) · [Checks](records.md#checks) · [Execution and results](results.md)
+A [Spock](https://github.com/leostera/spock) model selects an initializer, the actions that can follow and the properties to evaluate. Several selections can use the same working definition of a transfer. They can differ in who acts, where the search starts or what it tries to establish.
 
-[Spock](https://github.com/leostera/spock) is the language and checker Dossier uses to test protocol behavior. A `.spock` file defines the states, actions and properties. Dossier selects a model, supplies any recorded inputs and keeps the result with the behavior or decision it concerns. A reviewer connects that model to an implementation and, where relevant, a deployment.
+[Documentation](../README.md) · [Components and environments](models.md) · [Checks](records.md#checks) · [Execution and results](results.md)
 
 [Oracle comparison](#one-property-two-actions) · [Model selection](#the-selected-model) · [State and step properties](#state-and-step-properties) · [Temporal properties](#temporal-properties) · [Evidence paths](#paths-in-a-native-report) · [Execution modes](#choosing-an-execution) · [Diagnostics](#model-diagnostics) · [Model-based tests](#model-based-tests)
 
@@ -12,7 +12,7 @@
 
 The [oracle investigation](../../examples/osm/dossiers/investigations/withdraw/investigation.json) compares two ways an authorized operator could withdraw a quote. The [checkpoint](../../examples/osm/observations/checkpoint.json) records a running oracle, a valid current price and a permitted reader at Ethereum block 26,038,516. Both actions are hypothetical.
 
-The [property](../../examples/osm/dossiers/osm/spec/osm.spock#L320-L329) requires a completed request to succeed, stop updates and leave the reader seeing an invalid quote. The [two models](../../examples/osm/dossiers/osm/spec/osm.spock#L391-L403) share the starting state, assumptions and invariant. The second inherits the first and changes the action.
+The [property](../../examples/osm/dossiers/osm/spock/osm.spock#L320-L329) requires a completed request to succeed, stop updates and leave the reader seeing an invalid quote. The [two models](../../examples/osm/dossiers/osm/spock/osm.spock#L391-L403) share the starting state, assumptions and invariant. The second inherits the first and changes the action.
 
 | Contract action | Decisive modeled state | Saved result |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ The `stop` model declares that it expects an invariant violation. Dossier report
 
 ## The selected model
 
-A check names a specification and one model in it. The source file can contain several models sharing definitions. The [oracle specification](../../examples/osm/dossiers/osm/spec/osm.spock#L339-L403) uses inheritance to isolate a change in the administrative action.
+A check names a specification and one model in it. The source file can contain several models sharing definitions. The [oracle specification](../../examples/osm/dossiers/osm/spock/osm.spock#L339-L403) uses inheritance to isolate a change in the administrative action.
 
 ```spock
 model stop {
@@ -41,11 +41,11 @@ model clear {
 }
 ```
 
-Both inherit `init = Oracle::checkpoint` and `terminal = Oracle::finished`. The [assumption](../../examples/osm/dossiers/osm/spec/osm.spock#L331-L333) requires an authorized ward, a permitted reader, a valid current quote and a running oracle. A failed assumption leaves the result inconclusive. The [request actions](../../examples/osm/dossiers/osm/spec/osm.spock#L158-L166) permit one request from the initial state. Changing `next` in `clear` preserves the inherited invariant.
+Both inherit `init = Oracle::checkpoint` and `terminal = Oracle::finished`. The [assumption](../../examples/osm/dossiers/osm/spock/osm.spock#L331-L333) requires an authorized ward, a permitted reader, a valid current quote and a running oracle. A failed assumption leaves the result inconclusive. The [request actions](../../examples/osm/dossiers/osm/spock/osm.spock#L158-L166) permit one request from the initial state. Changing `next` in `clear` preserves the inherited invariant.
 
 ### Bound constants
 
-The standing check names `model: "stop"`. Its [shared mapping](../../examples/osm/dossiers/osm/spec/checkpoint.json) includes `"CURRENT": "current"`. Follow that one value through the [recorded inputs](../../examples/osm/observations/checkpoint.json) and the [saved run](../../examples/osm/dossiers/osm/results/operations/stop/validity.json).
+The standing check names `model: "stop"`. Its [shared mapping](../../examples/osm/dossiers/osm/starts/checkpoint.json) includes `"CURRENT": "current"`. Follow that one value through the [recorded inputs](../../examples/osm/observations/checkpoint.json) and the [saved run](../../examples/osm/dossiers/osm/results/operations/stop/validity.json).
 
 | Location | Value | Role |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ The standing check names `model: "stop"`. Its [shared mapping](../../examples/os
 | `result.report.trace[0].state.current` | `714999886` | Initial state actually reached by `Oracle::checkpoint` |
 | `result.report.trace[1].state.current` | `714999886` | Value preserved after `Oracle::stop` |
 
-The binding supplies a constant. The [initial action](../../examples/osm/dossiers/osm/spec/osm.spock#L38-L54) determines how it enters the state. [Another initializer](../../examples/osm/dossiers/osm/spec/osm.spock#L56-L77) overrides both prices. A `mapping` records which initializer was intended. The separate `startTrace` checks whether the selected model admits the supplied fields together at the start. Direct execution of the unmodified `stop` model with its defaults would test a different starting state.
+The binding supplies a constant. The [initial action](../../examples/osm/dossiers/osm/spock/osm.spock#L38-L54) determines how it enters the state. [Another initializer](../../examples/osm/dossiers/osm/spock/osm.spock#L56-L77) overrides both prices. A `mapping` records which initializer was intended. The separate `startTrace` checks whether the selected model admits the supplied fields together at the start. Direct execution of the unmodified `stop` model with its defaults would test a different starting state.
 
 ## Reading a model with an agent
 
@@ -93,18 +93,18 @@ Keep generated paths distinct from measured events. `spock trace gen` samples th
 
 ## State and step properties
 
-A state property takes a state and returns a Boolean. A step property takes the state before an action and the state after it. The [controls model](../../examples/osm/dossiers/osm/spec/osm.spock#L358-L366) uses both.
+A state property takes a state and returns a Boolean. A step property takes the state before an action and the state after it. The [controls model](../../examples/osm/dossiers/osm/spock/osm.spock#L358-L366) uses both.
 
 | Declaration | Example | What would refute it |
 | --- | --- | --- |
-| `invariants` | [`Oracle::reads_agree`](../../examples/osm/dossiers/osm/spec/osm.spock#L92-L101) relates read results to permission and stored validity. | A reachable state where an unauthorized reader obtains a quote |
-| `step_properties` | [`Oracle::control_effects`](../../examples/osm/dossiers/osm/spec/osm.spock#L184-L198) compares the administrative call's effects with the preceding state. | A rejected call changing either buffer |
+| `invariants` | [`Oracle::reads_agree`](../../examples/osm/dossiers/osm/spock/osm.spock#L92-L101) relates read results to permission and stored validity. | A reachable state where an unauthorized reader obtains a quote |
+| `step_properties` | [`Oracle::control_effects`](../../examples/osm/dossiers/osm/spock/osm.spock#L184-L198) compares the administrative call's effects with the preceding state. | A rejected call changing either buffer |
 
-A guard such as `require self.ward` would exclude the unauthorized call entirely. The [modeled stop action](../../examples/osm/dossiers/osm/spec/osm.spock#L103-L119) instead admits the attempt and records `reverted` and `last` so the step property can inspect the refusal. Those two fields represent call outcomes. They have no corresponding storage slot.
+A guard such as `require self.ward` would exclude the unauthorized call entirely. The [modeled stop action](../../examples/osm/dossiers/osm/spock/osm.spock#L103-L119) instead admits the attempt and records `reverted` and `last` so the step property can inspect the refusal. Those two fields represent call outcomes. They have no corresponding storage slot.
 
 ## Temporal properties
 
-The [repayment specification](../../tests/fixtures/allocator/repayment.spock#L71-L85) uses one state predicate, `Buffer::settled`, in three temporal formulas.
+In the repayment example, a funder can decline each request even when another request remains possible. The [repayment specification](../../tests/fixtures/allocator/repayment.spock#L71-L85) uses one state predicate, `Buffer::settled`, in three temporal formulas.
 
 | Formula | Required behavior |
 | --- | --- |
@@ -124,12 +124,13 @@ Use a setup action only when that choice belongs in the question. Count the extr
 
 ## Paths in a native report
 
-Spock records different paths for different kinds of evidence. These paths are relative to `result.report`.
+The `distinct` count measures states explored during the search. A returned trace records one path or part of a path. It may revisit a state and can leave out entire branches. The following fields are relative to `result.report`.
 
 | Evidence | Location and interpretation |
 | --- | --- |
 | [Promotion witness](../../examples/osm/dossiers/osm/results/updates/seed/first_two.json) | `witnesses[0].trace` contains the initial state, a valid sample, a wait and another valid sample. The top-level `trace` is empty. |
 | [Counterexample](../../examples/osm/dossiers/osm/results/operations/stop/validity.json) | `trace` contains the initial state and the action leading to the invariant violation. `outcome.name` identifies the failed invariant. |
+| [Branching counterexample](../../examples/pool/dossiers/pool/results/claims/payment/short.json) | `trace_kind` is `branching_prefix`. The pool search counts three states. The trace contains the initial state, where no continuation can pay the full claim. The [balance table](../tutorials/read-a-dossier.md#3-check-whether-a-different-order-could-pay-in-full) reconstructs the other possibilities from the rules. |
 | [Trace match](../../examples/osm/dossiers/osm/results/quotes/read/observed.json) | `trace` names the input file. `behavior` contains the reconstruction. A row's `line` connects it to a supplied observation. A null line marks an inferred step. |
 | [Repeating path](../../tests/allocator.test.ts#L26-L42) | `back_to` names the state revisited and `back_step` identifies the closing action. In the progress case, declining returns to state 0 and permits another request. |
 
@@ -153,4 +154,4 @@ For a fee calculation, compare the implementation on both sides of a rounding th
 
 **Explore** can read saved results without Spock. **Investigate** can run a temporary trial to challenge one premise. For a durable change, ask **Author** or **Investigate** to preview which results would be replaced, including shared references. A rerun leaves implementation, operational and reasoning assessments for **Review**. For an argument about arbitrary payment sizes, see [the separate Lean workflow](../how-to/prove.md).
 
-Dossier 0.5.1 uses Spock 0.18.0. For language syntax, an agent can consult `spock skill` from that version. For the exact limits, acceptance rules and optional model details, see [execution and results](results.md). The [scope of a result](../explanation/evidence.md) explains what a completed search can establish about the protocol.
+Dossier 0.5.5 uses Spock 0.18.0. For language syntax, an agent can consult `spock skill` from that version. For the exact limits, acceptance rules and optional model details, see [execution and results](results.md). The [scope of a result](../explanation/evidence.md) explains what a completed search can establish about the protocol.

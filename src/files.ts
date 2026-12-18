@@ -6,15 +6,34 @@ import { dirname, join, resolve } from "node:path";
 // One synchronous load shares reads across checks. Record absent files too, so
 // adding a result, previously missing input or native import invalidates a snapshot.
 export type Stamps = Map<string, string>;
-type Reading = { root: string; stamps: Stamps; text: Map<string, string> };
+type Reading = {
+  root: string;
+  stamps: Stamps;
+  text: Map<string, string>;
+  hashes: Map<string, string>;
+  citations: Map<string, string>;
+};
 let active: Reading | undefined;
 
 export function readOnce<T>(root: string, fn: () => T): { value: T; stamps: Stamps } {
   const previous = active;
-  if (active?.root !== root) active = { root, stamps: new Map(), text: new Map() };
+  if (active?.root !== root) {
+    active = { root, stamps: new Map(), text: new Map(), hashes: new Map(), citations: new Map() };
+  }
   const { stamps } = active;
   try { return { value: fn(), stamps }; }
   finally { active = previous; }
+}
+
+// Repeated citations use the same pin, checkout and lines within a load.
+// The first resolution still watches every dependency, including missing files.
+export function citationDigest(root: string, ref: string, compute: () => string): string {
+  const cache = active?.root === root ? active.citations : undefined;
+  const known = cache?.get(ref);
+  if (known) return known;
+  const result = compute();
+  cache?.set(ref, result);
+  return result;
 }
 
 // Only digest-named source blobs may appear in the stamp set under .scratch.
@@ -154,6 +173,15 @@ export function replace(root: string, path: string, text: string): void {
 }
 
 export function digest(data: unknown): string {
+  // Many checks share identical evidence text. Cache it for this load only.
+  // Objects can mutate between calls, so always serialize them again.
+  if (typeof data === "string" && active) {
+    const saved = active.hashes.get(data);
+    if (saved) return saved;
+    const hash = createHash("sha256").update(JSON.stringify(data)).digest("hex");
+    active.hashes.set(data, hash);
+    return hash;
+  }
   const stable = JSON.stringify(data, (_, value) => value && typeof value === "object" && !Array.isArray(value)
     ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a === b ? 0 : a < b ? -1 : 1))
     : value);

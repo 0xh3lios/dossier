@@ -1,16 +1,16 @@
 # Coverage and the next useful check
 
+A payment model can debit the correct amount on every transfer and still overstate what the beneficiary receives. If the token collects a fee that the model omits, the reviewer needs to check the recipient’s balance separately.
+
 [Documentation](../README.md) · [Develop a codebase dossier](../how-to/commission.md) · [Coverage goal fields](../reference/records.md#coverage-goals)
 
-An agent finishes a search and reports that every selected check passed. How much of the protocol can the next agent take as settled?
+Coverage depends on the question. A counterexample can settle a proposed guarantee in one execution. A much larger search can leave the same guarantee open if it excludes the decisive action.
 
-The useful unit of progress is a conclusion another reader can reuse with its limits intact. A counterexample can settle a question completely. A thousand successful checks can leave a question untouched if they all exclude the relevant action.
-
-For a full module, progress also includes what the next agent can **execute**. A queue can document funding and payment, and even have separate checks for both, while each check constructs its own balance. A later question about a payment immediately after funding would still require new accounting code. [Sharing the balance and both operations](../how-to/compose.md) lets the next agent concentrate on the order, amount and property.
+For a full module, progress also includes what the next agent can **execute**. If funding and payment each use a separate balance, the next author must rebuild the accounting to try a withdrawal immediately after funding. [Sharing the balance and the two operations](../how-to/compose.md) lets that author concentrate on the new sequence.
 
 ## Three different gaps in one dossier
 
-The [oracle dossier](../../examples/osm/dossiers/osm/dossier.json) contains a behavior about reading prices, a separate behavior about changes to reader permission and a broader goal about administrative interventions. Their scopes overlap.
+Consider a promise that a consumer can keep reading a price. The [oracle dossier](../../examples/osm/dossiers/osm/dossier.json) contains a behavior about reading prices, a separate behavior about changes to reader permission and a broader goal about administrative interventions. Their scopes overlap.
 
 | Selection | What a reader finds | What is still open |
 | --- | --- | --- |
@@ -26,7 +26,18 @@ The hardest gap to see is an omission from the inventory itself. If nobody had d
 
 An inventory can also miss a gap *within* a behavior. A witness that the queue can pay one claim leaves open whether it pays every eligible claim by the deadline. Even a current, reviewed result for the first statement leaves the second question unanswered.
 
-A behavior can have multiple checks. A check can select several native properties, including witnesses that make an invariant meaningful. The run returns one verdict. Counts of behaviors, check addresses or native properties measure different things. To decide what is settled, [match each material assertion to its evidence](../how-to/review.md#review-what-a-reader-could-rely-on). The first check clears the empty-list diagnostic. It cannot settle an assertion absent from its properties.
+A behavior can have multiple checks. A check can select several native properties, including witnesses that make an invariant meaningful. The run returns one verdict. Counts of behaviors, check addresses or native properties measure different things. To decide what is settled, [match each material assertion to its evidence](../how-to/review.md#review-what-a-reader-could-rely-on). A saved check can clear a warning about missing checks while leaving an important statement untested.
+
+The [pool](reading.md) illustrates a second distinction. The funded payment has a concrete execution. The unfunded proposition is refuted because all three reachable states leave a debt outstanding. Neither tells us how much a deployed pool holds today.
+
+| A reader sees | What remains to establish |
+| --- | --- |
+| **Open** beside a claim | A missing observation, rule or other premise named in the gap |
+| **Challenged** beside a claim | Whether the counterevidence applies to the exact conditions under discussion |
+| **Needs review** beside a result or its use | Whether the changed inputs still justify that inference |
+| A current, linked result | Whether the account omits a material operation or a stronger promise someone might infer |
+
+Use the dossier’s behavior filters to find the first two. Use **Changes** for work that needs review. The last judgment requires comparing the account with the implementation and the decisions at stake.
 
 ## States and transitions carry different information
 

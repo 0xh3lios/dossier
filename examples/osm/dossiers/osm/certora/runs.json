@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "runs": [
+    {
+      "id": "pause",
+      "title": "Oracle permissions and quote validity",
+      "provenance": "Written for this dossier from the OSM source, its public interface and the distinction between stopping and clearing. The project supplies its own feed interface.",
+      "version": "8.22.0",
+      "compiler": "Solidity 0.5.12 · optimizer disabled",
+      "recorded": "2026-12-17",
+      "source": "src/osm.sol",
+      "dependencies": [
+        "certora/value.sol"
+      ],
+      "spec": "certora/Pause.spec",
+      "config": "certora/pause.conf",
+      "report": "results/certora/pause/output.json",
+      "reportHash": "91e40d70ede273654be4586f95f8439ac03a102280829290631a1fc70b4a3884",
+      "inputs": "results/certora/pause/inputs.json",
+      "inputsHash": "b8497e6ab998cbdf57a6635bd08a32a905164e91ff0e5ef7a8575d421375b6d9",
+      "assumptions": [
+        "Both quote rules select a ward and a permitted reader making zero-value calls. The same address can fill both roles. The stop authority rule leaves the caller and call value free.",
+        "The initial getters in quotesAfterStop must succeed. Neither quote has to carry a valid price. The selector 0xac4c25b2 selects void()."
+      ],
+      "limits": [
+        "The local Prover 8.22.0 build reports 86fda496a8.dirty. Basic rule sanity and separate assertions were enabled. Each assertion about returned data requires a successful call.",
+        "No rule calls poke() or reads an external feed. The results cover this source with the supplied interface. Deployment identity, current permissions and the next keeper action require separate evidence."
+      ],
+      "rules": [
+        {
+          "name": "stopAuthority",
+          "title": "Only a zero-value call from a ward stops updates",
+          "kind": "rule",
+          "lines": "L9-L18"
+        },
+        {
+          "name": "quotesAfterStop",
+          "title": "Stopping preserves both quotes and the reader’s access",
+          "kind": "rule",
+          "lines": "L20-L42"
+        },
+        {
+          "name": "quotesAfterVoid",
+          "title": "Clearing stops updates and invalidates both quotes",
+          "kind": "rule",
+          "lines": "L45-L63",
+          "methods": [
+            "void()"
+          ]
+        }
+      ]
+    }
+  ]
+}

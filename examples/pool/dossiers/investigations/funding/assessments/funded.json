@@ -3,8 +3,8 @@
     "address": "investigations/funding/funded",
     "implementation": {
       "inputs": {
-        "@model": "f3a3224bad4cd98069c4cbbeca032a0462e9171fa85d8d337eb83a2be948bc2d",
-        "@context": "54e8c50dc13fdf76048fb6607b6a753d4e9a8800cc68dfd316ae9b2452a3a96a",
+        "@model": "45e2ad3f6567b3ea37da4fbf0f1a9d807b7c7066edb32dd21e7176e5ab898ded",
+        "@context": "f3d2084e241f48beb9bd07f09a952a24c9cf4179dd5c506690783f3a604e253e",
         "@claim": "e85d3d52f785b1aeba845fffc5a67c6f4c53688ced8154a5e8ec61ec9677464a",
         "source:pool.mjs": "8226c7a97c80a771cc14669c887d92b19e14a2ff58100c88042342b6bf8c3f0c",
         "evidence:pool.mjs": "1d67dc92a56aa1494567fc81a97fe3484c4195e8341d3c7064fa40ee6c6e1416",
@@ -13,42 +13,42 @@
       },
       "engine": "0.18.0",
       "basis": "I checked Pool.pay and replayed exercise.mjs with release(1), contribute(1) and pay(2). The request consumes both free units, reduces the two-unit claim to zero and leaves the reservation untouched. Pool::once limits this search to one contribution. The implementation allows more.",
-      "assessedAt": "2026-12-15T16:03:46.808Z",
-      "outcome": "9af1ff9d973feb15e16c74c317d93cd5385b8dd2e0f4d7477ba9bdbca464c767"
+      "assessedAt": "2026-12-17T21:36:17.981Z",
+      "outcome": "c6e8a40ee065743591872ff6d7be013fc84721fa6b90f55f138b4432307e9912"
     },
     "operation": {
       "inputs": {
-        "@model": "f3a3224bad4cd98069c4cbbeca032a0462e9171fa85d8d337eb83a2be948bc2d",
-        "@mapping:dossiers/pool/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
+        "@model": "45e2ad3f6567b3ea37da4fbf0f1a9d807b7c7066edb32dd21e7176e5ab898ded",
+        "@mapping:dossiers/pool/starts/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
         "@snapshot:balance.json": "9591dc9bdc382746b65462900038d57b7de6fb828b9867741336079386b17c4e",
         "@claim": "e85d3d52f785b1aeba845fffc5a67c6f4c53688ced8154a5e8ec61ec9677464a",
         "@startTrace:start.jsonl": "ed8bf174682215b3b33148d2060d707510e25fa67efc904de74059bd63a739a8",
         "evidence:observation.json": "aa960e717865f0d36b40307226890581b6c609b56c181dbdb2f832a0b4cfde93",
         "evidence:calculate.mjs": "372dd69eb66c12642690859ef0bf72bcc1afff4748a7ac03803e72890bb48cf0",
         "evidence:exercise.mjs": "0bd5aaf33e23af9dcde2b2a5a76f85d15fbb4f82c513e392875cb2ff85db937a",
-        "@replay": "964871c31a407ebf39b0a858403855376dc57eb6e612edcef427eac254a80b1c"
+        "@replay": "0e0dfa6158ed06dc59ad4fc2b710b6dff207eb9ca817b8c45517a2d757f0f5a3"
       },
       "engine": "0.18.0",
       "basis": "Both raw decimal amounts exceed safe integer precision. BigInt subtraction leaves one locked unit. The JavaScript getter independently matches the three bound balances at Pool::open. The fourth field tracks a modeled choice. No deployment was observed.",
-      "assessedAt": "2026-12-15T16:03:46.809Z",
-      "outcome": "9af1ff9d973feb15e16c74c317d93cd5385b8dd2e0f4d7477ba9bdbca464c767"
+      "assessedAt": "2026-12-17T21:36:17.984Z",
+      "outcome": "c6e8a40ee065743591872ff6d7be013fc84721fa6b90f55f138b4432307e9912"
     },
     "reasoning": {
       "inputs": {
-        "@model": "f3a3224bad4cd98069c4cbbeca032a0462e9171fa85d8d337eb83a2be948bc2d",
+        "@model": "45e2ad3f6567b3ea37da4fbf0f1a9d807b7c7066edb32dd21e7176e5ab898ded",
         "evidence/pool/balance": "8a16880e45482991a4309395e2fb98d4e441dc41ffe4610cc7f96e0f5d44ad47",
         "evidence/pool/exercise": "fc0939063c4a9f8109853afae0e49213870e9f5046dcb5fb3b1c4f46a04f757b",
         "@support": "c7d14bf062b7e23bb1d2b2ba6c9aceb3332dacc97d5beed9c60be67a046594d3",
         "@claim": "e85d3d52f785b1aeba845fffc5a67c6f4c53688ced8154a5e8ec61ec9677464a",
-        "@context": "54e8c50dc13fdf76048fb6607b6a753d4e9a8800cc68dfd316ae9b2452a3a96a",
-        "@mapping:dossiers/pool/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
+        "@context": "f3d2084e241f48beb9bd07f09a952a24c9cf4179dd5c506690783f3a604e253e",
+        "@mapping:dossiers/pool/starts/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
         "@snapshot:balance.json": "9591dc9bdc382746b65462900038d57b7de6fb828b9867741336079386b17c4e"
       },
       "engine": "0.18.0",
       "basis": "The funded execution agrees with the witness for each of the three actions. It establishes one path with a willing contributor. The request alone does not establish capacity and no actor is obliged to act.",
-      "assessedAt": "2026-12-15T16:03:46.810Z",
-      "outcome": "9af1ff9d973feb15e16c74c317d93cd5385b8dd2e0f4d7477ba9bdbca464c767"
+      "assessedAt": "2026-12-17T21:36:17.984Z",
+      "outcome": "c6e8a40ee065743591872ff6d7be013fc84721fa6b90f55f138b4432307e9912"
     }
   },
-  "checksum": "d4eaaa4967633fb00da7e75bd6bc193e23688bdebaf4f6c4f1cbe7280bfed907"
+  "checksum": "eb889b940c0640d18deb7103e60d8b7a2e4429e32a6b44ca8938443a6b4fa083"
 }

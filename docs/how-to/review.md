@@ -1,28 +1,36 @@
-# Review a change
+# Review what still applies
 
-[Documentation](../README.md) · [Evidence semantics](../explanation/evidence.md) · [Result fields](../reference/results.md)
+Suppose an oracle upgrade makes a price read revert while updates are stopped. The earlier investigation distinguished a valid price from one marked invalid. A caller that receives no price at all can follow a third path. Identify which conclusions about the earlier implementation still apply to the upgrade.
 
-For a complete module, [identify the claims](#review-what-a-reader-could-rely-on) before testing the handoff. For a change, give [Review](../../skills/review/SKILL.md) the diff and the last answer someone relied on.
+[Read the original comparison](explore.md#inspect-the-oracle-comparison) · [Result states](../reference/results.md) · [Review skill](../../skills/review/SKILL.md)
 
-> Review the new reader guard against our saved quote withdrawal decision. Which parts still hold, which findings need to be reconsidered and what is the smallest test that would settle the discrepancy? Leave results and assessments untouched.
-
-Look for separate judgments about the model, code, checkpoint and decision. If a decision needs to remain reproducible, [freeze it](investigate.md#freeze-a-comparison) before editing. If the inputs have already changed, recover the old revision in a separate checkout.
-
-If membership changed, check the [reading outline](workspace.md#curate-the-dossier-outline) with `navigation --check`. Try finding the new mechanism without using its file path. Report a misplaced dossier separately from a claim that lacks support.
+> Review the quote withdrawal decision after a change to the reader guard. Use the saved evidence first. Identify which statements survive, which must be withdrawn and the smallest new test that would resolve each uncertainty.
 
 ## Review what a reader could rely on
 
-Read the implementation, interface and behavior description first. Include refusals, unchanged fields and implied commitments. Derive the decision a reader might take from each sentence. Then open the checks. A useful challenge is to find a sentence that could be false even if all the listed results hold.
+Before opening the result list, read the behavior and the implementation. Write down what someone making this decision could reasonably rely on. A reader comparing prices may already be assuming that the call succeeds. Compare your list with the propositions and look for a sentence that could become false even if every current check passed.
 
-1. Compare each material sentence with the actual native property. Check its direction, quantifier, starting states, action choices, clock and horizon. Does the modeled refusal reach the call? Could an authorized caller still fail? Would reversing the order change the result?
-2. Follow any supporting proof, calculation, concrete run or observation to its premises. Try the adjacent boundary or an adverse schedule. A single refused call demonstrates possibility. To establish what happens on every refusal, inspect the property over the full set of admitted attempts.
-3. Identify what the evidence establishes or refutes within bounds. Distinguish inferences, assumptions and open questions. Keep each supported answer, including a narrow rule settled by a single check. For unsupported wording, propose the smaller claim, a separate check or a concrete gap in the owner’s goal.
+| Reader’s inference | Review obligation |
+| --- | --- |
+| The user can perform the action. | Distinguish permission, timing, available funds, external calls and an actual success. |
+| Refusal leaves the balance intact. | Admit a refused attempt. Compare all relevant fields, including writes in a caller or callee, before and after rollback. |
+| A retry can resolve the request. | Find a feasible sequence from the same claim. Confirm who still has to act. |
+| The funds always suffice. | Check every relevant debit, rounding case and competing use covered by the quantifier. |
+| A change to the rules explains an observed outcome. | Confirm the deployment and revision, evidence of the event and competing explanations. |
 
-For example, a transfer can be possible while an operator can also leave it unpaid. A passing transfer witness and a current implementation review can support the former. A promise of payment needs its own evidence about schedules and progress. [Compare the pool results](compose.md#give-the-two-answers-separate-addresses) for a case where two answers differ under identical starting conditions.
+Give each independent conclusion a [stable statement](author.md#give-each-claim-the-evidence-it-needs). A single narrow claim can have sufficient evidence. An invariant, a step property and three witnesses can still leave its converse open. Record the unresolved part as a `gap` or remaining coverage item.
+
+## Inspect the evidence in its own terms
+
+- **Code & verification.** Open the cited source and the independent execution test. For [Certora](verification.md), confirm the dossier owns the CVL and supporting inputs. Check the selected build, method set, revert handling, assumptions, sanity checks and any invariant prerequisites. Match each assertion to the proposition. A borrowed report remains a reference.
+- **Models & proofs.** Identify the state and operation, then the environment that invokes it. Read the initializer, actual choices, stopping condition, bounds and property. A static call needs a witness before you can say the order occurred. For [Lean](prove.md), inspect the declaration, assumptions, axiom basis and mapping to the claim.
+- **Operations.** Match the installation, block and raw data. Recompute the decisive quantity. Check the values the initializer actually retained, omitted inputs and the scope of any replay. A recorded starting point can still lead to several futures.
+
+A citation’s role matters. A concrete example can illustrate an implementation claim and a model can challenge a stronger one. If a proposition depends on another premise the tool never checked, make it explicit. Distinguish the **recorded outcome** from the **current judgment** that it applies.
 
 ## Test the executable account
 
-Pick a sequence the author did not demonstrate. For example, [release part of a balance and pay twice](compose.md). Give the next agent the workspace and ask for the amount left after each call. Check what they had to write.
+If the change affects a shared operation, try a sequence the author did not demonstrate. In the oracle, stop updates, try to read, restart and read again. Keep the caller fixed. Can another agent run that sequence using the existing operations? For a worked accounting example, [release part of a balance and pay twice](compose.md).
 
 - A new initial amount, schedule or property can answer a new question. A second ledger or a copied guard raises a maintenance question. Which definition owns the rule and which checks reopen when it changes?
 - Follow caller identity, units and amounts through the actual operations. Look for a sample value embedded in a guard, an assumed permission, a missing refusal or a step inserted inside an atomic transaction. Compare intermediate states and returns with a separate implementation run.
@@ -32,7 +40,7 @@ Review the [coverage goal](author.md#maintain-a-coverage-goal) against the inter
 
 ## Locate the affected records
 
-These read-only lookups trace a citation to a decision in the bundled example. In your project the agent follows the paths and addresses returned by `related`.
+These read-only lookups trace a citation to a decision in the bundled oracle **before** the hypothetical upgrade. In your project the agent follows the paths and addresses returned by `related`.
 
 ```sh
 bin/dossier --root examples/osm related file:src/osm.sol
@@ -52,7 +60,9 @@ Inspect changes outside cited ranges, especially modifiers, imports and inherite
 
 | Change | Evidence to inspect | Work to repeat |
 | --- | --- | --- |
-| Source, local exercise or revision | Guards, state writes, return values and reverts | Reproduce the changed branch and review implementation correspondence |
+| Source, execution test or revision | Guards, state writes, return values and reverts | Reproduce the changed branch and review implementation correspondence |
+| CVL, helper, selected case or build premise | Retained native inputs, effective configuration, filtered signatures and assumptions | Review the changed obligation. Reproduce and [retain the selected verification](verification.md#retain-the-run) from the owned project. |
+| Shared operation or its description | Native inputs, component, callers and dependent environments | Refresh [the compiler inventory](../reference/models.md#compiler-inventory) after executable edits. Rerun affected checks. A description-only edit needs an editorial review. |
 | Installation, block provenance or raw measurements | Address, block identity, original reads and decoder | Reconcile the operational assessment even if bound values are identical |
 | `startTrace` alone | Latest getters, recorded fields, compatibility and any `start.issues` | Reproduce the input, rerun the check for fresh replay evidence and review operation. The primary result and implementation review can still apply. |
 | Model, imports, extension, primary trace, run settings or bound values | Executable inputs, search boundary and previous trace | Rerun affected checks and review the new results |
@@ -61,9 +71,11 @@ Inspect changes outside cited ranges, especially modifiers, imports and inherite
 
 For a shared mapping, inspect `related file:<path>` for every dependent check. Compare its declared initializer with the one Spock used. Follow the selected values through the initializer, including any changes after construction. Inspect `groupIssues` on dependent investigations. A matched `sameBindings` group can still differ in model rules. [Compare the variants](explore.md#find-a-model-worth-reusing) before carrying over a conclusion.
 
-For the getter change, exercise each getter independently after the stop. Distinguish a revert from a successful read with a false validity flag. One getter can revert while another returns the same stored price.
+For the getter change, try each getter independently after the stop. One can revert while another returns the same stored price. Compare each result with the model’s rule for that getter. Testing every call can confirm the discrepancy. Before renewing the assessment, reconcile the rule with the revised guard or explicitly restrict the claim to the earlier implementation.
 
-Read `applicability.implementation`, `applicability.operation` and `applicability.reasoning` separately. Follow each [support link](../reference/evidence.md#support-links) to its assumptions and current receipt. A missing layer supplies no support. Report changed inputs, surviving evidence and the smallest independent exercise needed to resolve each discrepancy. A review can end here.
+A read-only review can stop here. Report the surviving conclusion, the call that distinguishes the revisions and the rule that needs attention. The following steps describe how to test and record a correction.
+
+Read `applicability.implementation`, `applicability.operation` and `applicability.reasoning` separately. Follow each [support link](../reference/evidence.md#support-links) to its assumptions and current receipt. A missing layer supplies no support. Report changed inputs, surviving evidence and the smallest independent test needed to resolve each discrepancy. A review can end here.
 
 ## Challenge the proposed correction
 
@@ -75,7 +87,7 @@ Ask for a narrower account before saving anything.
 
 > Show which caller and which getter the new guard affects. Compare a returned valid quote, a returned invalid flag and a revert. Identify the observation that distinguishes each case. Explain what the original property would report for a revert.
 
-The [oracle invariant](../../examples/osm/dossiers/osm/spec/osm.spock#L320-L329) requires a completed request to succeed and leave the oracle stopped. The reader’s next `peek()` must return a quote with a false validity flag. The branch with no quote returned fails that requirement. A new guard can prevent a successful read and still leave the original proposition false. Changing the title to “the reader cannot use the quote” would also change the question.
+The [oracle invariant](../../examples/osm/dossiers/osm/spock/osm.spock#L320-L329) requires a completed request to succeed and leave the oracle stopped. The reader’s next `peek()` must return a quote with a false validity flag. The branch with no quote returned fails that requirement. A new guard can prevent a successful read and still leave the original proposition false. Changing the title to “the reader cannot use the quote” would also change the question.
 
 Exercise the revised getter with the existing caller and both stopped and running states. Record the precise return or error. If callers handle a revert differently from an invalid flag, add a separate property for the effect on the consumer. Keep the earlier finding tied to its original revision.
 
@@ -83,7 +95,7 @@ Exercise the revised getter with the existing caller and both stopped and runnin
 
 For an authorized update, reconcile the implementation or measurement first. If executable inputs changed, run `check <address>`. Check the full trace and verify that a refused action remains reachable. Running `check` on an investigation or one of its checks also refreshes the referenced checks.
 
-Record only the layer supported by the review. Set `workspace` to the project root, `address` to one exact check and `basis` to your explanation of the evidence. Include the revision or checkpoint, the independent exercise, the decisive observation and its limits.
+This command records a judgment about a **Spock check**. Review a CVL rule at its native declaration and retain its own report. Record only the layer supported by the review. Set `workspace` to the project root, `address` to one exact check and `basis` to your explanation of the evidence. Include the revision or checkpoint, the independent test, the decisive observation and its limits.
 
 ```sh
 bin/dossier --root "$workspace" assess "$address" --layer implementation --basis "$basis"

@@ -128,7 +128,18 @@ export type Path = {
   backStep?: unknown;
 };
 
-export function modelPaths({ report, status }: Pick<Result, "report" | "status">) {
+type PathResult = Pick<Result, "report" | "status">;
+
+// A failed branching property can depend on every continuation from a state.
+// Only the native marker distinguishes its prefix from a short linear path.
+export function hasBranchingPrefix(result?: PathResult) {
+  if (result?.status !== "violated" || result.report.trace_kind !== "branching_prefix") return false;
+  const { trace } = result.report;
+  return Array.isArray(trace) && trace.length > 0 && trace.every(step => fields(step) && fields(step.state));
+}
+
+export function modelPaths(result: PathResult) {
+  const { report, status } = result;
   const paths: Path[] = [];
   function add(title: string, steps: unknown, owner: Fields, reconstructed = false) {
     // A trace-mode report stores a file name in trace and native states in behavior.
@@ -138,7 +149,9 @@ export function modelPaths({ report, status }: Pick<Result, "report" | "status">
       backTo: returnIndex(steps, owner), backStep: owner.back_step });
   }
   const title = status === "violated" ? "Model counterexample" : "Model path";
-  add(title, report.trace, report);
+  const prefixTitle = Array.isArray(report.trace) && report.trace.length === 1
+    ? "Starting state where the property fails" : "Path to the state where the property fails";
+  add(hasBranchingPrefix(result) ? prefixTitle : title, report.trace, report);
   add(status === "diverges" ? "Matching prefix" : status === "matches" ? "One matching model path" : title,
     report.behavior, report, true);
   if (Array.isArray(report.witnesses)) {

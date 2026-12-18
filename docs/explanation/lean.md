@@ -1,8 +1,6 @@
 # Lean proofs and the limits of a search
 
-[Documentation](../README.md) · [The scope of a result](evidence.md) · [Prove a rule](../how-to/prove.md)
-
-A pool owes two units and has one. Spock can explore every order of release and payment in the [pool model](../../examples/pool/dossiers/pool/pool.spock). The search visits three states. None clears the claim.
+The [withdrawal pool](reading.md#one-behavior-four-propositions) owes two units and has one. Spock explores the orders of release and payment allowed by the [model](../../examples/pool/dossiers/pool/spock/pool.spock). None of the three reachable balances clears the debt.
 
 Now scale the claim to a trillion units and keep the shortfall at one. The original search covered a different balance. Exploring every installment size would distinguish billions of payments that have the same effect on the shortfall.
 
@@ -19,7 +17,9 @@ paid so far + min(locked + free, still due)
 
 If total resources supplied fall short of the initial claim, some debt remains. **No partition or ordering of payments can close that gap.** The capacity on the left includes funds that still need releasing. It gives no deadline for payment.
 
-The starting balance still needs evidence. The [example calculator](../../examples/pool/calculate.mjs) subtracts a reservation of 10²⁷ from a gross balance of 10²⁷ + 1 using exact integers. That leaves one releasable unit. Evaluating the Lean definition on the resulting balances gives an exact answer for one sequence. The proof covers every sequence under the same rules.
+The proof takes the starting balance as given. To apply it we need to establish that balance separately. The [example calculator](../../examples/pool/calculate.mjs) subtracts a reservation of 10²⁷ from a gross balance of 10²⁷ + 1 using exact integers. That leaves one releasable unit. Evaluating the Lean definition on the resulting balances gives an exact answer for one sequence. The proof covers every sequence under the same rules.
+
+[Change the reservation by one](../tutorials/capacity.md) to see when the same theorem gives a different funding answer. To work on your own rule, see [Prove a rule and review where it applies](../how-to/prove.md).
 
 ## A smaller model needs a reason
 

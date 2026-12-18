@@ -26,7 +26,7 @@ const clear = "investigations/withdraw/clear";
 const manifest = "dossiers/osm/dossier.json";
 const inquiry = "dossiers/investigations/withdraw/investigation.json";
 const source = "src/osm.sol";
-const spec = "dossiers/osm/spec/osm.spock";
+const spec = "dossiers/osm/spock/osm.spock";
 const checkpoint = "observations/checkpoint.json";
 const trace = "observations/peek.jsonl";
 

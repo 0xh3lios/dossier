@@ -1,4 +1,4 @@
 interface:
   display_name: "Author a Dossier"
-  short_description: "Build shared rules and test the claims readers rely on"
-  default_prompt: "Use $author to develop a full dossier for this module, check its independent claims and show what remains open."
+  short_description: "Document mechanisms and the claims a reader can test"
+  default_prompt: "Use $author to develop a full dossier for this module. Follow an important operation through success and refusal, cover the interface and leave the shared rules ready for a new question."

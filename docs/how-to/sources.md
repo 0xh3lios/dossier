@@ -1,12 +1,18 @@
 # Cite and verify implementation sources
 
-[Documentation](../README.md) · [Workspace setup](workspace.md) · [Record formats](../reference/records.md)
+A change to the caller guard can alter who may stop a price feed even if the body of `stop()` stays identical. Locate the revision behind the claim and cite both the guard and the operation. Ask [Workspace](../../skills/workspace/SKILL.md) to find the copy the project already maintains.
 
-Ask [Workspace](../../skills/workspace/SKILL.md) to locate the maintained code and verify what the project already cites.
+[Documentation](../README.md) · [Workspace setup](workspace.md) · [Record formats](../reference/records.md)
 
 > Find the exact oracle revision used by this decision. Show me the cited guard, its source location and every check that relies on it. Report missing files or mismatches before changing any pins or caches.
 
-Expect a project path or a reviewed external revision and file digest. Keep one maintained copy. If a file is unavailable, ask [Review](review.md) which conclusions still have support.
+If the file is already part of the project, [cite it directly](#cite-code-in-the-project). For another repository, [pin the revision and file digest](#pin-code-from-another-repository). In either case, [link the build to a deployment](#establish-the-link-to-a-deployment) before making a claim about an address.
+
+## Distinguish a source from a reference
+
+Use the implementation itself to resolve how a call behaves. Use deployment records and observations to identify what ran and what was measured. Keep those citations direct. An audit, upstream test or prior specification can identify a case worth examining. Express that case in the dossier, with its own conditions and evidence.
+
+For [Solidity verification](verification.md), write the CVL, configuration, harnesses and helpers inside `certora/`. Only the selected implementation and its actual Solidity dependencies come from the source project. The staging command resolves these files at their pinned identities. A previous report can inform the review without becoming a result on the current build.
 
 ## Cite code in the project
 
@@ -71,7 +77,7 @@ Reserve `@alias/path` for source citations. Keep specifications, imports, traces
 
 ## Inspect and populate the offline cache
 
-Workspace can inspect the registry or select one alias. Neither command fetches files or writes to the workspace.
+Set `workspace` to the absolute path of the project containing the registry, and run these commands from the plugin directory. The first lists all registered sources. The second inspects just `oracle`. Both leave the workspace untouched and work offline.
 
 ```sh
 bin/dossier sources --root "$workspace"
@@ -136,4 +142,4 @@ Commit the registry and citations. A fresh clone needs access to the configured 
 
 Use separate aliases for the two revisions if both must be cited. Preview the proposed citation changes in the project diff. Check that a range still points at the intended function in the new file. Moving a modifier while leaving the public function unchanged can invalidate an earlier explanation.
 
-Run the same boundary exercise against both revisions with the same caller and initial state. If the expected call now reverts, show the trace through the revised guard. Ask [Review](review.md) to distinguish the source change from any change to the model or deployment. A shared model may continue to describe one revision while losing correspondence with the other.
+Run the same call against both revisions with the same caller and initial state. For the oracle, test both an authorized caller and one without permission. If the expected call now reverts, show the trace through the revised guard. Ask [Review](review.md) to distinguish the source change from any change to the model or deployment. A shared model may continue to describe one revision while losing correspondence with the other.

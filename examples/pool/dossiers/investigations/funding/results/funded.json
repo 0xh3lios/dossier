@@ -1,17 +1,17 @@
 {
   "result": {
     "engine": "0.18.0",
-    "checkedAt": "2026-12-15T16:02:07.692Z",
+    "checkedAt": "2026-12-17T21:35:51.763Z",
     "inputs": {
-      "@check": "43d3d39f35cd0f9132e30e29ed88d88c648d9d83bd5d9352eb28e5dac1061b68",
-      "file:dossiers/pool/pool.spock": "176075a18309a7ff2df03dc076123f670e6de9b536e570383ebf3fa8f8910fdb",
+      "@check": "dc273145852206e0503335c58b1f48d431ca73944482cc977546ea3dedbcc3b8",
+      "file:dossiers/pool/spock/pool.spock": "176075a18309a7ff2df03dc076123f670e6de9b536e570383ebf3fa8f8910fdb",
       "@boundModel": "bc211d6e9edd5190821cb90ebf93663c8b45aa86505fcad2200d95001ed0cb67"
     },
-    "digest": "f3a3224bad4cd98069c4cbbeca032a0462e9171fa85d8d337eb83a2be948bc2d",
+    "digest": "45e2ad3f6567b3ea37da4fbf0f1a9d807b7c7066edb32dd21e7176e5ab898ded",
     "status": "holds",
     "report": {
       "version": 1,
-      "spec": "dossiers/pool/pool.spock",
+      "spec": "dossiers/pool/spock/pool.spock",
       "model": "dossier_snapshot",
       "outcome": {
         "kind": "ok"
@@ -19,7 +19,7 @@
       "distinct": 8,
       "generated": 28,
       "depth": 4,
-      "seconds": 0.000351041,
+      "seconds": 0.000294292,
       "unchecked": [],
       "trace": [],
       "witnesses": [
@@ -193,7 +193,7 @@
       "status": "matches",
       "report": {
         "version": 1,
-        "spec": "dossiers/pool/pool.spock",
+        "spec": "dossiers/pool/spock/pool.spock",
         "model": "dossier_start",
         "trace": "start.jsonl",
         "outcome": {
@@ -203,7 +203,7 @@
         "matched": 1,
         "most": 1,
         "generated": 1,
-        "seconds": 0.003328375,
+        "seconds": 0.00262975,
         "behavior": [
           {
             "line": 1,
@@ -251,5 +251,5 @@
       "detail": "At least one behavior matches all recorded observations."
     }
   },
-  "checksum": "56a3ec527390e063956a720c144b56e12130cea3b6e062d0a62fea3aa9952ee3"
+  "checksum": "e8aabbfd89a9ae81ca54907cc58570240b03a7ad6f57c01c2737a1eba7d6f47d"
 }

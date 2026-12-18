@@ -40,7 +40,7 @@
       "title": "Clearing makes the current quote invalid for the permitted reader",
       "intent": "safety",
       "boundary": "The ward calls void() once from the same running state as the baseline. The check requires void() to succeed, updates to stop and the same reader’s next peek() to return a false validity flag.",
-      "spec": "dossiers/osm/spec/osm.spock",
+      "spec": "dossiers/osm/spock/osm.spock",
       "model": "clear",
       "snapshot": "observations/checkpoint.json",
       "evidence": [
@@ -49,17 +49,17 @@
         "observations/README.md"
       ],
       "implementationEvidence": [
-        "test/OSM.t.sol",
-        "test/run.sh",
-        "test/value.sol",
-        "test/README.md"
+        "dossiers/osm/evm/OSM.t.sol",
+        "dossiers/osm/evm/run.sh",
+        "dossiers/osm/evm/value.sol",
+        "dossiers/osm/evm/README.md"
       ],
-      "mapping": "dossiers/osm/spec/checkpoint.json",
+      "mapping": "dossiers/osm/starts/checkpoint.json",
       "startTrace": "observations/peek.jsonl"
     }
   ],
   "conclusion": {
     "text": "From the PIP_SKY state at Ethereum block 26,038,516, stop() would preserve both valid quotes. The permitted reader would still see 0.0714999886 USD per SKY in peek() and 0.07208 USD per SKY in peep(). A call to void() from the same state would clear both quotes. Both getters would return (0, false) and read() would revert. The recorded reads establish the starting state only.",
-    "comparison": "594186c499cb8157482228f4f62c67c372de3243c1af24fba428855cdc0c3f6a"
+    "comparison": "94475060ec12f032ead140b37b88f1af64a29627115d8b11f3d4ecbebc10a3be"
   }
 }

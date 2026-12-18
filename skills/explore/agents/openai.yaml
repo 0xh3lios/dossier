@@ -1,4 +1,4 @@
 interface:
   display_name: "Explore Dossier"
-  short_description: "Trace a saved answer to rules, Lean proofs and concrete cases"
-  default_prompt: "Use $explore to explain this answer, the evidence behind it and any assumptions that limit reuse."
+  short_description: "Explain a behavior and the evidence behind a statement"
+  default_prompt: "Use $explore to explain the selected behavior, what changes on refusal and which evidence supports the answer. Use the saved records only."

@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, readdirSync } from "node:fs";
-import { join, posix } from "node:path";
+import { join, posix, relative, resolve } from "node:path";
 import { json, local, read, resolveFile, watch } from "./files.ts";
 import { slug } from "./schema.ts";
 
@@ -180,4 +180,14 @@ export function discover(root: string, configured = configuration(root)): Layout
     flat("investigations", "investigation.json");
   }
   return { configured: !!configured, collections: configured ?? ["dossiers"], guidance, locations };
+}
+
+// A path selects a discovered owner. It never grants access to an arbitrary file.
+export function dossierId(root: string, selector: string) {
+  const path = relative(root, resolve(root, selector));
+  for (const [id, manifest] of discover(root).locations) {
+    if (id.includes("/")) continue;
+    if (selector === id || path === manifest || path === posix.dirname(manifest)) return id;
+  }
+  throw new Error("Unknown dossier: " + selector + ". Use its ID or a dossier folder inside --root.");
 }

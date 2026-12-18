@@ -86,6 +86,8 @@ export type Relationship = {
   check?: string; // Optional local check id, never a verdict for the relationship.
 };
 export type Behavior = {
+  propositions?: Proposition[];
+  example?: Example;
   relationships?: Relationship[];
   support?: Support[];
   guidance?: string[];
@@ -184,9 +186,81 @@ export type CheckView = Check & {
   deploymentOwners?: { id: string; dossier: string; manifest: string; revision?: string }[];
   result?: Result;
 };
-export type BehaviorView = Omit<Behavior, "checks"> & { address: string; checks: CheckView[] };
-export type ModuleView = Omit<Module, "behaviors"> & { behaviors: BehaviorView[] };
-export type DossierView = Omit<Dossier, "modules"> & { deploymentIssues?: Record<string, string>; id: string; manifest?: string; modules: ModuleView[] };
+// These passages belong to the behavior. Authored explanations are separate
+// from the receipts and assessments of the native checks they interpret.
+export type Use = {
+  role: "supports" | "challenges" | "illustrates" | "assumes";
+  basis: string;
+  location?: string;
+} & ({check: string} | {fact: string} | {rule: string});
+export type Proposition = {
+  id: string;
+  statement: string;
+  when?: string;
+  exception?: string;
+  consequence?: string;
+  gap?: string;
+  uses: Use[];
+};
+export type Example = {
+  kind: "sequence" | "comparison" | "branches";
+  title: string;
+  origin: string;
+  start?: string;
+  columns: string[];
+  rows: string[][];
+  propositions: string[];
+};
+export type CertoraRule = {
+  name: string;
+  title: string;
+  lines: string;
+  kind: "rule" | "invariant";
+  methods?: string[];
+  requires?: string[];
+};
+export type CertoraBuild = {
+  selection: string;
+  prover: string;
+  compiler: string;
+  optimizerRuns: number | null;
+  viaIR: boolean;
+  runtimeHash: string;
+};
+export type CertoraRun = {
+  id: string;
+  provenance: string;
+  title: string;
+  version: string;
+  compiler: string;
+  recorded?: string;
+  dependencies?: string[];
+  source: string;
+  spec: string;
+  config: string;
+  report: string;
+  reportHash?: string;
+  inputs: string;
+  inputsHash?: string;
+  assumptions: string[];
+  limits: string[];
+  rules: CertoraRule[];
+};
+export type CertoraView = Omit<CertoraRun, "rules"> & {
+  build?: CertoraBuild;
+  changed: string[];
+  files: string[];
+  revision?: string;
+  rules: (CertoraRule & {
+    outcome: "verified" | "violated" | "inconclusive" | "missing";
+    issues: string[];
+  })[];
+};
+export type BehaviorView = Omit<Behavior, "checks"> & {
+  address: string; checks: CheckView[]; propositions?: Proposition[]; example?: Example;
+};
+export type ModuleView = Omit<Module, "behaviors"> & { manifest?: string; behaviors: BehaviorView[] };
+export type DossierView = Omit<Dossier, "modules"> & { models?: import("./structure.ts").Structure; certora?: CertoraView[]; deploymentIssues?: Record<string, string>; id: string; manifest?: string; modules: ModuleView[] };
 export type InvestigationView = Omit<Investigation, "checks" | "conclusion"> & {
   manifest?: string;
   comparison?: string;

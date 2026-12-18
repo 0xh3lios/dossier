@@ -1,20 +1,18 @@
 # Possibility, control and progress
 
-[Documentation](../README.md) · [The scope of a result](evidence.md) · [Investigate a decision](../how-to/investigate.md)
+An operator can have a way to pay a debt today and lose it before the next transaction. Even if the option survives every delay, someone else may still have to agree to fund it.
 
-An agent reports that a vault can repay its debt. The operator responsible for settlement needs a more precise answer. Can the operator pay from existing funds? Could another party make payment possible? Could the operator still do it after someone else moves the money? Will repayment eventually happen?
-
-The [repayment example](../../tests/fixtures/allocator/README.md) shows why the distinction matters. It combines a historical measurement with hypothetical future actions. The [study](../../tests/fixtures/allocator/study.ts) creates a temporary investigation, runs five properties and discards its working copy. The calculation applies to the recorded block alone.
+In the [withdrawal pool](reading.md#one-behavior-four-propositions), an additional unit makes full payment possible. Now give a second spender access to the same funds. The [BLOOM Vault repayment study](../../tests/fixtures/allocator/README.md) examines that choice from a historical balance. The balance was measured. All future calls and the competing use are hypothetical.
 
 ## The first fact comes from arithmetic
 
-At Ethereum block 26,037,945, the retained readings put the Buffer balance at zero. At the recorded rate, a full wipe required 1,662,286,988.113497 USDS. The calculation checks the amount in base units and verifies the effect of rounding on the debt that would be canceled.
+At Ethereum block 26,037,945, the vault’s funding account, called the Buffer, held zero USDS. Repaying the whole debt in one call at the recorded rate required 1,662,286,988.113497 USDS. The calculation checks the amount in base units and verifies the effect of rounding on the debt that would be canceled.
 
-The modeled caller has the required access. The required allowances cover the amount. Neither fact supplies funds. The model represents a single full contribution from outside and permits an external party to decline every request. Partial payment, a changing rate and a second contribution are outside this comparison.
+The caller in the model has permission to repay and sufficient allowance, but still needs the money. The model represents a single full contribution from outside and permits an external party to decline every request. Partial payment, a changing rate and a second contribution are outside this comparison.
 
 ## Five claims about the same obligation
 
-The [native specification](../../tests/fixtures/allocator/repayment.spock) separates changes to the available actions from changes to the property. The [tests](../../tests/allocator.test.ts) check the outcomes and the decisive actions. Read each status with its proposition.
+The [study](../../tests/fixtures/allocator/study.ts) runs five checks in a temporary investigation. The [native specification](../../tests/fixtures/allocator/repayment.spock) separates changes to the available actions from changes to the property. The [tests](../../tests/allocator.test.ts) check the outcomes and the decisive actions. Read each status with its proposition.
 
 | Model | Proposition | Result | Decisive evidence |
 | --- | --- | --- | --- |

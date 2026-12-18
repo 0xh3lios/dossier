@@ -13,14 +13,16 @@ import { helpFor } from "./help.ts";
 import { hitLabel, hitPath, recordGroup, type Page } from "./reader.ts";
 
 const icons = {
-  relationship: ArrowUpRight,
+  component: ListTree, operation: FileCode, environment: Workflow,
+  certora: FileCode, proposition: BookOpen, relationship: ArrowUpRight,
   theorem: FileText, execution: SquareCheck, calculation: FileCode,
   dossier: Folder, section: ListTree, behavior: Workflow, check: SquareCheck, investigation: ScanSearch, guidance: BookOpen,
 };
 const filters = {
-  relationship: "Relationships",
+  component: "Model components", operation: "Modeled operations", environment: "Execution environments",
+  certora: "Certora rules and invariants", proposition: "Propositions", relationship: "Relationships",
   theorem: "Theorems", calculation: "Calculations", execution: "Executions",
-  dossier: "Dossiers", section: "Sections", behavior: "Behaviors", check: recordGroup("check"),
+  dossier: "Dossiers", section: "Modules", behavior: "Behaviors", check: "Spock checks",
   investigation: "Investigations", guidance: "Guidance",
 };
 
@@ -42,7 +44,7 @@ export function HelpDialog({page, view, recent, onClose}: {page?: Page; view: st
           {topics.map(([heading, detail]) => <div key={heading}><dt>{heading}</dt><dd>{detail}</dd></div>)}
         </dl>
         <footer className="lookup-hints">
-          <span><kbd>/</kbd> Search workspace</span>
+          <span><kbd>/</kbd> Search</span>
           <span><kbd>?</kbd> Page help</span>
           <span><kbd>Esc</kbd> Close</span>
         </footer>
@@ -59,7 +61,7 @@ function Failure({ message, retry }: { message: string; retry: () => void }) {
 }
 
 type SearchProps = {
-  catalog: Catalog;
+  catalog: Catalog & {focus?:string};
   participant?: string;
   onClose: () => void;
   onNavigate: (path: string) => void;
@@ -123,7 +125,7 @@ export function SearchDialog({ catalog, participant, onClose, onNavigate }: Sear
 
   return <ModalOverlay className="lookup-overlay" isOpen isDismissable onOpenChange={open => !open && onClose()}>
     <Modal className="lookup-modal lookup-search">
-      <Dialog id="search" className="lookup-dialog" aria-label="Search workspace">
+      <Dialog id="search" className="lookup-dialog" aria-label={catalog.focus ? "Search dossier" : "Search workspace"}>
         <div className="lookup-panel" onKeyDownCapture={keys}>
           <div className="lookup-bar">
             <Search size={17} />
@@ -136,7 +138,7 @@ export function SearchDialog({ catalog, participant, onClose, onNavigate }: Sear
             <select id="kind" value={kind} aria-label="Filter by record type" aria-controls="matches"
               onChange={event => search(text, event.target.value as Filter)}>
               <option value="">All records</option>
-              {kinds.map(k => <option key={k} value={k}>{filters[k]}</option>)}
+              {kinds.filter(k => !catalog.focus || k !== "investigation").map(k => <option key={k} value={k}>{filters[k]}</option>)}
             </select>
             <span id="search-status" role="status">{status}</span>
           </div>
@@ -163,7 +165,7 @@ export function SearchDialog({ catalog, participant, onClose, onNavigate }: Sear
             })}
             {error && <Failure message={"Cannot search workspace. " + error.message} retry={refresh} />}
             {data && !hits.length && text && <div className="lookup-empty">
-              {exact ? "Edit the name to search across the workspace." : "Try fewer words or a shorter prefix."}
+              {exact ? "Edit the name to search all available records." : "Try fewer words or a shorter prefix."}
             </div>}
             {(data?.more || (loading && offset > 0)) &&
               <Button className="lookup-action" isPending={loading}

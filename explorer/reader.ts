@@ -1,3 +1,5 @@
+import { modelPath } from "../src/structure.ts";
+import { propositionPath,rulePath,passageState,ruleStatus } from "../src/propositions.ts";
 import { describeRelationship, relationshipPath } from "../src/relationships.ts";
 import type { Navigation, Outline } from "../src/navigation.ts";
 import type { RelationshipView } from "../src/relationships.ts";
@@ -27,6 +29,18 @@ export type Page = NodeFields & Item;
 export type Book = ReturnType<typeof organize>;
 
 export function hitPath({address}: {kind?: string; address: string}) {
+  const target = modelPath(address);
+  if (target) {
+    const params = new URLSearchParams({view:"models"});
+    if (target.kind === "components") params.set("component",target.id);
+    else params.set("environment",target.id);
+    if (target.operation) params.set("operation",target.operation);
+    return "#/dossiers/" + target.owner + "?" + params;
+  }
+  const rule = rulePath(address);
+  if (rule) return "#/dossiers/" + rule.owner + "?view=implementation&rule=" + encodeURIComponent(rule.run + "/" + rule.name);
+  const passage = propositionPath(address);
+  if (passage) return "#/dossiers/" + passage.behavior + "?proposition=" + passage.id;
   const link = relationshipPath(address);
   if (link) return "#/dossiers/" + link.behavior + "?relationship=" + link.id;
   if (address.startsWith("guidance/") || address.startsWith("investigations/")) return "#/" + address;
@@ -45,21 +59,28 @@ export function byFolder<T extends {manifest?: string}>(items: T[]) {
   return groups;
 }
 
-// A check is the stored evaluation. Readers follow the proposition it tests.
-export const recordNoun = (kind: Page["kind"]) => kind === "check" ? "proposition" : kind;
+// The outcome belongs to the selection. A proposition can cite several selections.
+export const recordNoun = (kind: Page["kind"]) => kind === "check" ? "Spock check" : kind === "section" ? "module" : kind;
 export function recordGroup(kind: Page["kind"]) {
   const noun = recordNoun(kind);
   return noun.charAt(0).toUpperCase() + noun.slice(1) + (kind === "guidance" || kind === "evidence" ? "" : "s");
 }
 
 export const statusName = (value: string) =>
-  ({review: "Needs review", ready: "Ready", draft: "Draft", "model-only": "Model only"} as Record<string, string>)[value] ?? value;
+  ({review: "Needs review", linked: "Reviewed", challenged: "Challenged", ready: "Ready", draft: "Draft", "model-only": "Model only"} as Record<string, string>)[value] ?? value;
 export const modelStatus = (check: CheckView) =>
   check.freshness === "current" ? check.result?.status ?? "unrun" : check.freshness;
 export const changed = (c: CheckView) => c.freshness === "stale" || c.applicability.status === "review";
 
 export function hitLabel({kind, status, applicability}: {kind: string; status?: string; applicability?: string}) {
-  if (kind === "check") return "Proposition · " + status + (applicability === "review" ? " · Needs review" : "");
+  if (kind === "behavior" && status === "unchecked") return "Behavior · no Spock checks";
+  if (kind === "section") return "Module";
+  if (kind === "component") return "Model component";
+  if (kind === "operation") return status === "located" ? "Spock operation" : "Modeled operation";
+  if (kind === "environment") return "Execution environment" + (status === "review" ? " · Needs review" : "");
+  if (kind === "proposition") return "Proposition · " + statusName(status ?? "open");
+  if (kind === "certora") return "Certora · " + statusName(status ?? "review");
+  if (kind === "check") return "Spock check · " + status + (applicability === "review" ? " · Needs review" : "");
   return [kind, status && statusName(status)].filter(Boolean).join(" · ");
 }
 export function recordLabel(page: {type: "Check"; record: CheckView}) {
@@ -68,7 +89,7 @@ export function recordLabel(page: {type: "Check"; record: CheckView}) {
 }
 
 // Paths carry the logical address. Folders only group the records within a collection.
-export function organize(catalog: Catalog & { navigation?: Navigation }) {
+export function organize(catalog: Catalog & { navigation?: Navigation; focus?: string }) {
   const homes = new Map<string, string[]>();
   function order(outline: Outline, path: string[]) {
     for (const id of outline.dossiers) homes.set(id, path);
@@ -115,6 +136,11 @@ export function organize(catalog: Catalog & { navigation?: Navigation }) {
       add({kind:"evidence", fact}, fact, d, hitPath(fact));
     }
   }
+  // A focused dossier can consume a fact from another owner without
+  // importing the rest of that owner's behaviors into this book.
+  if (catalog.focus) for (const fact of catalog.evidence ?? []) {
+    if (fact.owner !== catalog.focus && roots[0].children[0]) add({kind:"evidence",fact},fact,roots[0].children[0],hitPath(fact));
+  }
   if (homes.size) {
     const rank = new Map([...homes.keys()].map((id, i) => ["#/dossiers/" + id, i]));
     roots[0].children.sort((a,b) => (rank.get(a.path) ?? rank.size) - (rank.get(b.path) ?? rank.size));
@@ -157,13 +183,23 @@ export function organize(catalog: Catalog & { navigation?: Navigation }) {
     const record = pages.get("#/guidance/" + id);
     return record?.kind !== "guidance" || record.entry.status !== "ready";
   }) ?? false;
-  const affected = (b: BehaviorView) => b.checks.some(changed) || pending(pages.get("#/dossiers/" + b.address));
+  const reviews = new Map<string, {id:string;statement:string}[]>();
+  for (const page of pages.values()) {
+    if (page.kind !== "behavior") continue;
+    const {behavior:b,dossier:d} = page;
+    const items = b.propositions?.filter(p => passageState(d,b,catalog.evidence ?? [],p) === "review");
+    if (items?.length) reviews.set(page.path,items);
+  }
+  const affected = (b: BehaviorView) => b.checks.some(changed) || reviews.has(hitPath(b)) || pending(pages.get(hitPath(b)));
   const impacted = checks.filter(changed);
   const studies = catalog.investigations.filter(i => i.conclusionStale || i.groupIssues?.length || [...i.references, ...i.checks].some(changed)
     || pending(pages.get("#/investigations/" + i.id)));
   const open = checks.filter(c => !changed(c) && (c.applicability.status === "unassessed" ||
     ["unrun", "error", "inconclusive"].includes(modelStatus(c))));
   const attention = new Set([
+    ...reviews.keys(),
+    ...catalog.dossiers.filter(d => d.certora?.some(run => run.changed.length ||
+      run.rules.some(r => !["verified","violated"].includes(ruleStatus(run,r))))).map(d => "#/dossiers/" + d.id),
     ...(catalog.evidence ?? []).filter(v => !["proved","calculated","executed"].includes(v.status)).map(hitPath),
     ...[...impacted, ...open].map(checkPath),
     ...studies.map(i => "#/investigations/" + i.id),
@@ -179,5 +215,5 @@ export function organize(catalog: Catalog & { navigation?: Navigation }) {
     const page = pages.get(path === "#/changes/recent" ? "#/changes" : path || "#/dossiers");
     return page?.kind === "collection" && page.collection !== "Guidance" && page.children.length === 1 ? page.children[0] : page;
   }
-  return {catalog, pages, roots, checks, behaviors, relationships, waiting, pending, affected, impacted, studies, alerts, attention, uses, sourceFor, resolve};
+  return {catalog, pages, roots, checks, reviews, behaviors, relationships, waiting, pending, affected, impacted, studies, alerts, attention, uses, sourceFor, resolve};
 }

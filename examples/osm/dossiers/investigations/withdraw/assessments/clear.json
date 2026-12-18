@@ -3,28 +3,28 @@
     "address": "investigations/withdraw/clear",
     "implementation": {
       "inputs": {
-        "@model": "04f3981c1b8ac0ff317a0511413198606bf70b34c5202a669dffe3f5364f6bec",
-        "@context": "1480cf9463a94f3d1158bc711fb9d88738e0cadbc7a0e728c0c5317c64a90215",
+        "@model": "26aff76399db38549958ded94d8f6b7048d41c68aa25584bced552603963a388",
+        "@context": "f5c539693d4ecfdc7e88dd98e140cedc4cd1ba898be6fe7b566dfdd92fa32461",
         "@claim": "066c599a864c77965be4af75eca1e3dcad1312fcc72dc7b90d726c4e73ce5e34",
         "source:src/osm.sol#L53-L64": "a41ca97dd4a1a77ceea24ef61e83af09db015330c60e9079cb457e35931c03db",
         "source:src/osm.sol#L77-L88": "a5feb97ceb007ef024163883071857bc55362da45f3474cc48d12ecf7acfa617",
         "source:src/osm.sol#L97-L102": "0843806099f7f5c13539f82649908e5b9d6d64c361f5d1295ee86a2e57206150",
         "source:src/osm.sol#L122-L125": "08fe4ec4752a6a607c533cb01f895df6b75070e8fc6012f2e3a880e7bd6ffb83",
         "source:src/osm.sol#L131-L153": "0941df94ac3d66fee5da431e8e348d4a9dafc3a67773f34b1d783e09659aeb40",
-        "evidence:test/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
-        "evidence:test/run.sh": "85179c96800968093c8cd31d15efb75c9e8da99026ff46be51c1993baa467bfe",
-        "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
-        "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
+        "evidence:dossiers/osm/evm/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
+        "evidence:dossiers/osm/evm/run.sh": "4e6e7a8e4c7f5614b8ee567f7a502fcd6f780d0705273a87fc66c099d0f8723e",
+        "evidence:dossiers/osm/evm/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
+        "evidence:dossiers/osm/evm/README.md": "236f76c5dffe253a30c317acb9f63aa9c28e5d59767de0ffb5a7a9f026295db2"
       },
       "engine": "0.18.0",
       "basis": "The ward guard and void() assignments match the clearing step. In the local EVM, void() cleared both quotes and their flags and made read() revert.",
-      "assessedAt": "2026-12-15T16:03:46.492Z",
-      "outcome": "a3ec7ec4e2d77d216ddf663c63563ed2484c2fc098cdf9fbc07b24dcfe59a917"
+      "assessedAt": "2026-12-17T22:10:02.188Z",
+      "outcome": "517ef2c5f64a378100ae02d07f0ea3c49f3f16fcec5af651381e4e2fd55daacf"
     },
     "operation": {
       "inputs": {
-        "@model": "04f3981c1b8ac0ff317a0511413198606bf70b34c5202a669dffe3f5364f6bec",
-        "@mapping:dossiers/osm/spec/checkpoint.json": "6002af189b8c8d656ffcc8b6ecf66c9ed787d91aeff6783d16f4416e3798797b",
+        "@model": "26aff76399db38549958ded94d8f6b7048d41c68aa25584bced552603963a388",
+        "@mapping:dossiers/osm/starts/checkpoint.json": "6002af189b8c8d656ffcc8b6ecf66c9ed787d91aeff6783d16f4416e3798797b",
         "@snapshot:observations/checkpoint.json": "bbe4059f305029d504257d783c306e08c94ae65c79d61de066d5122d55753029",
         "@claim": "066c599a864c77965be4af75eca1e3dcad1312fcc72dc7b90d726c4e73ce5e34",
         "deployment:pip-sky": "ef45fefc3511fcf64f53f98edbef16e8110f0974091d5fc89f9f6eefb3e4869a",
@@ -32,13 +32,13 @@
         "evidence:observations/reads.json": "74fb19b998f0dcaefed0916939536ec73a1b9061e836af3adb6969cb7bd35e28",
         "evidence:observations/decode.mjs": "5a70c40cb1b276e89d203503fa17708ed64ed482a9eeca0d2a0f386b51f50ff4",
         "evidence:observations/README.md": "342728001bd78c9c85513701d6e6c4f238f6774f3d330efba3bbb0dd8d1f6334",
-        "@replay": "3a4d50fdfbccbff6557a8ba7dccd7d0ae8bfb3aab7db9f1c52fa1902850ffd91"
+        "@replay": "ed06befcd9ca36bb6715873c12316af244c8c0fc114c64461d5d8cc9c859172d"
       },
       "engine": "0.18.0",
       "basis": "The comparison starts with the same recorded quotes, clock and caller permissions as the stop case. The historical reads establish that starting state only. The void() call is hypothetical. The initial replay matched the getter fields with Oracle::checkpoint. Timing comes from the bound clock values.",
-      "assessedAt": "2026-12-15T16:03:46.492Z",
-      "outcome": "a3ec7ec4e2d77d216ddf663c63563ed2484c2fc098cdf9fbc07b24dcfe59a917"
+      "assessedAt": "2026-12-17T22:10:02.193Z",
+      "outcome": "517ef2c5f64a378100ae02d07f0ea3c49f3f16fcec5af651381e4e2fd55daacf"
     }
   },
-  "checksum": "767841051f90a5773a5dfd1879433443626156c9a29b43bf68987b6a2067c975"
+  "checksum": "35dc0ed0316211dfe57963a87eb48d17ee475ff6501cfa4c2ba94d3085906c40"
 }

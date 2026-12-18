@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "components": [
+    {
+      "id": "oracle",
+      "title": "Oracle price buffers",
+      "source": "dossiers/osm/spock/osm.spock",
+      "type": "Oracle",
+      "purpose": "The current price and the next price share a clock. Reader permission determines access. Ward authority controls whether updates can proceed.",
+      "state": {
+        "current": "Value returned by peek() to a permitted reader",
+        "currentValid": "Validity of the current quote, including the case of a valid zero",
+        "next": "Value awaiting promotion",
+        "nextValid": "Validity of the staged value",
+        "stopped": "Update gate, independent of read permission",
+        "reader": "The selected reader has access",
+        "ward": "The selected administrative caller is authorized",
+        "zzz": "Start of the last successful update interval in seconds",
+        "now": "Time of the modeled attempt in seconds",
+        "last": "Model marker for the last attempted action",
+        "reverted": "Model marker for a refused call"
+      },
+      "operations": [
+        {
+          "name": "stop",
+          "title": "Stop updates",
+          "effect": "Set the stop flag. Keep both values and both validity flags.",
+          "condition": "The administrative caller is a ward.",
+          "refusal": "An unauthorized attempt leaves prices, access and the stop flag unchanged."
+        },
+        {
+          "name": "start",
+          "title": "Resume updates",
+          "effect": "Clear the stop flag. The next update still waits for the time gate.",
+          "condition": "The administrative caller is a ward.",
+          "refusal": "An unauthorized caller cannot resume updates."
+        },
+        {
+          "name": "clear",
+          "title": "Clear both prices",
+          "effect": "Stop updates, zero both buffers and mark both invalid.",
+          "condition": "The administrative caller is a ward.",
+          "refusal": "An unauthorized attempt leaves the quotes in place."
+        },
+        {
+          "name": "poke",
+          "title": "Submit a price",
+          "effect": "A valid response promotes the staged price, saves the new sample and sets the interval clock. An invalid source response leaves all three unchanged.",
+          "condition": "Updates are enabled and at least one interval has elapsed.",
+          "refusal": "A stopped or early call reverts. The model preserves both buffers and the interval clock."
+        },
+        {
+          "name": "wait",
+          "title": "Advance to the gate",
+          "effect": "Move the model clock to the first eligible timestamp. The contract state stays fixed.",
+          "condition": "The current time precedes the next gate."
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "id": "controls",
+      "title": "The effect of one administrative call",
+      "spec": "dossiers/osm/spock/osm.spock",
+      "kind": "comparison",
+      "next": "Oracle::control",
+      "start": "Vary the two permissions, the stop flag, both quote slots and the clock. An empty slot and a valid zero are distinct.",
+      "steps": [
+        {
+          "title": "Stop updates",
+          "via": "oracle/stop",
+          "branch": "Pause"
+        },
+        {
+          "title": "Restore updates",
+          "via": "oracle/start",
+          "branch": "Resume"
+        },
+        {
+          "title": "Clear prices",
+          "via": "oracle/clear",
+          "branch": "Clear"
+        }
+      ],
+      "retains": "Both permissions and the clock remain fixed through the attempt. The model records the action and whether it reverted.",
+      "limits": "Each execution tries one action. It excludes later updates and permission changes.",
+      "checks": {
+        "quotes/read/access": {
+          "title": "Reader access before and after a control call"
+        },
+        "operations/stop/controls": {
+          "title": "Authority, quote preservation and clearing"
+        }
+      }
+    },
+    {
+      "id": "attempt",
+      "title": "A single update attempt",
+      "spec": "dossiers/osm/spock/osm.spock",
+      "kind": "exploration",
+      "next": "Oracle::attempt",
+      "start": "Use representative buffer states, caller permissions and times before, at and after the gate.",
+      "steps": [
+        {
+          "title": "Attempt an update",
+          "via": "oracle/poke",
+          "detail": "The source can return zero or 13 with either validity flag."
+        }
+      ],
+      "retains": "The previous staged value and the interval clock determine what the reader can see.",
+      "limits": "The model leaves calls to a reverting source and timestamp overflow open.",
+      "checks": {
+        "updates/poke/updates": {
+          "title": "Effects of early, stopped, invalid and successful updates"
+        }
+      }
+    },
+    {
+      "id": "seed",
+      "title": "The first two successful updates",
+      "spec": "dossiers/osm/spock/osm.spock",
+      "kind": "sequence",
+      "next": "Oracle::seed",
+      "start": "Both buffers are empty. The first interval has elapsed.",
+      "steps": [
+        {
+          "title": "Stage 11",
+          "via": "oracle/poke"
+        },
+        {
+          "title": "Wait for the next interval",
+          "via": "oracle/wait"
+        },
+        {
+          "title": "Promote 11 and stage 12",
+          "via": "oracle/poke"
+        }
+      ],
+      "retains": "The staged quote survives the wait. It supplies the next current value.",
+      "limits": "These are representative values and a selected order with a permitted reader.",
+      "checks": {
+        "updates/seed/first_two": {
+          "title": "A valid current price becomes reachable on the second update"
+        }
+      }
+    },
+    {
+      "id": "gate",
+      "title": "An update at the next interval",
+      "spec": "dossiers/osm/spock/osm.spock",
+      "kind": "exploration",
+      "next": "Oracle::before_or_at_gate",
+      "start": "Start with the recorded running oracle, a valid staged quote and time remaining before the gate.",
+      "steps": [
+        {
+          "title": "Wait until eligible",
+          "via": "oracle/wait"
+        },
+        {
+          "title": "Try a response",
+          "via": "oracle/poke",
+          "detail": "The response can be invalid or return the old current value as a new valid sample."
+        }
+      ],
+      "retains": "Time can advance once. The model keeps the two prior quotes until an accepted update.",
+      "limits": "No block at the exact gate, keeper action or future source response is guaranteed.",
+      "checks": {
+        "updates/poke/advance": {
+          "title": "A valid update can promote the staged quote at the gate"
+        }
+      }
+    },
+    {
+      "id": "pause",
+      "title": "A stop from the recorded state",
+      "spec": "dossiers/osm/spock/osm.spock",
+      "kind": "sequence",
+      "next": "Oracle::request_stop",
+      "start": "The recorded ward and reader have permission. The oracle is running with a valid current price.",
+      "steps": [
+        {
+          "title": "Stop updates",
+          "via": "oracle/stop"
+        },
+        {
+          "title": "Inspect the next read",
+          "detail": "The property inspects the post-state with peek(). The read does not advance the model."
+        }
+      ],
+      "retains": "Both prices and permissions survive the stop.",
+      "limits": "The initial fields come from the checkpoint. The stop is a proposed intervention.",
+      "checks": {
+        "operations/stop/validity": {
+          "title": "A valid quote can survive a stop",
+          "detail": "The invariant demands an invalid result. A successful stop with the original valid quote refutes that demand."
+        }
+      }
+    }
+  ]
+}

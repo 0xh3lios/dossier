@@ -3,26 +3,26 @@
     "address": "osm/updates/poke/advance",
     "implementation": {
       "inputs": {
-        "@model": "8e80869b01a48f980d7f0041261081b7b48dfabdc1ef0cd4f9ff3a2f295e62aa",
+        "@model": "7cf550ee7606f75550526343700c48e144d3750f38aad9b4672903a1dfa71401",
         "@context": "8e6ca0fe7e1074d59ba96de9418388a9817633d0bd005a0326a24a06a79b130e",
         "@claim": "bb2abf7d5bdda1c0a5386734703256d48a1e9bcd0157ab6fb03bd4c287871756",
         "source:src/osm.sol#L62-L83": "2f1777a7e3ae12dea376a31bb6cc174322b6873f346727f9eb3f3a9112571c2c",
         "source:src/osm.sol#L108-L120": "e2b4af35d50c1b74f4d76c538583727a02c1cbc258a4119122ae5847097df8aa",
         "source:src/osm.sol#L127-L140": "eec61134ff8ef5c3ec5f0f496753582957b66079acaf94dffb368cf502e63bd1",
-        "evidence:test/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
-        "evidence:test/run.sh": "85179c96800968093c8cd31d15efb75c9e8da99026ff46be51c1993baa467bfe",
-        "evidence:test/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
-        "evidence:test/README.md": "3f676f83d42eb908875a751cc9f76881347004b43cd3343715f5d3a95c0814d5"
+        "evidence:dossiers/osm/evm/OSM.t.sol": "69a5feeee956245d3f83c16232d719651057bb8c24916098d1c5fc29243e910c",
+        "evidence:dossiers/osm/evm/run.sh": "4e6e7a8e4c7f5614b8ee567f7a502fcd6f780d0705273a87fc66c099d0f8723e",
+        "evidence:dossiers/osm/evm/value.sol": "29ff662f6cae64143b620985cd2eb347a2855bc2425906bad6222b62df64bca7",
+        "evidence:dossiers/osm/evm/README.md": "236f76c5dffe253a30c317acb9f63aa9c28e5d59767de0ffb5a7a9f026295db2"
       },
       "engine": "0.18.0",
       "basis": "The timing guard permits a running OSM to update at zzz + hop. In the local EVM an early call reverted and a valid sample at the gate promoted the staged quote.",
-      "assessedAt": "2026-12-15T16:03:46.487Z",
-      "outcome": "f679d81965e90da94384c195d5cf7bc75978ee37e8d3d2318466dd33b8670c2b"
+      "assessedAt": "2026-12-17T22:10:02.170Z",
+      "outcome": "7671b5b9cbe476b0eb8c553354223891694adcf07fa266714cd291d994833def"
     },
     "operation": {
       "inputs": {
-        "@model": "8e80869b01a48f980d7f0041261081b7b48dfabdc1ef0cd4f9ff3a2f295e62aa",
-        "@mapping:dossiers/osm/spec/checkpoint.json": "6002af189b8c8d656ffcc8b6ecf66c9ed787d91aeff6783d16f4416e3798797b",
+        "@model": "7cf550ee7606f75550526343700c48e144d3750f38aad9b4672903a1dfa71401",
+        "@mapping:dossiers/osm/starts/checkpoint.json": "6002af189b8c8d656ffcc8b6ecf66c9ed787d91aeff6783d16f4416e3798797b",
         "@snapshot:observations/checkpoint.json": "bbe4059f305029d504257d783c306e08c94ae65c79d61de066d5122d55753029",
         "@claim": "bb2abf7d5bdda1c0a5386734703256d48a1e9bcd0157ab6fb03bd4c287871756",
         "deployment:pip-sky": "ef45fefc3511fcf64f53f98edbef16e8110f0974091d5fc89f9f6eefb3e4869a",
@@ -30,13 +30,13 @@
         "evidence:observations/reads.json": "74fb19b998f0dcaefed0916939536ec73a1b9061e836af3adb6969cb7bd35e28",
         "evidence:observations/decode.mjs": "5a70c40cb1b276e89d203503fa17708ed64ed482a9eeca0d2a0f386b51f50ff4",
         "evidence:observations/README.md": "342728001bd78c9c85513701d6e6c4f238f6774f3d330efba3bbb0dd8d1f6334",
-        "@replay": "c51b78b484281bd2610ee58722199cbe2d3f5451695b834a28f20ff353aa5070"
+        "@replay": "f6c4dc7cbe5943e2a3e8534fb009599eed44f5074639a2541252cc2836d0a041"
       },
       "engine": "0.18.0",
       "basis": "The recorded clock reads place the gate 409 seconds ahead. A block at the gate, a caller and an upstream sample equal to the current value are assumptions. The initial replay matched the getter fields with Oracle::checkpoint. Timing comes from the bound clock values.",
-      "assessedAt": "2026-12-15T16:03:46.487Z",
-      "outcome": "f679d81965e90da94384c195d5cf7bc75978ee37e8d3d2318466dd33b8670c2b"
+      "assessedAt": "2026-12-17T22:10:02.174Z",
+      "outcome": "7671b5b9cbe476b0eb8c553354223891694adcf07fa266714cd291d994833def"
     }
   },
-  "checksum": "f0bfa64e65bd794b1baca31a37f7e130e0d5e374b05af38ab7ca3aa164e440cd"
+  "checksum": "8ad06cae09a5dda6168a1d0f8a764e27e885c110aaf4895d659678f4d712945f"
 }

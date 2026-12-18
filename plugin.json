@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "dossier",
-  "version": "0.5.1",
-  "description": "Explore system behavior with Spock and support decisions with evidence and optional Lean proofs.",
+  "version": "0.5.5",
+  "description": "Document system behavior, verify implementation claims with Certora, explore sequences with Spock and connect decisions to observations and Lean proofs.",
   "repository": "https://github.com/0xh3lios/dossier",
   "license": "CC0-1.0",
   "extensions": {
@@ -10,12 +10,12 @@
       "onboardingSkill": "./skills/workspace/SKILL.md",
       "interface": {
         "displayName": "Dossier",
-        "shortDescription": "Explore behavior with Spock and inspect Lean proofs",
+        "shortDescription": "Connect system behavior to evidence and working models",
         "category": "Developer Tools",
         "capabilities": ["Read", "Write"],
         "defaultPrompt": [
           "Set up Dossier here and identify shared project conventions.",
-          "Develop a full dossier for this module. Identify any rule that needs a Lean proof.",
+          "Develop a full dossier for this module and show which claims the implementation enforces.",
           "Use the existing model to compare two alternatives from the same checkpoint."
         ]
       }

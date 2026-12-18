@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { changedPath, read, readOnce } from "../src/files.ts";
+import { changedPath, digest, read, readOnce } from "../src/files.ts";
 import { sourceDigest } from "../src/inputs.ts";
 import { cacheSources, restoreSources, resolveSource, sourceStatus } from "../src/sources.ts";
 import { buildIndex, indexStatus } from "../src/store.ts";
@@ -27,6 +27,54 @@ function fixture(t: TestContext) {
     JSON.stringify({ version: 1, sources: { oracle: record } }));
   return { root, from, pin };
 }
+
+test("shared digests preserve JSON text, source ranges and independent workspace reads", t => {
+  const a = fixture(t), b = fixture(t);
+  const source = "quote.sol";
+  const first = 'string value = "€";\r\n', second = "uint count;\n";
+  const text = first + second;
+  writeFileSync(join(a.root, source), text);
+  writeFileSync(join(b.root, source), second);
+  const line = source + "#L1";
+  const expected = sourceDigest(a.root, line);
+  const { stamps } = readOnce(a.root, () => {
+    const value = read(a.root, source);
+    const expectedHash = hash(JSON.stringify(text));
+    assert.deepEqual([digest(value), digest(text)], [expectedHash, expectedHash]);
+    assert.notEqual(digest(text.slice(0, -1)), digest(value));
+    const record = { value };
+    const before = digest(record);
+    record.value += first;
+    assert.notEqual(digest(record), before);
+    assert.equal(sourceDigest(a.root, line), expected);
+    assert.notEqual(sourceDigest(a.root, source), expected);
+    assert.notEqual(sourceDigest(a.root, source + "#L2"), expected);
+    readOnce(b.root, () => assert.notEqual(sourceDigest(b.root, line), expected));
+    assert.equal(sourceDigest(a.root, line), expected);
+  });
+  assert.equal(changedPath(a.root, stamps), undefined);
+  writeFileSync(join(a.root, source), second);
+  assert.equal(changedPath(a.root, stamps), source);
+  assert.notEqual(readOnce(a.root, () => sourceDigest(a.root, line)).value, expected);
+});
+
+test("a repeated citation still watches the pin and the missing checkout", t => {
+  const {root, from, pin} = fixture(t);
+  pin({...entry, checkout: "module/source-cache"});
+  cacheSources(root, "oracle", from);
+  const lookup = () => sourceDigest(root, ref + "#L1");
+  const {stamps, value} = readOnce(root, () => [lookup(), lookup()]);
+  assert.equal(value[0], value[1]);
+  assert.ok(stamps.has("dossiers/sources.json"));
+  assert.ok(stamps.has("module/source-cache/" + path));
+  assert.ok(stamps.has(blob));
+  pin({...entry, commit:"f".repeat(40), checkout:"module/source-cache"});
+  assert.equal(changedPath(root, stamps), "dossiers/sources.json");
+  assert.notEqual(readOnce(root, lookup).value, value[0]);
+  mkdirSync(join(root, "module/source-cache/src"), { recursive:true });
+  writeFileSync(join(root, "module/source-cache", path), code + " ");
+  assert.throws(() => readOnce(root, lookup), /SHA-256 mismatch/);
+});
 
 test("workspace import verifies the whole selection, reads the donor cache and preserves both checkouts",t=>{
   const {root,from,pin}=fixture(t);

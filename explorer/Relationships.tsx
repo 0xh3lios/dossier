@@ -23,7 +23,7 @@ function Row({page, link, selected}: {page: Page; link: RelationshipView; select
     {link.when && <p>{link.when}</p>}
     {owner && page.path !== owner.path && <small>{owner.title} · {link.revision}</small>}
     {c && <div className="domain-proposition">
-      <a href={hitPath(c)}>Proposition · {c.title}</a>
+      <a href={hitPath(c)}>Spock check · {c.title}</a>
       <Status value={c.freshness === "current" ? c.status ?? "unrun" : c.freshness}/>
       {c.applicability !== "linked" && <Status value={c.applicability}/>}
       {c.checkpoint && <small>{c.checkpoint.kind} · {c.checkpoint.asOf}</small>}

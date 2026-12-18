@@ -79,9 +79,9 @@ test("catalog and search foreground the objective, keep provenance and identify 
     assert.equal(entry.comparison, i.conclusion.comparison);
     const page = cli("catalog", study, "--text");
     assert.ok(page.startsWith(study + "  Quote validity\nObjective  " + i.objective));
-    assert.ok(page.indexOf("Authored finding") < page.indexOf("Proposition"));
+    assert.ok(page.indexOf("Authored finding") < page.indexOf("Spock check"));
     assert.ok(!page.includes(original));
-    assert.match(page, /violated  linked  Proposition  Stopping makes/);
+    assert.match(page, /violated  linked  Spock check  Stopping makes/);
     assert.match(cli("catalog", "osm/operations/stop", "--text"), /Operational implication  /);
   }
   write(inquiry, { ...i, objective: "Evaluate the impact on a different reader." });

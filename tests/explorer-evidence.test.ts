@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { modelPaths, stateDelta, stepName } from "../explorer/evidence.ts";
+import { hasBranchingPrefix, modelPaths, stateDelta, stepName } from "../explorer/evidence.ts";
 
 test("a native trace file, observed lines and hidden model steps stay distinct", () => {
   const behavior = [
@@ -17,6 +17,19 @@ test("a native trace file, observed lines and hidden model steps stay distinct",
   assert.equal(modelPaths({ report, status: "matches" })[0].title, "One matching model path");
   assert.equal(modelPaths({ report, status: "diverges" })[0].title, "Matching prefix");
   assert.equal(modelPaths({ report, status: "inconclusive" })[0].title, "Model path");
+});
+
+test("a native branching prefix and a linear counterexample can have the same length", () => {
+  const trace = [{ state: { n: 2 } }, { action: "next", state: { n: 3 } }];
+  const report = { trace_kind: "branching_prefix", trace, distinct: 4 };
+  const failure = { report, status: "violated" as const };
+  assert.equal(modelPaths(failure)[0].title, "Path to the state where the property fails");
+  assert.equal(modelPaths({ status: "violated", report: { trace } })[0].title, "Model counterexample");
+  assert.equal(modelPaths({ status: "violated", report: { trace: trace.slice(0, 1) } })[0].title, "Model counterexample");
+  assert.equal(hasBranchingPrefix({ report, status: "inconclusive" }), false);
+  for (const invalid of ["trace.jsonl", [], [null], [{}]]) {
+    assert.equal(hasBranchingPrefix({ ...failure, report: { ...report, trace: invalid } }), false);
+  }
 });
 
 test("the return edge belongs to its native path and keeps the original state numbers", () => {

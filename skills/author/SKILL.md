@@ -1,79 +1,41 @@
 ---
 name: author
-description: Develop a full Dossier for a module, codebase or system. Build shared Spock operations and check the independent claims a reader will rely on. Author selected Lean proofs and reusable evidence from calculations or concrete executions. Extend one rule or promote a finding.
+description: Build or extend a maintained Dossier for a codebase, behavior or system. Write propositions, verify selected Solidity rules with Certora, develop reusable Spock operations and Lean proofs, or retain a standing result.
 ---
 
-# Author checked documentation
+# Author a dossier
 
-For a request to **build or complete a dossier**, give the next agent an executable account of the implementation at a named revision and boundary. The next agent should be able to run an unfamiliar sequence without rebuilding the state or guards, and find each independently useful answer with its limits. For **one standing behavior**, extend just the relevant rules and evidence. Route a new question alone to [Investigate](../investigate/SKILL.md) for a disposable trial.
+A [full commission](../../docs/how-to/commission.md) should leave a reader able to explain the implementation and another agent able to run its operations together. For a single standing behavior, extend its owner narrowly. A new question or hypothetical change alone belongs to [Investigate](../investigate/SKILL.md).
 
-## Locate the implementation and its owner
+## Establish the subject
 
-Run `bin/dossier --root "$workspace" <command>` from the plugin root two directories above this skill. Use the absolute host path. In a new project follow [workspace setup](../../docs/how-to/workspace.md). Read `guidance` and follow [shared conventions](../../docs/how-to/guidance.md) to their sources. Declare the guidance the explanation needs.
+From the plugin root two directories above this skill, run `bin/dossier --root "$workspace" <command>` with the absolute host path. Read local instructions, relevant `guidance` and `navigation`. Use `search`, `catalog <address>` and `manifest` to find the existing owner, then `impact` before replacing evidence. Follow [Workspace](../workspace/SKILL.md) for a new collection. Maintain `dossiers/navigation.json` and run `navigation --check` when ownership changes.
 
-Find the owner with `search`. Read `catalog <address>` and `impact <address>`, then extend the returned `manifest`. Otherwise use `new codebase <id> --title "…"` for an implementation or `new system <id> --title "…"` for enduring interactions. Add `--in <parent>` for a [configured collection](../../docs/how-to/workspace.md#keep-records-near-their-owners).
+Cite the [implementation](../../docs/how-to/sources.md), selected revision, build and deployments directly. Keep measurements and provenance with the host. Use upstream specifications, tests, audits and notes as leads. Derive the account from the implementation and write the verification inputs, models, cases and explanation in the [owning dossier](../../docs/how-to/workspace.md#organize-one-dossier). Avoid copying source files.
 
-Whenever you add, rename or retire a dossier, maintain [the reading outline](../../docs/how-to/workspace.md#curate-the-dossier-outline) in `dossiers/navigation.json` in the same change. Read `navigation`, place the ID once beside related mechanisms and run `navigation --check`. If no outline exists, establish one for the discovered dossiers. Keep IDs through moves and title edits. Leave investigations and evidence with their owners.
+For a full dossier, inventory public and inherited operations, shared storage, units, identities, authority, guards, rounding, external calls, rollback, deferred obligations and consequential orders. Choose a small sequence through shared state to develop first. Track the rest in `coverageGoal.target` and specific `remaining` items. Keep the broader goal even after settling one question.
 
-Inspect the working tree and record the revision. Cite [existing sources](../../docs/how-to/sources.md) with workspace-relative paths or reviewed `@id/path` pins. Follow imports and inherited guards. Cite a whole file where a change outside a range could alter the rule. Reuse exercises and notes in place. Leave unavailable code explicit.
+## Write the mechanism before selecting evidence
 
-## Build the shared rules incrementally
+Use the [writing guide](../../docs/how-to/write.md#build-understanding-across-a-dossier). Introduce the purpose and boundary in the dossier. Order the [modules](../../docs/reference/records.md#dossiers) by what a reader needs to know. A module can be inline or selected by the ID of `behaviors/<id>.json`.
 
-For a [full dossier](../../docs/how-to/commission.md), trace the interface before choosing properties. Identify the shared state, identities, units, entry points, authority, failure paths, external calls and transaction boundaries. Locate the owner of each mechanism. Use `models [address]` to find checks, then inspect the native definitions and imports for reusable rules, including ones no check selects.
+Follow one identity or obligation through the ordinary call. Change a decisive condition and show what the caller can still do after refusal. State who acts next. Name recurring [conditions](../../docs/reference/records.md#conditions) and verify the meaning of directed [relationships](../../docs/reference/records.md#directed-relationships) in code. Separate calls, permission, configuration and indirect effects.
 
-Set a [coverage goal](../../docs/how-to/author.md#maintain-a-coverage-goal) for the requested capability in `coverageGoal.target`. Keep concrete omissions in `remaining`. Let the most consequential unanswered question choose the first increment. Keep the broader goal when that question is settled.
+Before reading the check list, ask which sentences could differ in truth or change a decision independently. Look for permission versus success, exact boundaries, unaffected balances, retry, ordering and the difference between availability, progress and control. A narrow mechanism may need only one answer.
 
-1. Start with [two related operations on the same state](../../docs/how-to/compose.md). Run them together early. Check that the second sees the first operation’s writes. Extend those definitions at their owner as coverage grows.
-2. Give each operation parameters for the inputs that can vary. Preserve guards, results, writes and unchanged fields. Keep identities consistent across calls and handle aliases such as sender and recipient being the same account. Put sample actors, amounts, schedules and bounds in the exploration. A check may always choose the largest payment even when the payment rule accepts smaller amounts.
-3. Distinguish an unavailable move from an attempted call that reverts. Admit the attempt when refusal matters. Follow caller changes and call order, model any rollback and exclude interleavings the implementation forbids.
-4. Reuse Spock functions, actions and predicates across standalone and composed checks. Vary initializers, action selection and properties with native models. If two representations are needed, identify the authority for each concern, how their states relate and what must be reconciled after a change.
+Give each independent statement a [proposition](../../docs/reference/propositions.md) under its behavior. Keep the subject and decisive conditions understandable from a direct link. Preserve the direction of `statement` through refutations. Supply `when` and `exception` where material. Each `uses` entry cites one `rule`, `fact` or local `check`. Give its `role` and explain in `basis` which assertion, path or calculation matters. Name any `gap`. Account for every local check when authoring the array. A proposition can combine evidence or need no Spock check.
 
-For a consequential interaction, follow the actual caller, permission, target, effect and conditions. Reuse workspace participant keys from `relationships`. Put [directed relationships](../../docs/reference/records.md#directed-relationships) on the behavior that explains them. A ledger may credit an account without calling it. Inspect the code and evidence before assigning meaning. Keep the links readers need, without copying the call graph.
+## Choose evidence for the unanswered part
 
-## Identify the promises in each behavior
+- **A particular Solidity build.** Follow [local verification](../../docs/how-to/verification.md) and the [Certora profile](../../docs/reference/certora.md). Reuse appropriate Dossier-owned work. Write new CVL, configuration, harnesses and helpers from scratch in `certora/`, even if an upstream rule would be identical. Record derivation in `certora/runs.json`. Check satisfiable premises, reverts, signatures, base and preservation cases and prerequisites. Challenge a false assertion in a disposable build. Use only a trusted local Prover with an explicit JAR. Never upload as a fallback. Preview `--from <run-directory> --dry-run` before retaining a fresh run. Leave blocked obligations open.
+- **A sequence.** Inspect `models <owner> --structure`, `models <owner>`, native files and imports. Start with [operations on shared state](../../docs/how-to/compose.md). Extend a missing rule at its owner. Preserve parameters, aliases, caller changes, refusal and rollback. Put sample values, schedules, starts and bounds in the environment. An excluded move can hide an attempted call that fails. Enforce horizons in actions. `terminal` alone can leave steps enabled.
+- **A calculation or general relationship.** Register [facts](../../docs/reference/evidence.md) for exact calculations, execution tests and [Lean theorems](../../docs/how-to/prove.md). Reproduce trusted host output before `attest`. For a theorem run `prove evidence/<owner>/<id>` and inspect the type, imports and axiom basis. Explain correspondence to the model and code separately.
+- **A deployment.** Use [Observe](../observe/SKILL.md) to establish the identity, checkpoint, exact inputs and effective start. Keep later actions hypothetical.
 
-For comprehensive work, read each important behavior as the next user would. Derive what they might rely on from the interface, source and prose before choosing the checks. Which answers could differ in truth, require a different premise or quantifier, go stale independently or change what someone does?
+## Challenge the result and hand off
 
-- Follow permission through the remaining guards to actual execution. Try the converse, a refusal, rollback, an unchanged field, an adjacent amount or the opposite order where it could change an answer.
-- If a caller can succeed, consider whether the option stays available, every admitted schedule succeeds or someone can ensure success. A path to payment can coexist with a path that leaves a debt unpaid. Check both when the distinction matters.
-- Give each [independent proposition](../../docs/how-to/author.md#choose-the-unit-of-a-check) a stable check ID, declarative title, real native property, boundary, result and relevant evidence, or state the unresolved claim and why. Reuse the start, actions and helpers. Vary the native model when the verdict needs to stand alone. Keep hypothetical policies in investigations.
+For Spock, run `doctor` and read `node_modules/.bin/spock skill`. Follow the [first check](../../docs/tutorials/first-check.md) and [model guide](../../docs/reference/models.md). Refresh `models <owner> --capture` when native inputs change. Inspect [quantification across starts](../../docs/reference/spock.md#reachability-across-starting-states), arithmetic and any executions added or lost. Make the decisive case reachable. Several properties can share one verdict. Use separate checks for independently needed outcomes.
 
-One check can answer a narrow rule. An invariant, step property and reachability witnesses can jointly support it. Keep related predicates together, avoid repeating a run under a new title and separate mechanisms into behaviors. For a focused request, stop when the evidence answers it.
+Run `lint`, preview `check <address> --dry-run` and run the selected check. Inspect outcomes even on exit 2. Compare a boundary or adverse order independently, cite `implementationEvidence` and put `support` at its narrowest consumer. [Assess each applicable layer](../../docs/how-to/review.md#renew-one-assessment) separately.
 
-Distinguish [a path from each starting state](../../docs/reference/spock.md#reachability-across-starting-states) from a witness for one selectable case. Inspect both ends of sampled ranges. Keep measured starts fixed unless the question explicitly varies them.
-
-## Choose evidence for the unresolved question
-
-Spock explores the actions, schedules and properties. Check the selected mode’s arithmetic range. A restricted witness needs a compatible concrete execution. A wider guarantee needs [coverage of relevant starts and steps](../../docs/explanation/reuse.md) and preservation of the property. State which paths a reduction excludes or adds. Keep unsupported semantics open.
-
-Enforce the horizon in the actions. Spock can still take enabled steps when `terminal` holds. Try a step past the intended end. Exercise a failing path too. Use [exact trace values](../../docs/reference/results.md#outcomes) for comparisons beyond the safe binding range. Preserve exact quantities in the host and test any split representation at the carry and borrow boundaries.
-
-Choose the smallest result that answers the question. A path or concrete balance rarely needs a new proof. Reach for [Lean](../../docs/explanation/lean.md) when the conclusion must cover arbitrary inputs, an unbounded family of finite sequences or a reduction that discards behavior. Reuse definitions and existing lemmas. A full dossier can be complete within its declared scope with no Lean project.
-
-Use `evidence` to find existing work before adding optional [`facts`](../../docs/reference/evidence.md) to the owning dossier.
-
-- For exact quantities, use a host `calculation` with integer inputs, units, checked ranges, signs, casts and intermediate rounding. Try a one-unit change.
-- For a concrete sequence, use an independent `execution` of the implementation. Identify the revision, starting state, actual returns and rollback. Label simulated cases separately from historical observations.
-- For a general obligation, consider a [Lean theorem](../../docs/how-to/prove.md) about the state transitions or a reduction. State the premises and conclusion before proving it. Pin the project, list the local imports and run `prove evidence/<owner>/<id>` on trusted inputs. Inspect the declaration, type and axioms. Leave incomplete proofs open. Spock’s own `mode: "prove"` is a separate result.
-
-For host records, run the project’s method and compare the retained output before `attest evidence/<owner>/<id> --basis "…"`. Use `--failed` for an unsuccessful exercise. Attesting records your judgment and runs no host code. If a host uses Lean to compute a table, record the generated values as a calculation. Check the reachable inputs and link any theorem about completeness separately. Never infer a theorem from a successful evaluation.
-
-## Document and challenge each increment
-
-Apply the [writing guide](../../docs/how-to/write.md) and [record reference](../../docs/reference/records.md#dossiers). Use functional section names in `modules` and declarative behavior titles such as **Stopping updates preserves both quotes**. Keep IDs stable. Lead with the actor, condition and effect. Cite the enforcing code. Document refusal, preserved state, obligations and limits. Separate inferred `implications` from checked propositions. Leave unchecked rules visible with reasons. Link a [condition](../../docs/reference/records.md#conditions) to its named predicates when a distinction changes a decision.
-
-Run `doctor`. Read `node_modules/.bin/spock skill` in the plugin checkout or `spock skill` with the matching executable on PATH. Follow [the first check](../../docs/tutorials/first-check.md) for the record layout. Title the proposition with its exact strength and polarity. Keep that title even when refuted. Predict an adverse case and demonstrate that the decisive branch is reachable. State finite choices, exclusions and actor assumptions.
-
-For [measured inputs](../../docs/how-to/observe.md), inspect the actual initializer. Reuse a `mapping` for shared bindings and use `startTrace` for an independent starting observation. Cite the raw measurement or its reproduction in `evidence`. Keep hypothetical actions distinct from the observed start.
-
-For a new or revised model, run [`lint <address>`](../../docs/reference/spock.md#model-diagnostics). Inspect excluded branches against the intended scope. Keep real guards even if a narrow schedule never reaches them. A trusted host can use [model-based tests](../../examples/pool/README.md#model-based-tests) to compare sampled steps against the implementation.
-
-Preview uncertain writes with `check <address> --dry-run`. Run `check <address>` to replace the selected results. Read every row. A conclusive run awaiting assessment can exit 2. Compare each relevant guard, outcome and state change with source and an independent implementation exercise. Cite the exercise in `implementationEvidence`. Record supported judgments with `assess <exact-check> --layer implementation --basis "…"`. Review deployment and measurement separately before using `--layer operation`.
-
-Link relevant facts with `support` at the narrowest behavior or check. Give the `record` address, a `relation` of `reviewed`, `differential` or `assumed`, and a `basis` explaining the mapping and limits. Review that link separately with `assess <exact-check> --layer reasoning --basis "…"`. A mathematical proof establishes its own statement. Keep any unverified connection to the model or source conditional.
-
-## Hand off the account
-
-Run `verify <address>`. Compare the goal with the actual interface, executable sequences, refusals, arithmetic, transaction boundaries, checked bounds, independent exercises and any requested deployment evidence. Try a different order or caller using the same operations. Identify what another agent can execute together and where the definitions live.
-
-Before closing a behavior, point from each consequential sentence to its evidence or mark the inference, assumption or gap. Update the goal in the same authorized edit. Close only items supported by evidence. Narrow partial answers, add missing cases and report the next useful check. A count of checks or an empty list cannot certify completeness. When promoting a finding, preserve the original investigation and keep its hypothetical premises there.
+Verify the proposition and its evidence. Read the account in order, then open a proposition alone. Repair any missing premise at its owner. For a full commission, try an unfamiliar sequence on the shared operations. Report the scoped answer, open work and evidence needed next.

@@ -3,7 +3,7 @@
     "address": "pool/claims/payment/short",
     "implementation": {
       "inputs": {
-        "@model": "bbb67305cbf9d834d88e2cccadcc0fe52c74af70b4dcaa74d59864693f1b02b2",
+        "@model": "d1413ac3ab9a6a0222c1b714ec0e2cc4a7838a8e024c5461d90e47e5d4bfe7c2",
         "@context": "ddad61da09b371fc65c8ca1498895c914ff8fc096d859f3bc5735f571e7424c4",
         "@claim": "8b5f49ac40cfe39ad8ac4e41ea93458da1e1c63acc3605f086937fe225aeb6d0",
         "source:pool.mjs": "8226c7a97c80a771cc14669c887d92b19e14a2ff58100c88042342b6bf8c3f0c",
@@ -13,43 +13,43 @@
       },
       "engine": "0.18.0",
       "basis": "Pool.pay takes the caller’s amount and checks it against free and due before subtracting it from both. I replayed exercise.mjs against Pool revision 1. The request for two failed after releasing one, the next payment of one succeeded and the second request for one failed. Failed requests preserve the balances represented by inaction. No external transfer is modeled.",
-      "assessedAt": "2026-12-15T16:03:46.803Z",
-      "outcome": "688212da0ee5ca50abe08b28159ac8718e95f31168cda73af5208342f1b3637e"
+      "assessedAt": "2026-12-17T21:36:07.120Z",
+      "outcome": "004b112480e4c05577e0c47df0ef99136e9028b7e7b4e6cc85683c75d2234a58"
     },
     "operation": {
       "inputs": {
-        "@model": "bbb67305cbf9d834d88e2cccadcc0fe52c74af70b4dcaa74d59864693f1b02b2",
-        "@mapping:dossiers/pool/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
+        "@model": "d1413ac3ab9a6a0222c1b714ec0e2cc4a7838a8e024c5461d90e47e5d4bfe7c2",
+        "@mapping:dossiers/pool/starts/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
         "@snapshot:balance.json": "9591dc9bdc382746b65462900038d57b7de6fb828b9867741336079386b17c4e",
         "@claim": "8b5f49ac40cfe39ad8ac4e41ea93458da1e1c63acc3605f086937fe225aeb6d0",
         "@startTrace:start.jsonl": "ed8bf174682215b3b33148d2060d707510e25fa67efc904de74059bd63a739a8",
         "evidence:observation.json": "aa960e717865f0d36b40307226890581b6c609b56c181dbdb2f832a0b4cfde93",
         "evidence:calculate.mjs": "372dd69eb66c12642690859ef0bf72bcc1afff4748a7ac03803e72890bb48cf0",
         "evidence:exercise.mjs": "0bd5aaf33e23af9dcde2b2a5a76f85d15fbb4f82c513e392875cb2ff85db937a",
-        "@replay": "32a35f4147bdb1ce936cb5b49bd92ee53ea7f3c1f9e7728fed835118d0f6a88b"
+        "@replay": "eb14695a64d49a92778564a0f651cc575bbd6e44887b5389e8f04ba4f7909548"
       },
       "engine": "0.18.0",
       "basis": "Both raw decimal amounts exceed safe integer precision. BigInt subtraction leaves one locked unit. The JavaScript getter independently matches the three bound balances at Pool::open. The fourth field tracks a modeled choice. No deployment was observed.",
-      "assessedAt": "2026-12-15T16:03:46.806Z",
-      "outcome": "688212da0ee5ca50abe08b28159ac8718e95f31168cda73af5208342f1b3637e"
+      "assessedAt": "2026-12-17T21:36:07.125Z",
+      "outcome": "004b112480e4c05577e0c47df0ef99136e9028b7e7b4e6cc85683c75d2234a58"
     },
     "reasoning": {
       "inputs": {
-        "@model": "bbb67305cbf9d834d88e2cccadcc0fe52c74af70b4dcaa74d59864693f1b02b2",
+        "@model": "d1413ac3ab9a6a0222c1b714ec0e2cc4a7838a8e024c5461d90e47e5d4bfe7c2",
         "evidence/pool/capacity": "4a9265cf3888ebef65624b7a12d45cdbcfe81674fbae6d6327bf4dd8130f32f5",
         "evidence/pool/balance": "8a16880e45482991a4309395e2fb98d4e441dc41ffe4610cc7f96e0f5d44ad47",
         "evidence/pool/exercise": "fc0939063c4a9f8109853afae0e49213870e9f5046dcb5fb3b1c4f46a04f757b",
         "@support": "5b9b3e08058735a5a5a6d9f4eb155bd678b010e8fd3dd4b92086843a1665e3d7",
         "@claim": "8b5f49ac40cfe39ad8ac4e41ea93458da1e1c63acc3605f086937fe225aeb6d0",
         "@context": "ddad61da09b371fc65c8ca1498895c914ff8fc096d859f3bc5735f571e7424c4",
-        "@mapping:dossiers/pool/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
+        "@mapping:dossiers/pool/starts/mapping.json": "31e744ca3be6a6daaac51235b3fe1a8845cae44d49ee09ad789e4b407bc65a4a",
         "@snapshot:balance.json": "9591dc9bdc382746b65462900038d57b7de6fb828b9867741336079386b17c4e"
       },
       "engine": "0.18.0",
       "basis": "The exact calculation yields one releasable unit and two due. The pay guards in pool.mjs and Pool::pay preserve the projection to locked, free and due, including the refused balance changes. With no contribution, Pool.capacity leaves at least one due for every admitted finite sequence. The caller link describes an attempted request. No claim about actual scheduling or external transfers follows.",
-      "assessedAt": "2026-12-15T16:03:46.807Z",
-      "outcome": "688212da0ee5ca50abe08b28159ac8718e95f31168cda73af5208342f1b3637e"
+      "assessedAt": "2026-12-17T21:36:07.128Z",
+      "outcome": "004b112480e4c05577e0c47df0ef99136e9028b7e7b4e6cc85683c75d2234a58"
     }
   },
-  "checksum": "51bcf334af6d593f8abb97474b055b93473e126e8fbab40e28e685a4c2b87fea"
+  "checksum": "b141cf5813e35f14873230933d9efd31e710ec23e32cc18a832cdb98417a90f2"
 }

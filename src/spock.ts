@@ -21,6 +21,7 @@ type Job = {
   maxStates?: number;
   timeoutMs?: number;
   includeNative?: boolean;
+  appended?: {file:string; offset:number};
 };
 
 export const version = "0.18.0";
@@ -58,12 +59,12 @@ export function engineVersion(): string {
 
 // Optional model inventory is collected only on staged inputs. Lowering runs
 // no search. An unsupported model or tool failure leaves the verdict intact.
-type Selection = Pick<Job, "root" | "spec" | "model">;
+type Selection = Pick<Job, "root" | "spec" | "model" | "appended">;
 
 export function describeSpock(selection: Selection) {
   if (!isAbsolute(selection.root) || !selection.spec || isAbsolute(selection.spec) || selection.spec.split(/[\\/]/).includes("..")) return;
   try { engineVersion(); } catch { return; }
-  return details(selection);
+  return details(selection, Infinity, undefined, true);
 }
 
 // In Spock 0.18 the inspection command is a lowering pass. It takes suite
@@ -73,7 +74,7 @@ function inspect({root, spec, model}: Selection, timeout: number, symbolic = fal
     ...(symbolic ? ["--symbolic"] : []), "--", spec], timeout, root);
 }
 
-function details(job: Selection, deadline = Infinity, resolved?: string) {
+function details(job: Selection, deadline = Infinity, resolved?: string, includeDefinitions = false) {
   try {
     const time = () => Math.min(5_000, deadline - Date.now());
     if (time() <= 0) return;
@@ -83,7 +84,7 @@ function details(job: Selection, deadline = Infinity, resolved?: string) {
       resolved = ir.stdout;
     }
     if (time() <= 0) return;
-    return nativeModel(resolved, job.root, job.spec, job.model);
+    return nativeModel(resolved, job.root, job.spec, job.model, job.appended, includeDefinitions);
   } catch { return; }
 }
 

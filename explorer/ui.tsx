@@ -5,7 +5,7 @@ import { sourceUrl } from "./api.ts";
 import { statusName, type Book } from "./reader.ts";
 import type { Activity } from "./activity.ts";
 
-type Workspace = { params: URLSearchParams; book: Book; activity: Activity; recent: boolean; showSource: (path: string) => void; find: (participant?: string) => void };
+type Workspace = { references:boolean; params: URLSearchParams; book: Book; activity: Activity; recent: boolean; showSource: (path: string) => void; find: (participant?: string) => void };
 export const Reader = createContext<Workspace | null>(null);
 export function useReader() {
   const value = useContext(Reader);
@@ -41,16 +41,16 @@ export function Files({paths}: {paths?: string[]}) {
 }
 
 export function Status({value}: {value: string}) {
-  const [tone, Icon] = ["holds", "matches", "proved", "calculated", "executed", "ready", "linked"].includes(value) ? ["good", CircleCheck] as const
-    : ["violated", "failed", "error", "diverges"].includes(value) ? ["bad", CircleX] as const
-    : ["review", "open", "unavailable", "stale", "inconclusive", "withdrawn"].includes(value) ? ["warn", CircleAlert] as const
+  const [tone, Icon] = ["holds", "matches", "proved", "verified", "calculated", "executed", "ready", "linked"].includes(value) ? ["good", CircleCheck] as const
+    : ["violated", "failed", "error", "diverges", "challenged"].includes(value) ? ["bad", CircleX] as const
+    : ["review", "open", "unavailable", "stale", "missing", "inconclusive", "withdrawn"].includes(value) ? ["warn", CircleAlert] as const
     : ["model-only", "unassessed"].includes(value) ? ["neutral", Minus] as const : ["neutral", CircleDashed] as const;
   return <span className={"status " + tone}><Icon size={13} aria-hidden="true"/>{statusName(value)}</span>;
 }
 
 export function Section({title, count, children}: {title: string; count?: number; children: ReactNode}) {
   return <section className="section">
-    <h2>{title}{count !== undefined && <span className="count">{count}</span>}</h2>
+    <h2>{title}{count !== undefined && <> <span className="count">{count}</span></>}</h2>
     {children}
   </section>;
 }

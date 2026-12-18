@@ -1,4 +1,4 @@
-use dossiers::pool::pool {
+use dossiers::pool::spock::pool {
     const LOCKED = 1;
     const FREE = 0;
     const DUE = 2;

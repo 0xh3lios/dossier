@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { dossierId } from "./layout.ts";
 import { readNavigation } from "./navigation.ts";
 import { readCatalog, related, sourceDetails, search } from "./query.ts";
 
@@ -13,7 +14,8 @@ const assets = new Map([
   ["/check.css", ["check.css", "text/css"]],
 ]);
 
-export async function explore(root: string, port: number) {
+export async function explore(root: string, port: number, selector?: string) {
+  const focus = selector === undefined ? undefined : dossierId(root, selector);
   const server = createServer((request, response) => {
     function send(status: number, body: string, type = "text/plain") {
       let policy = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'";
@@ -39,14 +41,14 @@ export async function explore(root: string, port: number) {
       if (asset) return send(200, readFileSync(new URL("../explorer/" + asset[0], import.meta.url), "utf8"), asset[1]);
       const params = url.searchParams;
       if (url.pathname === "/api/catalog") {
-        const catalog = readCatalog(root, params.get("address") ?? undefined);
+        const catalog = readCatalog(root, params.get("address") ?? undefined, focus);
         const view = params.get("navigation") === "1" && !params.has("address")
-          ? {...catalog, navigation:readNavigation(root, catalog.dossiers)} : catalog;
+          ? focus ? {...catalog, focus} : {...catalog, navigation:readNavigation(root, catalog.dossiers)} : catalog;
         return send(200, JSON.stringify(view), "application/json");
       }
       if (url.pathname === "/api/related") {
         const links = related(root, params.get("address") ?? "", {
-          direct: true,
+          direct: true, focus,
           limit: params.has("limit") ? Number(params.get("limit")) : undefined,
           offset: params.has("offset") ? Number(params.get("offset")) : undefined,
         });
@@ -54,7 +56,7 @@ export async function explore(root: string, port: number) {
       }
       if (url.pathname === "/api/search") {
         const hits = search(root, params.get("q") ?? "", {
-          kind: params.get("kind") ?? undefined,
+          focus, kind: params.get("kind") ?? undefined,
           limit: params.has("limit") ? Number(params.get("limit")) : undefined,
           offset: params.has("offset") ? Number(params.get("offset")) : undefined,
         });
@@ -62,7 +64,7 @@ export async function explore(root: string, port: number) {
       }
       if (url.pathname === "/api/source") {
         const path = params.get("path");
-        const source = path ? sourceDetails(root, path) : undefined;
+        const source = path ? sourceDetails(root, path, focus) : undefined;
         if (source?.pin) {
           response.setHeader("X-Dossier-Repository", encodeURIComponent(source.pin.repository));
           response.setHeader("X-Dossier-Commit", source.pin.commit);

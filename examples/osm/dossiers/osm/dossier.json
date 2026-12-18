@@ -131,13 +131,13 @@
               "scope": "design",
               "intent": "safety",
               "boundary": "The model varies reader and ward permissions, the stopped flag and both slots before and after one administrative call. Each slot can be empty, valid at zero or valid at a representative positive value.",
-              "spec": "dossiers/osm/spec/osm.spock",
+              "spec": "dossiers/osm/spock/osm.spock",
               "model": "access",
               "evidence": [
-                "test/OSM.t.sol",
-                "test/run.sh",
-                "test/value.sol",
-                "test/README.md"
+                "dossiers/osm/evm/OSM.t.sol",
+                "dossiers/osm/evm/run.sh",
+                "dossiers/osm/evm/value.sol",
+                "dossiers/osm/evm/README.md"
               ]
             },
             {
@@ -145,7 +145,7 @@
               "title": "The recorded PIP_SKY reads agree with the stored quotes and stopped flag",
               "intent": "conformance",
               "boundary": "One observation at Ethereum block 26,038,516 covers both getters from the permitted reader and the stopped flag. The trace contains no state transition.",
-              "spec": "dossiers/osm/spec/osm.spock",
+              "spec": "dossiers/osm/spock/osm.spock",
               "model": "observed",
               "snapshot": "observations/checkpoint.json",
               "evidence": [
@@ -156,12 +156,12 @@
               "mode": "trace",
               "trace": "observations/peek.jsonl",
               "implementationEvidence": [
-                "test/OSM.t.sol",
-                "test/run.sh",
-                "test/value.sol",
-                "test/README.md"
+                "dossiers/osm/evm/OSM.t.sol",
+                "dossiers/osm/evm/run.sh",
+                "dossiers/osm/evm/value.sol",
+                "dossiers/osm/evm/README.md"
               ],
-              "mapping": "dossiers/osm/spec/checkpoint.json"
+              "mapping": "dossiers/osm/starts/checkpoint.json"
             }
           ],
           "implications": [
@@ -226,13 +226,13 @@
               "scope": "design",
               "intent": "safety",
               "boundary": "One poke() attempt per case, with valid and invalid samples before, at and after an aligned interval boundary. The cases include a skipped interval.",
-              "spec": "dossiers/osm/spec/osm.spock",
+              "spec": "dossiers/osm/spock/osm.spock",
               "model": "updates",
               "evidence": [
-                "test/OSM.t.sol",
-                "test/run.sh",
-                "test/value.sol",
-                "test/README.md"
+                "dossiers/osm/evm/OSM.t.sol",
+                "dossiers/osm/evm/run.sh",
+                "dossiers/osm/evm/value.sol",
+                "dossiers/osm/evm/README.md"
               ]
             },
             {
@@ -240,7 +240,7 @@
               "title": "The staged PIP_SKY quote can become current at 07:00 UTC",
               "intent": "possibility",
               "boundary": "The first eligible timestamp falls 409 seconds after the checkpoint. The model assumes a block at that time, a caller and a hypothetical valid sample equal to the recorded current price.",
-              "spec": "dossiers/osm/spec/osm.spock",
+              "spec": "dossiers/osm/spock/osm.spock",
               "model": "advance",
               "snapshot": "observations/checkpoint.json",
               "evidence": [
@@ -249,12 +249,12 @@
                 "observations/README.md"
               ],
               "implementationEvidence": [
-                "test/OSM.t.sol",
-                "test/run.sh",
-                "test/value.sol",
-                "test/README.md"
+                "dossiers/osm/evm/OSM.t.sol",
+                "dossiers/osm/evm/run.sh",
+                "dossiers/osm/evm/value.sol",
+                "dossiers/osm/evm/README.md"
               ],
-              "mapping": "dossiers/osm/spec/checkpoint.json",
+              "mapping": "dossiers/osm/starts/checkpoint.json",
               "startTrace": "observations/peek.jsonl"
             }
           ],
@@ -286,13 +286,13 @@
               "scope": "design",
               "intent": "possibility",
               "boundary": "The model starts with empty slots and a permitted reader. Two valid samples arrive one interval apart.",
-              "spec": "dossiers/osm/spec/osm.spock",
+              "spec": "dossiers/osm/spock/osm.spock",
               "model": "first_two",
               "evidence": [
-                "test/OSM.t.sol",
-                "test/run.sh",
-                "test/value.sol",
-                "test/README.md"
+                "dossiers/osm/evm/OSM.t.sol",
+                "dossiers/osm/evm/run.sh",
+                "dossiers/osm/evm/value.sol",
+                "dossiers/osm/evm/README.md"
               ]
             }
           ]
@@ -355,13 +355,13 @@
               "scope": "design",
               "intent": "safety",
               "boundary": "The model tries one administrative call for every combination of reader and ward permissions, the stopped flag and representative slot contents.",
-              "spec": "dossiers/osm/spec/osm.spock",
+              "spec": "dossiers/osm/spock/osm.spock",
               "model": "controls",
               "evidence": [
-                "test/OSM.t.sol",
-                "test/run.sh",
-                "test/value.sol",
-                "test/README.md"
+                "dossiers/osm/evm/OSM.t.sol",
+                "dossiers/osm/evm/run.sh",
+                "dossiers/osm/evm/value.sol",
+                "dossiers/osm/evm/README.md"
               ]
             },
             {
@@ -369,7 +369,7 @@
               "title": "Stopping makes the current quote invalid for the permitted reader",
               "intent": "safety",
               "boundary": "The model starts from the recorded running PIP_SKY state. A ward calls stop() once. The check requires a successful stop and a false validity flag from the permitted reader’s next peek().",
-              "spec": "dossiers/osm/spec/osm.spock",
+              "spec": "dossiers/osm/spock/osm.spock",
               "model": "stop",
               "snapshot": "observations/checkpoint.json",
               "evidence": [
@@ -378,17 +378,81 @@
                 "observations/README.md"
               ],
               "implementationEvidence": [
-                "test/OSM.t.sol",
-                "test/run.sh",
-                "test/value.sol",
-                "test/README.md"
+                "dossiers/osm/evm/OSM.t.sol",
+                "dossiers/osm/evm/run.sh",
+                "dossiers/osm/evm/value.sol",
+                "dossiers/osm/evm/README.md"
               ],
-              "mapping": "dossiers/osm/spec/checkpoint.json",
+              "mapping": "dossiers/osm/starts/checkpoint.json",
               "startTrace": "observations/peek.jsonl"
             }
           ],
           "implications": [
             "A permitted reader can still obtain an old quote with a true validity flag after stop(). After void(), restarting alone leaves the reader without a valid current quote."
+          ],
+          "propositions": [
+            {
+              "id": "authority",
+              "statement": "A call to stop() succeeds exactly when a ward sends it with zero value.",
+              "uses": [
+                {
+                  "rule": "pause/stopAuthority",
+                  "role": "supports",
+                  "basis": "The rule compares the revert flag with permission and call value. Success sets stopped to one. Refusal leaves it unchanged."
+                }
+              ]
+            },
+            {
+              "id": "quotes",
+              "statement": "A permitted reader sees the same current and staged quotes after a ward stops updates.",
+              "when": "Both initial reads succeed. The ward and reader send zero value.",
+              "uses": [
+                {
+                  "rule": "pause/quotesAfterStop",
+                  "role": "supports",
+                  "basis": "Both reads still succeed and return the same values and validity flags immediately after stop()."
+                }
+              ]
+            },
+            {
+              "id": "clear",
+              "statement": "Clearing the oracle stops updates and leaves both quotes at zero with both validity flags unset.",
+              "when": "A ward calls void() with zero value. A permitted reader checks both slots.",
+              "uses": [
+                {
+                  "rule": "pause/quotesAfterVoid",
+                  "role": "supports",
+                  "location": "void()",
+                  "basis": "The selected method succeeds. Both subsequent reads return zero and false."
+                }
+              ]
+            },
+            {
+              "id": "controls",
+              "statement": "Of the three modeled controls, only clearing erases the quotes.",
+              "when": "A ward chooses stop, restart or clear in the bounded oracle model.",
+              "uses": [
+                {
+                  "check": "controls",
+                  "role": "supports",
+                  "location": "Oracle::control_effects",
+                  "basis": "Stopping and restarting preserve both buffers. A successful clear zeros them. A non-ward’s attempt leaves both buffers untouched."
+                }
+              ]
+            },
+            {
+              "id": "validity",
+              "statement": "Stopping makes the current quote invalid for the permitted reader.",
+              "when": "The reader starts with a valid current quote at the recorded checkpoint.",
+              "uses": [
+                {
+                  "check": "validity",
+                  "role": "challenges",
+                  "location": "Oracle::no_valid_quote",
+                  "basis": "The modeled stop succeeds and the reader still sees a valid quote. The intervention is hypothetical."
+                }
+              ]
+            }
           ]
         },
         {

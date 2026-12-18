@@ -1,4 +1,4 @@
 interface:
   display_name: "Review a Dossier"
-  short_description: "Find unsupported claims and reassess affected answers"
-  default_prompt: "Use $review to identify what a reader could rely on, test it against the implementation and evidence, and report unsupported conclusions."
+  short_description: "Review each conclusion against its evidence and limits"
+  default_prompt: "Use $review to review this dossier against the implementation. Find any conclusion a reader could mistake for a guarantee and tell me what the evidence still supports."

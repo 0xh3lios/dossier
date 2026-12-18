@@ -2,29 +2,25 @@
 
 Dossier lets protocol developers **maintain a body of knowledge about how a system behaves, with an executable way to challenge that knowledge.**
 
-Your team records the rules of the protocol, the state of its deployments and the decisions that depend on both. Your agents can find what’s already been checked, see which assumptions the answer depends on and test the next open question.
+Your team can trace a promise back to the code that enforces it, explore what could happen across several calls and see which conclusions depend on a particular deployment. When the next question comes up, an agent can start with the rules and evidence you already have.
 
 [Documentation](docs/README.md) · [Evidence and limits](docs/explanation/evidence.md) · [Codex and Claude Code](docs/how-to/workspace.md#install-the-plugin-locally)
 
 ## Knowledge that stays with the protocol
 
-A **dossier** follows a codebase or an interaction across several components. Its table of contents is an inventory of behaviors. Readers can see which rules have checks, inspect the evidence behind them and find the gaps.
+A dossier can describe a single implementation or an interaction across contracts. Its **behaviors** explain who can act, what changes and when a call can fail. Under each behavior, **propositions** separate the conclusions a reader might rely on or dispute.
 
-An **investigation** examines a decision. It can reuse existing results, compare interventions from the same starting state and preserve the reasoning behind a finding.
+**Dossier Explorer** keeps a proposition in view as you follow it to the code, a sequence of calls or measurements from a deployment. Each piece of evidence answers a particular question. When an input changes, Dossier flags the conclusions that depend on it.
 
-**Guidance** records shared conventions about units, permissions and timing so that different contributors interpret the same evidence consistently.
-
-The records live in your repository alongside the code and observations they cite. **Dossier Explorer** presents them as searchable documentation. When an implementation, measurement or assumption changes, Dossier traces the declared dependencies and flags conclusions that need another look.
+The records live alongside your project. An **investigation** preserves the alternatives you considered and the reasoning behind a decision. **Guidance** gives the team a place to record conventions that apply across dossiers.
 
 ## Example
 
-A withdrawal queue defines when a claim becomes eligible. At a particular block, the queue holds enough assets to cover only some of the eligible claims. Suppose governance funds the entire shortfall.
+A pool owes two units and can release one. When the full withdrawal fails, the pool still owes two. A smaller request succeeds. Could a different order of calls have paid the whole amount?
 
-Your team models the queue and the keeper’s choices in [Spock](https://github.com/leostera/spock). If payment requires a keeper transaction, the checker can find a path where every claim is payable and nobody gets paid. A model that assumes the keeper always acts has already decided that question for you.
+[Follow the withdrawal in Explorer](docs/tutorials/read-a-dossier.md). The recorded calls show what happened on one attempt. A search of the possible orders explains why the pool needs another unit. Even with an offer to cover the shortfall, payment still depends on someone supplying the funds and someone making the call.
 
-When a single unit decides whether a claim is payable, an agent can calculate the exact balance, exercise the implementation and [use a Lean theorem](docs/explanation/lean.md) to explain why changing the payment order cannot cover a shortfall. The theorem has its own assumptions. A fee or a competing debit can take you outside them.
-
-Dossier saves the result alongside your review of how the model matches the code and the observed starting state. Another engineer can [reuse the queue model](docs/explanation/reuse.md) to challenge the funding assumption, compare withdrawal orders or [test a different intervention](docs/how-to/investigate.md).
+For a deployed pool, the same reasoning requires evidence of how much was available and what was already promised at the relevant block.
 
 ## Ask an agent
 
@@ -41,6 +37,6 @@ The six skills for Codex and Claude Code use the same catalog you read in Explor
 
 ## Get started
 
-[Explore an oracle case study](docs/how-to/explore.md), [follow a payment proof](docs/tutorials/capacity.md), [build your first check](docs/tutorials/first-check.md), or [set up your repository](docs/how-to/workspace.md). For existing workspaces, review the [workspace migration notes](docs/how-to/workspace.md#move-a-standalone-workspace) first.
+Start with [a refused withdrawal](docs/tutorials/read-a-dossier.md) or [set up a repository](docs/how-to/workspace.md). The [documentation](docs/README.md) covers implementation verification with Certora, state-space exploration with Spock and mathematical proofs in Lean. For an existing workspace, see the [migration notes](docs/how-to/workspace.md#move-a-standalone-workspace).
 
 [CC0 1.0](LICENSE) covers Dossier’s own material. The included [OSM source](examples/osm/src/osm.sol) retains its original notices and [AGPL license](examples/osm/src/LICENSE).

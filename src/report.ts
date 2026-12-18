@@ -1,10 +1,12 @@
 import type { Catalog, CheckView, CoverageGoal } from "./types.ts";
-import { at, catalogAt } from "./workspace.ts";
+import { at, catalogAt, select } from "./workspace.ts";
 import type { Workspace } from "./workspace.ts";
 import { supported, forScope } from "./evidence.ts";
 import { complete } from "./assessment.ts";
 import { withGuidance } from "./guidance.ts";
 import { describeRelationship } from "./relationships.ts";
+import { passageState, propositionPath, rulePath, ruleAddress, ruleStatus, selectedVerification } from "./propositions.ts";
+import { scopedModels, modelPath } from "./structure.ts";
 import { selectModules } from "./conditions.ts";
 
 export function behaviorInventory(catalog: Catalog) {
@@ -18,7 +20,7 @@ export function participant(catalog: Catalog, name: string): Catalog {
       return behaviors.length ? [{...m, behaviors}] : [];
     });
     if (!modules.length) return [];
-    return [selectModules(d, modules)];
+    return [scopedModels(selectedVerification(selectModules(d, modules)))];
   });
   if (!dossiers.length) throw new Error("No behavior lists participant " + name);
   const included = new Set(behaviorInventory({dossiers, investigations: []}).flatMap(b => b.checks.map(c => c.address)));
@@ -55,10 +57,46 @@ function impact(row: CheckView) {
     operation: applicability.operation?.status, reasoning: applicability.reasoning?.status, changes, actions };
 }
 
+// Read-only questions may select a statement, CVL rule, or operation.
+// Keep the command that can write Spock receipts on its narrower selector.
+export function inspection(ws:Workspace, selector?:string) {
+  const reader = selector && (rulePath(selector) || propositionPath(selector) || modelPath(selector));
+  if (!reader) return select(ws,selector);
+  const target = catalogAt(ws,selector);
+  if (rulePath(selector)) return [];
+  return behaviorInventory(target).flatMap(b=>b.checks);
+}
+
 // Count authored coverage and surface absent work independently of outcomes.
 // A scoped question must not penalize unrelated checks elsewhere in the module.
 export function report(ws: Workspace, rows: CheckView[], selector?: string) {
   const catalog = catalogAt(ws, selector);
+  const forRule = selector && rulePath(selector);
+  const forClaim = selector && propositionPath(selector);
+  const checkingClaims = !selector || !!forClaim ||
+    catalog.dossiers.some(d=>d.id===selector || d.modules.some(m=>d.id + "/" + m.id===selector || m.behaviors.some(b=>b.address===selector)));
+  // Named rule inspection includes its premises. Other uses of the same
+  // proposition remain discoverable in the catalog and cannot change that rule.
+  const verification = !checkingClaims && !forRule ? [] : catalog.dossiers.flatMap(d=>(d.certora ?? []).flatMap(run=>{
+    const needed = new Set<string>();
+    if (forRule) {
+      if (run.id !== forRule.run) return [];
+      needed.add(forRule.name);
+      for (const r of [...run.rules].reverse()) if (needed.has(r.name)) for (const p of r.requires ?? []) needed.add(p);
+    }
+    return run.rules.filter(r=>!forRule || needed.has(r.name)).map(r=>({
+      address:ruleAddress(d.id,run.id,r.name),title:r.title,kind:r.kind,status:ruleStatus(run,r),
+      outcome:r.outcome,changed:[...run.changed,...r.issues],source:run.source,spec:run.spec,revision:run.revision,
+      usedBy:d.modules.flatMap(m=>m.behaviors.flatMap(b=>(b.propositions??[])
+        .filter(p=>p.uses.some(u=>"rule" in u && u.rule===run.id+"/"+r.name))
+        .map(p=>b.address+"/propositions/"+p.id))),
+    }));
+  }));
+  const propositions = !checkingClaims ? [] : catalog.dossiers.flatMap(d=>d.modules.flatMap(m=>m.behaviors.flatMap(b=>
+    (b.propositions ?? []).map(p=>({
+      address:b.address + "/propositions/" + p.id,statement:p.statement,
+      status:passageState(d,b,catalog.evidence ?? [],p),gap:p.gap,
+    })))));
   const coverage = behaviorInventory(catalog).map(b => ({
     address: b.address, title: b.title,
     design: b.checks.filter(c => !c.snapshot).map(c => c.address),
@@ -70,17 +108,22 @@ export function report(ws: Workspace, rows: CheckView[], selector?: string) {
     m.behaviors.flatMap(b => (b.relationships ?? []).map(r => describeRelationship(d, b, r)))));
   const coverageGoals: (CoverageGoal & {address: string})[] = [];
   const gaps: string[] = [];
-  const guidance = (catalog.guidance ?? []).filter(g => g.status !== "ready")
+  const modelIssues:string[] = [];
+  for (const r of verification) if (!["verified","violated"].includes(r.status)) gaps.push(r.address + " is " + r.status);
+  for (const p of propositions) if (p.status==="review" || (forClaim && p.status==="open"))
+    gaps.push(p.address + " is " + p.status);
+  const guidance = (forRule ? [] : catalog.guidance ?? []).filter(g => g.status !== "ready")
     .map(({ id, status, changed, usedBy }) => ({ id, status, changed, usedBy }));
   for (const g of guidance) if (g.usedBy.length) gaps.push("guidance:" + g.id + " is " + g.status);
   for (const d of catalog.dossiers) {
+    for (const issue of new Set(Object.values(d.models?.issues ?? {}))) modelIssues.push(d.id + " · " + issue);
     if (d.coverageGoal) coverageGoals.push({address: d.id, ...d.coverageGoal});
-    if (!d.modules.length && !catalog.evidence?.some(e => e.owner === d.id) && at(d.id, selector)) gaps.push(d.id + " has no inventory");
+    if (!d.modules.length && !d.certora?.length && !catalog.evidence?.some(e => e.owner === d.id) && at(d.id, selector)) gaps.push(d.id + " has no inventory");
     for (const m of d.modules) {
       const prefix = d.id + "/" + m.id;
       if (m.coverageGoal) coverageGoals.push({address: prefix, ...m.coverageGoal});
       if (!m.behaviors.length && at(prefix, selector)) gaps.push(prefix + " has no behaviors");
-      for (const b of m.behaviors) if (!b.checks.length && at(b.address, selector)) {
+      for (const b of m.behaviors) if (!b.checks.length && !b.propositions?.length && at(b.address, selector)) {
         gaps.push(b.address + " has no checks");
       }
     }
@@ -95,7 +138,7 @@ export function report(ws: Workspace, rows: CheckView[], selector?: string) {
   // Warn about dependent findings without broadening the execution scope.
   // Deployment links belong to a dossier, not to each of its behaviors.
   const selected = new Set(rows.map(row => row.address));
-  const evidence = catalog.evidence;
+  const evidence = forRule ? undefined : catalog.evidence;
   const consumers = new Set(evidence?.flatMap(v => v.usedBy));
   for (const v of evidence ?? []) if (!supported(v)) gaps.push(v.address + " is " + v.status);
   for (const b of behaviorInventory(catalog)) for (const link of b.support ?? []) {
@@ -110,15 +153,25 @@ export function report(ws: Workspace, rows: CheckView[], selector?: string) {
   const coverageNote = coverage.some(b => at(b.address, selector))
     ? "Coverage lists authored checks. Compare each claim with its property and bounds. A behavior can have checks and still make an untested claim."
     : undefined;
-  return { ...(evidence?.length ? {evidence} : {}), ...(relationships.length ? {relationships} : {}), coverage, ...(coverageNote ? {coverageNote} : {}), ...(coverageGoals.length ? {coverageGoals} : {}), gaps, guidance, checks: rows.map(impact), withdrawnFindings: findings };
+  return { ...(verification.length ? {verification} : {}), ...(propositions.length ? {propositions} : {}),
+    ...(modelIssues.length ? {modelIssues} : {}), ...(evidence?.length ? {evidence} : {}), ...(relationships.length ? {relationships} : {}), coverage, ...(coverageNote ? {coverageNote} : {}), ...(coverageGoals.length ? {coverageGoals} : {}), gaps, guidance, checks: rows.map(impact), withdrawnFindings: findings };
 }
 export function goalText(goal: CoverageGoal, address: string) {
   return ["Coverage goal  " + address + "  " + goal.target,
     ...(goal.remaining.length ? goal.remaining.map(item => "  Still open  " + item) : ["  No remaining work listed."])];
 }
 
+export function claimText(data:ReturnType<typeof report>) {
+  return [
+    ...data.propositions?.flatMap(p=>[p.address+"  "+p.status+"  "+p.statement,...p.gap ? ["  Open  "+p.gap] : []]) ?? [],
+    ...data.verification?.flatMap(r=>[r.address+"  "+r.status+"  "+r.title,
+      ...r.changed.map(c=>"  Changed  "+c),...r.usedBy.map(a=>"  Used by  "+a)]) ?? [],
+  ];
+}
+
 export function impactText(data: ReturnType<typeof report>) {
   return [
+    ...claimText(data),
     ...data.evidence?.flatMap(f => [[f.address, f.status, f.title].join("  "), ...f.changed.map(c => "  Changed  " + c), ...f.usedBy.map(a => "  Used by  " + a)]) ?? [],
     ...data.guidance.flatMap(g => ["Guidance  " + g.id + "  " + g.status, ...g.changed.map(s => "  " + s)]),
     ...data.coverageGoals?.flatMap(g => goalText(g, g.address)) ?? [],
@@ -126,6 +179,7 @@ export function impactText(data: ReturnType<typeof report>) {
     ...(data.coverageNote ? [data.coverageNote] : []),
     ...data.coverage.map(b => b.address + "  " + b.title + "  " + b.design.length + " design · " +
       b.recorded.length + " recorded · " + b.illustrative.length + " illustrative"),
+    ...(data.modelIssues ?? []).map(issue=>"Model inventory  " + issue),
     ...data.gaps, ...data.checks.flatMap(c => [
       [c.address, c.freshness, c.status, c.applicability, c.implementation && "implementation " + c.implementation,
         c.operation && "operation " + c.operation, c.reasoning && "reasoning " + c.reasoning, c.checkpoint, c.title].filter(Boolean).join("  "),

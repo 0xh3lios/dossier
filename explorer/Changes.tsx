@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Button } from "react-aria-components";
 import { ArrowUpRight, BookOpen, CheckCheck, CircleDashed, FileText, GitCompareArrows, History, SquareCheck } from "lucide-react";
 import type { CheckView } from "../src/types.ts";
+import { passageLink } from "./reading.ts";
 import { inputLabel } from "./views.ts";
-import { feed } from "./activity.ts";
-import { addressOf, changed, checkPath, modelStatus, recordGroup, type Page } from "./reader.ts";
+import { changedEvidence, feed } from "./activity.ts";
+import { addressOf, changed, checkPath, hitPath, modelStatus, recordGroup, recordNoun, type Page } from "./reader.ts";
 import { checkpoint, NextAction } from "./Check.tsx";
-import { Choice, FilterField, Fold, Items, Status, useReader } from "./ui.tsx";
+import { Choice, FileLink, FilterField, Fold, Items, Status, useReader } from "./ui.tsx";
 
 type Row = ReturnType<typeof feed>[number];
 
@@ -39,6 +40,7 @@ function CheckSummary({check, attention, event}: {check: CheckView} & Pick<Row, 
 }
 
 function Details({page, attention, event}: Row) {
+  const {book} = useReader();
   switch (page.kind) {
     case "check": return <CheckSummary check={page.check} attention={attention} event={event}/>;
     case "investigation": {
@@ -49,7 +51,7 @@ function Details({page, attention, event}: Row) {
         {attention && <p className="warn">{study.conclusionStale ? "Finding withdrawn. " : ""}
           Review the comparison and its evidence.</p>}
         <Items list={study.groupIssues}/>
-        {affected.length > 0 && <div className="feed-related">Affected propositions {affected.map(c =>
+        {affected.length > 0 && <div className="feed-related">Affected checks {affected.map(c =>
           <a key={c.address} href={checkPath(c)}>{c.address}</a>)}</div>}
       </>;
     }
@@ -62,10 +64,16 @@ function Details({page, attention, event}: Row) {
         {attention && <><Items list={g.changed}/><p className="warn">Review the entry and its sources.</p></>}
       </>;
     }
-    case "evidence": return <><Status value={page.fact.status}/><p>{page.fact.statement}</p><Items list={page.fact.changed}/></>;
-    case "behavior": return <p>{page.behavior.description}</p>;
+    case "evidence": return <><Status value={page.fact.status}/>
+      {page.fact.status === "stale" ? <Fold title="Earlier statement">{page.fact.statement}</Fold> : <p>{page.fact.statement}</p>}
+      <Items list={page.fact.changed}/></>;
+    case "behavior": return <><p>{page.behavior.description}</p>
+      {book.reviews.get(page.path)?.map(p => <div className="feed-related" key={p.id}>
+        <a href={passageLink(page.behavior,p.id)}>{p.statement}</a>
+      </div>)}</>;
     case "section": return <p>{page.dossier.title} · {page.section.behaviors.length} behaviors</p>;
-    case "dossier": return <p>{page.dossier.summary}</p>;
+    case "dossier": return <><p>{page.dossier.summary}</p>
+      {attention && <a href={page.path + "?view=implementation"}>Review the saved implementation verification</a>}</>;
     default: return null;
   }
 }
@@ -79,7 +87,7 @@ function reason(page: Page) {
     if (c.freshness === "stale") return "Stale result";
     if (c.freshness === "unrun") return "Run needed";
     if (c.applicability.status === "review") return "Evidence needs review";
-    if (c.result?.status === "error" || c.result?.status === "inconclusive") return "Unresolved proposition";
+    if (c.result?.status === "error" || c.result?.status === "inconclusive") return "Unresolved check";
     return "Assessment needed";
   }
   return "Review needed";
@@ -90,7 +98,7 @@ function Card({row}: {row: Row}) {
   const {page, event, attention} = row;
   const Icon = page.kind === "check" ? SquareCheck : page.kind === "investigation" ? GitCompareArrows
     : page.kind === "guidance" ? BookOpen : FileText;
-  const type = page.kind === "check" ? "Proposition · " + inputLabel(page.check) : page.kind;
+  const type = page.kind === "check" ? "Spock check · " + inputLabel(page.check) : recordNoun(page.kind);
   return <li className={"feed-card" + (attention ? " pending" : "")}>
     <div className="feed-header">
       <strong><Icon size={14}/>{recent && event ? event.label : reason(page)}</strong>
@@ -107,6 +115,20 @@ function Card({row}: {row: Row}) {
   </li>;
 }
 
+function Impact() {
+  const groups = changedEvidence(useReader().book);
+  if (!groups.length) return null;
+  const content = groups.map(({path,checks,withdrawn,retained}) => <div className="impact" key={path}>
+    <div><strong>Changed input</strong> <FileLink path={path}/></div>
+    {withdrawn.map(i => <div key={i.id}>Finding withdrawn · <a href={"#/investigations/" + i.id}>{i.title}</a></div>)}
+    {!!checks.length && checks.every(c=>c.freshness === "current") &&
+      <p>{checks.length === 1 ? "The Spock result remains current. Review how it applies." :
+        (checks.length === 2 ? "Both" : checks.length + " affected") + " Spock results remain current. Review how they apply."}</p>}
+    {retained.map(f => <div key={f.address}>Proof still current · <a href={hitPath(f)}>{f.title}</a></div>)}
+  </div>);
+  return groups.length > 2 ? <Fold title={"Changed inputs and related evidence · " + groups.length}>{content}</Fold> : content;
+}
+
 export function Changes() {
   const {book, activity, recent} = useReader();
   const [allDates, setAll] = useState(false);
@@ -118,7 +140,9 @@ export function Changes() {
   const rows = entries.filter(({page, event}) => {
     if (kind && page.kind !== kind) return false;
     if (!words.length) return true;
-    const line = [page.title, addressOf(page), page.manifest, event?.label].join(" ").toLowerCase();
+    const changed = page.kind === "evidence" ? page.fact.changed :
+      page.kind === "check" ? [...page.check.changed,...page.check.applicability.changed] : [];
+    const line = [page.title, addressOf(page), page.manifest, event?.label,...changed].join(" ").toLowerCase();
     return words.every(word => line.includes(word));
   });
   const kinds = [...new Set(entries.map(r => r.page.kind))].sort();
@@ -150,6 +174,7 @@ export function Changes() {
     {!rows.length && entries.length ? <div className="feed-empty" role="status">
       No matching records. <Button className="feed-more" onPress={() => {filter(""); query("");}}>Reset filters</Button>
     </div> : rows.length ? <>
+      {!recent && !kind && !text && <Impact/>}
       <ol className="feed">{rows.slice(0,limit).map(row => <Card key={row.page.path} row={row}/>)}</ol>
       {limit < rows.length && <Button className="feed-more" onPress={() => show(limit + 20)}>
         Show more · {rows.length - limit} remaining
@@ -167,14 +192,21 @@ export function Changes() {
 
 function CoverageGaps() {
   const {book} = useReader();
-  const gaps = [...book.pages.values()].filter(p =>
-    (p.kind === "behavior" || p.kind === "section" || p.kind === "dossier") && !p.children.length ||
-    p.kind === "investigation" && !p.investigation.references.length && !p.children.length);
+  const gaps = [...book.pages.values()].flatMap(p => {
+    if (p.kind === "behavior" && p.behavior.propositions?.length) {
+      const b = p.behavior;
+      return p.behavior.propositions.filter(s => s.gap).map(s =>
+        ({title:s.statement, address:b.address + "/propositions/" + s.id, path:passageLink(b,s.id)}));
+    }
+    const empty = p.kind === "behavior" || p.kind === "section" || p.kind === "dossier" ||
+      p.kind === "investigation" && !p.investigation.references.length;
+    return empty && !p.children.length ? [{title:p.title, path:p.path, address:addressOf(p)}] : [];
+  });
   if (!gaps.length) return null;
   return <div className="feed-notes">
     <Fold title={"Coverage gaps · " + gaps.length}>
       {gaps.map(p => <a className="gap-link" href={p.path} key={p.path}>
-        <CircleDashed size={12}/><span>{p.title}<code>{addressOf(p)}</code></span>
+        <CircleDashed size={12}/><span>{p.title}<code>{p.address}</code></span>
       </a>)}
     </Fold>
   </div>;

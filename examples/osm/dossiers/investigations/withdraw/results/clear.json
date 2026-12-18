@@ -1,17 +1,17 @@
 {
   "result": {
     "engine": "0.18.0",
-    "checkedAt": "2026-12-15T16:02:07.184Z",
+    "checkedAt": "2026-12-17T22:10:02.104Z",
     "inputs": {
-      "@check": "cb639a024e1915d15b313cb0b2f295b6516ce8b17d667982a2cef7f24ddd0409",
-      "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744",
+      "@check": "11a5c007b492b4e22ae53742e92e2823dc449d6d9e303e426eb94f393b47a30f",
+      "file:dossiers/osm/spock/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744",
       "@boundModel": "f3bcba43a9f11fdcb15cdefe25fbde033e355f032210bcd743a6b679de1d3f6d"
     },
-    "digest": "04f3981c1b8ac0ff317a0511413198606bf70b34c5202a669dffe3f5364f6bec",
+    "digest": "26aff76399db38549958ded94d8f6b7048d41c68aa25584bced552603963a388",
     "status": "holds",
     "report": {
       "version": 1,
-      "spec": "dossiers/osm/spec/osm.spock",
+      "spec": "dossiers/osm/spock/osm.spock",
       "model": "dossier_snapshot",
       "outcome": {
         "kind": "ok"
@@ -19,7 +19,7 @@
       "distinct": 2,
       "generated": 2,
       "depth": 2,
-      "seconds": 0.000370583,
+      "seconds": 0.000606416,
       "unchecked": [],
       "trace": [],
       "expected": "ok",
@@ -162,7 +162,7 @@
       "status": "matches",
       "report": {
         "version": 1,
-        "spec": "dossiers/osm/spec/osm.spock",
+        "spec": "dossiers/osm/spock/osm.spock",
         "model": "dossier_start",
         "trace": "observations/peek.jsonl",
         "outcome": {
@@ -172,7 +172,7 @@
         "matched": 1,
         "most": 1,
         "generated": 1,
-        "seconds": 0.001559167,
+        "seconds": 0.00231425,
         "behavior": [
           {
             "line": 1,
@@ -235,5 +235,5 @@
       "detail": "At least one behavior matches all recorded observations."
     }
   },
-  "checksum": "89ea05f1d600e8e995db03fda69edaba6acb7a4d0504d0306d7a581df74e5232"
+  "checksum": "a0b60f74545af1e1c3e7aedf1d80befe59ddb4c72a98a58cdc3b9f050c3f2e26"
 }

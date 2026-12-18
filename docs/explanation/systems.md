@@ -1,14 +1,12 @@
 # State that survives a transaction
 
-[Documentation](../README.md) · [The unit of documentation](knowledge.md) · [The scope of a result](evidence.md)
+A fee can credit a settlement account while leaving its debt untouched. Whether the account can use that credit depends on the queue that reserves the debt and the caller who requests settlement. A system dossier follows the obligation across those boundaries.
 
-An operator sees a fee arrive in a settlement account and reports that the debt is clear. A governance team sees its proposal execute and reports that the remote parameter has changed. In both cases the first transaction can succeed exactly as designed while the conclusion is still false.
-
-A system dossier earns its place when the answer depends on what remains true **between** actions. It needs a shared account of the state that survives, which actor can change it and how the reader will recognize completion.
+The key design choice is where one transaction ends. Calls that must succeed or roll back together belong in one step. Between transactions, other actors may have a chance to change the state on which the next call depends.
 
 ## Credit, release and cancellation
 
-The [settlement example](../../tests/fixtures/vat/dossiers/settlement/dossier.json) follows three contracts. Jug accrues fees, Vat records balances, and Vow manages obligations. The example deliberately uses small integers and a single mature batch. Its starting balances are invented. The [historical Vat calculation](operational-state.md#the-missing-row) answers a different question.
+The [settlement example](../../tests/fixtures/vat/dossiers/settlement/dossier.json) follows three contracts. Jug accrues fees, Vat records balances, and Vow manages obligations. The model uses small illustrative balances and a single mature batch. The [historical Vat reconciliation](reconciliation.md#the-missing-row) establishes separate facts about one checkpoint.
 
 The [Spock model](../../tests/fixtures/vat/dossiers/settlement/fees.spock) makes a choice about each transaction boundary. Fee accrual and its internal accounting update happen together. Releasing a batch and canceling a debt require separate calls. One allowed order gives the following states.
 
@@ -26,7 +24,7 @@ Three checks describe the same design. The joint balance invariant holds over si
 
 ### Extending this example to the implementation
 
-The example uses a single simplified ledger and a fixed rate increment. It demonstrates the sequence. It leaves open whether three independent implementations agree.
+A fixed rate increment and a single simplified ledger let us examine the ordering. Applying this result to three interacting contracts requires evidence about each call.
 
 For a maintained model, give Vat ownership of the ledger. When Jug calls `Vat.fold` from `drip`, the ledger sees Jug as caller. When Vow calls `Vat.heal`, that same ledger sees Vow. Check the real permissions, rounding and balance changes. An intervening transaction cannot run halfway through either nested call. If a failure propagates, verify that the enclosing transaction rolls back too. Checking a standalone debit and credit cannot establish that ordering.
 
@@ -40,7 +38,7 @@ This test changes the model to demonstrate why the property matters. It supplies
 
 ## Dispatch, delivery and effect
 
-A message crossing a chain boundary poses a different problem. The destination can reach the block chosen for review while an instruction is still in transit. The [governance dossier](../../tests/fixtures/governance/dossiers/governance/dossier.json) makes that observation a step in its own right.
+In the settlement example, a later transaction can cancel an obligation recorded on the same ledger. A cross-chain instruction can leave the sender and recipient with different views of what has completed. The destination can reach the block chosen for review while an instruction is still in transit. The [governance dossier](../../tests/fixtures/governance/dossiers/governance/dossier.json) makes that observation a step in its own right.
 
 In the [relay model](../../tests/fixtures/governance/dossiers/governance/relay.spock), consuming a plan and sending the instruction share one source transaction. An early attempt or an authorization failure leaves the plan intact. After dispatch the destination can still be waiting, a target call can have reverted, or the call can have returned successfully.
 

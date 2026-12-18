@@ -1,8 +1,10 @@
 # Records and addresses
 
+A **logical address** identifies a record across the CLI, Explorer and MCP. A **file path** locates the material to edit. Moving a section from `dossier.json` to `behaviors/withdrawals.json` can preserve every address in the section.
+
 [Documentation](../README.md) · [Spock](spock.md) · [Commands](cli.md) · [Results](results.md)
 
-Authored manifests are UTF-8 JSON objects. Unknown fields are rejected. The [record types](../../src/types.ts) describe the shapes, and the [reader](../../src/schema.ts) enforces field combinations. Generated [receipts](results.md#receipts) live separately.
+Manifests are UTF-8 JSON objects. The [record types](../../src/types.ts) describe the shapes. The [reader](../../src/schema.ts) rejects unknown fields. Generated [receipts](results.md#receipts) live separately.
 
 [Owners](#record-ownership) · [Layout](#workspace-layout) · [Addresses](#addresses) · [File paths](#file-paths) · [Sources](#source-citations) · [Guidance](#guidance) · [Dossiers](#dossiers) · [Coverage goals](#coverage-goals) · [Conditions](#conditions) · [Checks](#checks) · [Deployments](#deployments) · [Snapshots](#snapshots) · [Investigations](#investigations) · [Comparison groups](#comparison-groups)
 
@@ -13,7 +15,8 @@ A record has a logical identity, a location in the project and a representation 
 | Information | Source of record | What the catalog adds |
 | --- | --- | --- |
 | [Theorem, calculation or execution](evidence.md) | A dossier’s optional `facts` list and host-owned files | A separate `evidence` inventory with status, receipt and consumers |
-| Behavior and its standing checks | `dossier.json` | Addresses, resolved deployments, observations, results and assessment status |
+| [Proposition and its evidence](propositions.md) | The behavior’s optional `propositions` array | Statements under the owning behavior, links to checks, facts and saved verification |
+| Behavior and its standing checks | `dossier.json` or `behaviors/<section>.json` | Addresses, resolved deployments, observations, results and assessment status |
 | Decision and alternatives | `investigation.json` | Expanded references, new check results, comparison digest and the finding if still supported |
 | Convention or interpretation | `entry.json` | Review status, changed inputs and direct users |
 | Source, measurement or model | Cited workspace files or a source pin | The part relevant to the check, such as bound values or the saved model summary |
@@ -26,6 +29,11 @@ For example, the [withdrawal investigation](../../examples/osm/dossiers/investig
 | Path from the workspace root | Contents |
 | --- | --- |
 | `dossiers/workspace.json` | Configuration with `version` equal to 1 and `collections` an array of additional collection paths |
+| `dossiers/<id>/behaviors/<section>.json` | A section listed by ID in the manifest, including its behaviors, propositions and local checks |
+| `dossiers/<id>/certora/runs.json` | [Dossier-owned verification projects](certora.md), selections and references to retained outputs |
+| `dossiers/<id>/spock/models.json` | [Components, operations and execution environments](models.md) |
+| `dossiers/<id>/results/models.json` | Optional compiler inventory, regenerated with `models <id> --capture` |
+| `dossiers/<id>/results/certora/<run>/` | Retained native report and input inventory |
 | `dossiers/<id>/dossier.json` | Default location for a codebase or system dossier |
 | `dossiers/investigations/<id>/investigation.json` | Default location for an investigation |
 | `dossiers/guidance/foundations/<id>/entry.json` | Default location for a shared guidance entry. Its review goes in the adjacent `review.json`. |
@@ -59,6 +67,8 @@ Only dossier IDs participate. Group titles have no effect on record addresses, d
 | Evidence record | `evidence/<dossier>/<fact>` |
 | Section | `<dossier>/<section>` |
 | Behavior | `<dossier>/<section>/<behavior>` |
+| [Proposition](propositions.md) | `<dossier>/<section>/<behavior>/propositions/<id>` |
+| [Certora rule or invariant](propositions.md#saved-certora-results) | `<dossier>/verification/<run>/rules/<name>` |
 | Dossier check | `<dossier>/<section>/<behavior>/<check>` |
 | Investigation | `investigations/<id>` |
 | Investigation check | `investigations/<id>/<check>` |
@@ -127,19 +137,35 @@ On a dossier, behavior, check or investigation, optional `guidance` means a **li
 
 ## Dossiers
 
+The `modules` array gives the section order. Each item is a section object or the ID of one stored in `behaviors/<id>.json`. A section file contains one object with the matching `id`. Use an inline section for a small [pool](../../examples/pool/dossiers/pool/dossier.json). Give independently maintained mechanisms their own files as the account grows.
+
+```json
+{
+  "kind": "codebase",
+  "title": "Withdrawal queue",
+  "revision": "release-3",
+  "summary": "A request creates a claim that can be paid once it matures.",
+  "modules": ["requests", "payments"]
+}
+```
+
+This manifest reads `behaviors/requests.json` first, then `behaviors/payments.json`. A missing file, mismatched ID or duplicate section is an error. The reader never loads unlisted files by guessing from their names. A search hit’s `manifest` leads to the file containing that section. Results and assessments stay under the dossier root.
+
+Each behavior owns its [propositions](propositions.md) and `checks`. A proposition can cite an execution, calculation, theorem, CVL declaration or Spock check. A direct source citation belongs on the behavior.
+
 A dossier can own [evidence records](evidence.md) even when it has no Spock checks. Use `modules: []` for an evidence-only owner. Place a `support` list on a behavior, an individual check or an investigation. A behavior’s links apply to each of its checks. The catalog resolves this inheritance. Keep the original links at their authored locations when editing.
 
 | Object | Required fields | Optional fields |
 | --- | --- | --- |
 | `dossier.json` | `kind` (`codebase` or `system`), `title`, `summary`, `revision` and `modules` (section list) | `scope`, `coverageGoal`, `actors`, `state`, `conditions`, `relationships`, `limitations`, `deployments`, `deploymentFiles`, `guidance`, [`facts`](evidence.md) |
 | Section | `id`, `title`, `behaviors` (behavior list) | `coverageGoal` |
-| Behavior | `id`, `title`, `description`, `checks` (check list) | `participants`, [`relationships`](#directed-relationships), `sources`, `assumptions`, `unchanged`, `refusal`, `implications`, `limitations`, `guidance`, [`support`](evidence.md#support-links) |
+| Behavior | `id`, `title`, `description`, `checks` (check list) | [`propositions`, `example`](propositions.md), `participants`, [`relationships`](#directed-relationships), `sources`, `assumptions`, `unchanged`, `refusal`, `implications`, `limitations`, `guidance`, [`support`](evidence.md#support-links) |
 
-`scope` and `refusal` are text. `actors` and `state` map names to descriptions. `participants` lists distinct actor names with exact spelling and case. Dossier-level `relationships` and behavior-level `assumptions`, `unchanged`, `implications` and `limitations` are text lists. Behavior `sources` apply to all its checks. A known behavior with an empty `checks` list remains visible as unchecked.
+`scope` and `refusal` are text. `actors` and `state` map names to descriptions. `participants` lists distinct actor names with exact spelling and case. Dossier-level `relationships` and behavior-level `assumptions`, `unchanged`, `implications` and `limitations` are text lists. Behavior `sources` apply to all its checks. Use `checks: []` for a behavior with no Spock search. It may already have substantial implementation evidence.
 
 ### A behavior and its check
 
-This abbreviated design example is a complete `dossier.json` shape. It selects the [access model](../../examples/osm/dossiers/osm/spec/osm.spock#L358-L361) from the oracle workspace. It omits deployments, operational evidence and the other behaviors in the [full dossier](../../examples/osm/dossiers/osm/dossier.json).
+This abbreviated design example is a complete `dossier.json` shape. It selects the [access model](../../examples/osm/dossiers/osm/spock/osm.spock#L358-L361) from the oracle workspace. It omits deployments, operational evidence and the other behaviors in the [full dossier](../../examples/osm/dossiers/osm/dossier.json).
 
 ```json
 {
@@ -163,7 +189,7 @@ This abbreviated design example is a complete `dossier.json` shape. It selects t
         "title": "Reader permission and current validity determine whether read() succeeds",
         "scope": "design",
         "intent": "safety",
-        "spec": "dossiers/osm/spec/osm.spock",
+        "spec": "dossiers/osm/spock/osm.spock",
         "model": "access"
       }]
     }]
@@ -209,7 +235,7 @@ A behavior may include a `relationships` array. Each entry describes one directe
 | `kind` | One of the meanings below. |
 | `title` | Declarative sentence naming the effect or dependency. |
 | `when` | Optional text naming material preconditions or limits. |
-| `check` | Optional ID of a proposition on this behavior. Its check supplies a scope, any checkpoint, the native answer and its applicability. |
+| `check` | Optional ID of a **Spock check** on this behavior. Here `short` links the relationship to the check’s scope, checkpoint, outcome and applicability. The derived `proposition` field in a relationship response describes that check. Authored propositions have [separate addresses](propositions.md#files-and-addresses). |
 
 | Kind | From | To |
 | --- | --- | --- |
@@ -246,7 +272,7 @@ A check selects a native Spock model and its inputs. The initializer determines 
 
 | Field | Required | Value |
 | --- | --- | --- |
-| `id`, `title` | Yes | Sibling ID and the proposition tested |
+| `id`, `title` | Yes | ID unique among sibling checks and a title describing what the selected properties test |
 | `scope` | No | Defaults to `operational` with a snapshot or `design` without one. An investigation check can instead carry the label `counterfactual`. |
 | `spec`, `model` | Yes | Native `.spock` path and Spock model identifier |
 | `intent` | No | `safety`, `possibility`, `preservation`, `progress`, `policy` or `conformance` |
@@ -278,7 +304,7 @@ A snapshot requires bindings from `mapping`, `bind` or both, except in `trace` m
 
 ### Shared mappings
 
-A mapping is a JSON object. Keep it beside the native specification when it describes how to instantiate that model. The [oracle mapping](../../examples/osm/dossiers/osm/spec/checkpoint.json) connects four checks to the same ten constants. Each check names its own snapshot, so a later checkpoint can reuse the mapping.
+A mapping is a JSON object. Put it in the dossier’s `starts/` folder. Keep the original measurements with the project that collected them. The [oracle mapping](../../examples/osm/dossiers/osm/starts/checkpoint.json) connects four checks to the same ten constants. Each check names its own snapshot, so a later checkpoint can reuse the mapping.
 
 | Field | Required | Value |
 | --- | --- | --- |

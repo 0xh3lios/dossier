@@ -1,4 +1,5 @@
 // Saved model details are a reading aid. Neither search nor rendering needs Spock.
+import { definitions, type NativeDefinition } from "./definitions.ts";
 import { read } from "./files.ts";
 import { index, program, visit, type Item } from "./ir.ts";
 
@@ -10,6 +11,8 @@ export type NativeModel = {
   init: string;
   next: string;
   fields: Field[];
+  definitions?: NativeDefinition[];
+  expressions?: {property:string; role:"body"|"predicate"; source:string}[];
   constants: (Field & { value?: string })[];
   actions: Action[];
   properties: Property[];
@@ -28,6 +31,21 @@ const text = (v: unknown): v is string => typeof v === "string" && v.length > 0 
 const field = (v: unknown): v is Field => record(v) && text(v.name) && text(v.type);
 const list = (v: unknown, test: (entry: unknown) => boolean) => Array.isArray(v) && v.every(test);
 
+export function validDefinitions(value:unknown) {
+  if (!Array.isArray(value) || !value.length) return false;
+  return value.every(d => record(d) && text(d.name) && text(d.file) && d.file.endsWith(".spock") &&
+    !/[\\:#\x00-\x1f]/.test(d.file) && !d.file.split("/").some(s => !s || s.startsWith(".") || s === "node_modules") &&
+    typeof d.first === "number" && Number.isSafeInteger(d.first) && d.first >= 1 &&
+    typeof d.last === "number" && Number.isSafeInteger(d.last) && d.last >= d.first &&
+    (d.kind === "struct" ? list(d.fields,field) :
+      (d.kind === "fn" || d.kind === "action") && list(d.parameters,field) &&
+        list(d.calls,id=>typeof id === "number" && Number.isSafeInteger(id) && id >= 0 && id < value.length && value[id]?.kind !== "struct")));
+}
+
+export function validExpressions(value:unknown) {
+  return list(value,e => record(e) && text(e.property) && (e.role === "body" || e.role === "predicate") && text(e.source));
+}
+
 // Validate both freshly collected summaries and optional data on older receipts.
 // Unknown or malformed details cannot confer any status on the run.
 export function validNative(v: unknown, model: unknown): v is NativeModel {
@@ -37,7 +55,8 @@ export function validNative(v: unknown, model: unknown): v is NativeModel {
     const { actions, guards, writes } = v.opportunities;
     if (![actions, guards, writes].every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0)) return false;
   }
-  return text(v.init) && text(v.next) && typeof v.deadlock === "boolean" && (v.terminal === undefined || text(v.terminal)) &&
+  if (v.expressions !== undefined && !validExpressions(v.expressions)) return false;
+  return (v.definitions === undefined || validDefinitions(v.definitions)) && text(v.init) && text(v.next) && typeof v.deadlock === "boolean" && (v.terminal === undefined || text(v.terminal)) &&
     typeof v.truncated === "boolean" && list(v.fields, field) && list(v.assumptions, text) && list(v.predicates, text) &&
     list(v.constants, c => record(c) && (c.value === undefined || text(c.value)) && field(c)) &&
     list(v.actions, a => record(a) && text(a.name) && list(a.parameters, field) && list(a.guards, text)) &&
@@ -75,7 +94,8 @@ function settings(p: Record<string, Item>) {
 
 // Only compiler-resolved identities and literal definitions are shown.
 // Field names and type IDs belong to the selected program, including imports.
-export function nativeModel(ir: string, root: string, spec: string, model: string): NativeModel | undefined {
+export function nativeModel(ir: string, root: string, spec: string, model: string,
+  appended?: {file:string; offset:number}, includeDefinitions = false): NativeModel | undefined {
   const p = program(ir);
   const resolved = settings(p);
   if (!resolved) return;
@@ -114,15 +134,18 @@ export function nativeModel(ir: string, root: string, spec: string, model: strin
   // its callees, including both arms of a choice. A syntactic call path
   // does not establish reachability. Spans are UTF-8 byte offsets.
   const sources = new Map<string, Buffer>();
+  function bytes(file:string) {
+    if (!sources.has(file)) sources.set(file, Buffer.from(read(root, file)));
+    return sources.get(file)!;
+  }
   let truncated = false;
   function fragment(span: Item) {
     const file = files[index(span.fields.file)];
     if (!file?.endsWith(".spock")) return;
-    if (!sources.has(file)) sources.set(file, Buffer.from(read(root, file)));
-    const bytes = sources.get(file)!;
+    const contents = bytes(file);
     const lo = index(span.fields.lo), hi = index(span.fields.hi);
-    if (lo >= hi || hi > bytes.length) return;
-    return bytes.subarray(lo,hi).toString("utf8");
+    if (lo >= hi || hi > contents.length) return;
+    return contents.subarray(lo,hi).toString("utf8");
   }
   const actions: Action[] = [];
   const pending = new Set([index(p.model.fields.next, "ActionId")]);
@@ -146,5 +169,32 @@ export function nativeModel(ir: string, root: string, spec: string, model: strin
     actions, truncated,
     constants: constants.map(c => ({name:c.name.tag, type:type(c.ty), value:literal(c.value)})),
   };
+  if (!includeDefinitions) return validNative(summary,model) ? summary : undefined;
+  // A large or unsupported definition graph cannot cost us the settings,
+  // let alone the outcome. Earlier receipts remain readable without it.
+  try {
+    const expressions: NonNullable<NativeModel["expressions"]> = [];
+    // A state predicate is only an operand of a temporal formula. Never
+    // flatten the quantifier, path operator or its other predicates into it.
+    function expression(property:string, fn:Item, role:"body"|"predicate") {
+      const span = fn.fields.body?.fields.span;
+      const source = span && fragment(span);
+      if (text(source)) expressions.push({property,role,source});
+    }
+    for (const key of ["invariants","step_properties","inductive"]) {
+      for (const id of p.model.fields[key].items) {
+        const fn = p.fns.items[index(id,"FnId")];
+        expression(fn.fields.name.tag,fn,"body");
+      }
+    }
+    for (const property of p.model.fields.properties.items) {
+      visit(property.fields.formula, item => {
+        if (item.tag === "State" && item.items[0]?.tag === "FnId")
+          expression(property.fields.name.tag,p.fns.items[index(item.items[0],"FnId")],"predicate");
+      });
+    }
+    const detailed = {...summary, definitions:definitions(p,field,bytes,appended), expressions};
+    if (validNative(detailed,model)) return detailed;
+  } catch { /* Optional compiler information. */ }
   return validNative(summary, model) ? summary : undefined;
 }

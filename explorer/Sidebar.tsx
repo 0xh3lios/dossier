@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { BookOpen, ChevronDown, ChevronRight, Circle, Folder, FolderOpen, GitCompareArrows, Layers } from "lucide-react";
+import { disposition, passageGroup, passages, stateOf, subjectLink } from "./reading.ts";
 import { byFolder, modelStatus, type Page } from "./reader.ts";
 import { emptyFilters, navigationRows, recordCount, within, type Filters } from "./navigation.ts";
-import { FilterField, Status } from "./ui.tsx";
+import { FilterField, Status, useReader } from "./ui.tsx";
 
 type Tree = { active?: Page; compact: boolean; expand: boolean; search: string; filtered: boolean };
 type Rows = Tree & { items: Page[]; depth?: number };
@@ -44,14 +45,18 @@ function TreeRows({items, depth = 0, ...tree}: Rows) {
 
 function Branch({item, ...tree}: Tree & {item: Page}) {
   const {active, compact, expand} = tree;
+  const {params,book} = useReader();
+  const proposition = params.get("proposition");
   const current = active?.path === item.path;
   const selected = within(active, item);
   const folder = item.kind === "collection";
-  const [open, toggle] = useState(selected || expand || compact && (folder || item.kind === "section"));
+  const claims = item.kind === "behavior" ? passages(item.behavior) : undefined;
+  const reveal = claims ? current && !!proposition || expand : selected || expand;
+  const [open, toggle] = useState(reveal || compact && (folder || item.kind === "section"));
   useLayoutEffect(() => {
-    if (selected || expand) toggle(true);
-  }, [active, selected, expand, tree.search]);
-  const group = item.children.length > 0;
+    if (reveal) toggle(true);
+  }, [active, reveal, tree.search]);
+  const group = (claims ?? item.children).length > 0;
   const Chevron = open ? ChevronDown : ChevronRight;
   const Icon = folder ? open ? FolderOpen : Folder
     : item.kind === "section" ? Layers : item.kind === "investigation" ? GitCompareArrows : BookOpen;
@@ -60,9 +65,9 @@ function Branch({item, ...tree}: Tree & {item: Page}) {
     <div className={"node " + item.kind + (current ? " active" : "")}>
       {group ? <Button aria-label={(open ? "Collapse " : "Expand ") + item.title} aria-expanded={open}
         onPress={() => toggle(!open)}><Chevron size={13}/></Button> : <span className="tree-space"/>}
-      <a href={item.path} aria-current={current ? "page" : undefined} title={item.title}>
+      <a href={subjectLink(item,params,book.catalog.evidence ?? [])} aria-current={current ? "page" : undefined} title={item.title}>
         {!child && <Icon size={14}/>}
-        {item.kind === "behavior" && <Circle size={7} className={item.behavior.checks.length ? "filled" : ""}/>}
+        {item.kind === "behavior" && <Circle size={7} className={claims?.length ? "filled" : ""}/>}
         <span className="node-name">{item.kind === "check" ? item.check.id : item.title}</span>
         {item.kind === "evidence" && <Status value={item.fact.status}/>}
         {item.kind === "check" && <Status value={modelStatus(item.check)}/>}
@@ -70,7 +75,17 @@ function Branch({item, ...tree}: Tree & {item: Page}) {
         {folder && <small>{recordCount(item)}</small>}
       </a>
     </div>
-    {group && open && <TreeRows {...tree} items={item.children}/>}
+    {group && open && (claims && item.kind === "behavior" ?
+      <ul className="subtopics" aria-label={passageGroup(item.behavior)}>
+        <li className="subtopic-kind" aria-hidden="true">{passageGroup(item.behavior)}</li>
+        {claims.map(p => {
+        const state = stateOf(item.dossier,item.behavior,book.catalog.evidence ?? [],p);
+        return <li key={p.id}>
+          <a aria-current={current && proposition === p.id ? "location" : undefined} href={subjectLink(item,params,book.catalog.evidence ?? [],p.id)}>
+            {disposition(state) && <small className={"disposition " + state}>{disposition(state)} · </small>}{p.statement}
+          </a>
+        </li>;
+      })}</ul> : <TreeRows {...tree} items={item.children}/> )}
   </li>;
 }
 
@@ -81,19 +96,20 @@ type Props = {
 
 function Controls({root, filters, onChange}: Props) {
   const guidance = root.path === "#/guidance";
-  const label = "Filter " + root.title.toLowerCase();
+  const focused = !!useReader().book.catalog.focus && root.path === "#/dossiers";
+  const label = focused ? "Filter behaviors" : "Filter " + root.title.toLowerCase();
   const types = guidance ? ["authority","convention","evidence","modeling","term","time","unit"] :
     root.path === "#/dossiers" ? ["codebase","system"] : [];
   const statuses = guidance ? {ready:"Ready", draft:"Draft", review:"Needs review"} :
     root.path === "#/dossiers" ? {
       model:"Model inputs", recorded:"Recorded", illustrative:"Illustrative", unavailable:"Missing snapshot",
-      trace:"Trace checks", unchecked:"Unchecked", review:"Changed",
+      trace:"Trace checks", open:"Open or challenged", unchecked:"No Spock checks", review:"Changed",
     } :
     {retained:"Retained", withdrawn:"Withdrawn", open:"Open"};
   return <div className="nav-controls">
     <FilterField label={label} value={filters.text} change={text => onChange({...filters, text})}/>
     <div className="nav-filters">
-      {!!types.length && <select aria-label={guidance ? "Guidance kind" : "Dossier type"} value={filters.type}
+      {!!types.length && !focused && <select aria-label={guidance ? "Guidance kind" : "Dossier type"} value={filters.type}
         onChange={e => onChange({...filters,type:e.target.value})}>
         <option value="">{guidance ? "All kinds" : "All types"}</option>
         {types.map(t => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
@@ -109,6 +125,7 @@ function Controls({root, filters, onChange}: Props) {
 
 export function Sidebar(props: Props) {
   const {root, active, total, filters, onChange} = props;
+  const selected = useReader().params.get("proposition");
   const ref = useRef<HTMLElement>(null);
   const filtered = !!(filters.text || filters.type || filters.status);
   const count = recordCount(root);
@@ -118,9 +135,12 @@ export function Sidebar(props: Props) {
     if (filtered) ref.current?.closest(".rail, .drawer")?.scrollTo(0,0);
   }, [filters, filtered]);
   useEffect(() => {
-    const id = requestAnimationFrame(() => ref.current?.querySelector("[aria-current]")?.scrollIntoView({block: "nearest"}));
+    const id = requestAnimationFrame(() => {
+      const current = ref.current?.querySelector("[aria-current=location]") ?? ref.current?.querySelector("[aria-current=page]");
+      current?.scrollIntoView({block:"nearest"});
+    });
     return () => cancelAnimationFrame(id);
-  }, [active]);
+  }, [active,selected]);
   return <nav ref={ref} className="tree" aria-label={root.title}>
     <Controls {...props}/>
     <div className="tree-head">

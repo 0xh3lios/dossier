@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "components": [
+    {
+      "id": "pool",
+      "title": "Withdrawal pool",
+      "source": "dossiers/pool/spock/pool.spock",
+      "type": "Pool",
+      "purpose": "A release frees existing units. A payment reduces the free balance and the claim together.",
+      "state": {
+        "locked": "Units still available for release",
+        "free": "Units that can be paid immediately",
+        "due": "Unpaid part of the claim",
+        "received": "Whether the modeled contribution has occurred"
+      },
+      "operations": [
+        {
+          "name": "open",
+          "title": "Start the ledger",
+          "effect": "Set locked funds, free funds and the claim from the selected constants. No contribution has occurred."
+        },
+        {
+          "name": "release",
+          "title": "Release funds",
+          "condition": "The amount is positive and no greater than the locked balance.",
+          "effect": "Move the amount from locked to free. The claim stays fixed.",
+          "refusal": "The model excludes an unavailable release."
+        },
+        {
+          "name": "pay",
+          "title": "Pay the claim",
+          "condition": "The amount is positive and fits both free funds and the claim.",
+          "effect": "Subtract the same amount from free funds and the unpaid claim.",
+          "refusal": "An unaffordable payment is unavailable. Inaction represents its balance effect.",
+          "support": [
+            {
+              "record": "evidence/pool/capacity",
+              "relation": "reviewed",
+              "basis": "A successful payment lowers both free funds and the outstanding claim by the same amount. Lean also tracks cumulative payments. Refused calls preserve balances in Lean, while the Spock action requires an admissible amount."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "environments": [
+    {
+      "id": "ordinary",
+      "title": "Payments from existing funds",
+      "spec": "dossiers/pool/spock/pool.spock",
+      "kind": "exploration",
+      "next": "Pool::ordinary",
+      "start": "One unit is locked, none is free and two are due. The illustrative start accounts for the reservation.",
+      "inputs": {
+        "Amount": "One or two units",
+        "Order": "Any enabled action at each step, including inaction"
+      },
+      "steps": [
+        {
+          "title": "Release locked funds",
+          "via": "pool/release"
+        },
+        {
+          "title": "Pay from free funds",
+          "via": "pool/pay"
+        },
+        {
+          "title": "Wait",
+          "detail": "Keep the entire state unchanged."
+        }
+      ],
+      "retains": "Each step keeps the balances and remaining claim for the next choice.",
+      "limits": "The standing model excludes new contributions. No caller has a duty to act.",
+      "checks": {
+        "claims/payment/short": {
+          "title": "Full payment is reachable with existing funds",
+          "detail": "This is a reachability question. Even after the full release, only one of the two units can be paid."
+        }
+      }
+    }
+  ]
+}

@@ -46,10 +46,10 @@
       "intent": "possibility",
       "scope": "counterfactual",
       "boundary": "The same release, payment and inaction choices, plus an optional one-unit contribution at most once.",
-      "spec": "dossiers/pool/pool.spock",
+      "spec": "dossiers/pool/spock/pool.spock",
       "model": "funded",
       "snapshot": "balance.json",
-      "mapping": "dossiers/pool/mapping.json",
+      "mapping": "dossiers/pool/starts/mapping.json",
       "startTrace": "start.jsonl",
       "evidence": [
         "observation.json",
@@ -77,6 +77,6 @@
   ],
   "conclusion": {
     "text": "The pool can release one unit against two due. Release and payment alone cannot cover the shortfall, even with partial payments. A single contribution of one unit permits full payment. Release one, contribute one and pay two. The same sequence succeeded on the illustrative JavaScript pool. A caller may still leave the claim unpaid.",
-    "comparison": "d8d79986e9f2ebb0ea749784c9979ab1473368aedc0dea12f893300368e02aea"
+    "comparison": "c34be132713b272145abfe5cbf770d417edb604a529034586adcc782d27115c5"
   }
 }

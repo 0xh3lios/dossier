@@ -49,7 +49,7 @@ test("Explorer refreshes the catalog and serves only referenced text without wri
   const contents = () => readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => f.isFile())
     .map(f => [f.name, readFileSync(join(f.parentPath, f.name), "utf8")]);
   const before = contents();
-  const source = await get("api/source?path=dossiers/osm/spec/osm.spock");
+  const source = await get("api/source?path=dossiers/osm/spock/osm.spock");
   assert.match(source.headers.get("Content-Type")!, /^text\/plain/);
   assert.match(await source.text(), /model clear/);
   for (const path of ["dossiers/osm/dossier.json", "api/source?path=dossiers/osm/dossier.json",

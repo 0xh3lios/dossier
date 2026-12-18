@@ -1,13 +1,23 @@
 import { useMemo, useState } from "react";
 import { Button } from "react-aria-components";
 import { ArrowDown, ArrowUpRight, FileText, Network } from "lucide-react";
+import { modelPath } from "../src/structure.ts";
+import { propositionPath, rulePath, citedRule, ruleStatus } from "../src/propositions.ts";
 import type { Relation } from "../src/records.ts";
 import { connections, pageSize, useRequest } from "./api.ts";
 import { addressOf, hitPath, modelStatus, recordNoun, type Page } from "./reader.ts";
 import { Status, useReader } from "./ui.tsx";
+import { disposition, stateOf, subjectSelection } from "./reading.ts";
 import { viewUrl } from "./views.ts";
 
 const verbs: Record<string, [string,string]> = {
+  mathematics:["Mathematical context","Modeled operations"],
+  models:["Executable model","Part of"], defines:["Operations","Defined on"],
+  environment:["Environment","Checks"], calls:["Static calls","Called by"],
+  "compiled-with":["Compiled definitions","Selected by"], step:["Modeled operations","Explained in"],
+  verification: ["Implementation verification","Verification for"], requires: ["Prerequisite","Required by"],
+  illustrates: ["Illustrated by","Illustrates"], assumes: ["Assumes","Premise for"],
+  supports: ["Supported by","Supports"], challenges: ["Challenged by","Challenges"],
   contains: ["Contains","Part of"], baseline: ["Baseline","Baseline for"], uses: ["Uses","Used by"],
   guidance: ["Guidance","Cited by"], input: ["Input","Input to"], source: ["Source","Source for"],
   support: ["Supporting evidence","Used by"], output: ["Output","Output of"],
@@ -17,10 +27,49 @@ const verbs: Record<string, [string,string]> = {
 };
 
 function Neighbor({row, center, page}: {row: Relation; center: string; page: Page}) {
-  const {book} = useReader();
+  const {book,params} = useReader();
   const forward = row.from === center;
   const id = forward ? row.to : row.from;
   const file = id.startsWith("file:");
+  const model = modelPath(id);
+  if (model) {
+    const owner = book.pages.get("#/dossiers/" + model.owner);
+    if (owner?.kind === "dossier") {
+      const selected = subjectSelection(owner,new URLSearchParams(hitPath({address:id}).split("?")[1]));
+      if (selected) return <li>
+        <div className="edge-record">
+          <a href={hitPath({address:id})}>{selected.title}</a>
+          <a href={viewUrl(owner,"connections",selected.query)} aria-label={"Connections for " + selected.title}><Network size={14}/></a>
+        </div>
+        <div className="edge-meta">{selected.kind === "operation" ? model.id + " · " + model.operation : selected.kind}</div>
+      </li>;
+    }
+  }
+  const rule = rulePath(id);
+  if (rule) {
+    const owner = book.pages.get("#/dossiers/" + rule.owner);
+    const r = owner?.kind === "dossier" && citedRule(owner.dossier.certora,rule.run + "/" + rule.name);
+    if (r) return <li><div className="edge-record">
+        <a href={hitPath({address:id})}>{r.rule.title}</a>
+        <a href={viewUrl(owner, "connections", {rule:rule.run + "/" + rule.name})} aria-label={"Connections for " + r.rule.title}><Network size={14}/></a>
+      </div>
+      <div className="edge-meta">Certora · {r.rule.name} <Status value={ruleStatus(r.run,r.rule)}/></div>
+    </li>;
+  }
+  const passage = propositionPath(id);
+  if (passage) {
+    const owner = book.pages.get(hitPath({address:passage.behavior}));
+    const p = owner?.kind === "behavior" && owner.behavior.propositions?.find(p => p.id === passage.id);
+    if (p && owner?.kind === "behavior") {
+      const state = stateOf(owner.dossier,owner.behavior,book.catalog.evidence ?? [],p);
+      return <li>
+        <div className="edge-record"><a href={hitPath({address:id})}>{p.statement}</a>
+          <a href={viewUrl(owner,"connections",{proposition:p.id})} aria-label={"Connections for " + p.statement}><Network size={14}/></a>
+        </div>
+        <div className="edge-meta">{owner.title}{disposition(state) && <span className={"disposition " + state}>{disposition(state)}</span>}</div>
+      </li>;
+    }
+  }
   const relationship = book.relationships.get(id);
   if (relationship) return <li>
     <a href={hitPath(relationship)}>{relationship.title}</a>
@@ -29,7 +78,7 @@ function Neighbor({row, center, page}: {row: Relation; center: string; page: Pag
   const item = file ? undefined : book.pages.get(hitPath({address:id}));
   const status = item?.kind === "check" ? modelStatus(item.check) :
     item?.kind === "evidence" ? item.fact.status : item?.kind === "guidance" ? item.entry.status : item?.kind === "investigation" && item.investigation.conclusionStale ? "withdrawn" : undefined;
-  const target = file ? viewUrl(page, "connections", {file:id}) : item?.path;
+  const target = file ? viewUrl(page, "connections", {...subjectSelection(page,params)?.query,file:id}) : item?.path;
   return <li>
     <div className="edge-record">
       {target ? <a href={target}>{file && <FileText size={13}/>} {item?.title ?? id.slice(5)}</a> : <code>{id}</code>}
@@ -44,7 +93,8 @@ function Neighbor({row, center, page}: {row: Relation; center: string; page: Pag
 }
 
 export function Connections({page, center}: {page: Page; center: string}) {
-  const {book} = useReader();
+  const {book,params} = useReader();
+  const selected = subjectSelection(page,params);
   const [offset, set] = useState(0);
   const request = useMemo(() => connections(center, offset), [center, offset, book]);
   const {data, loading, error, refresh} = useRequest(request);
@@ -64,10 +114,10 @@ export function Connections({page, center}: {page: Page; center: string}) {
     </div>);
   };
   return <section className="connections" aria-busy={loading} aria-label="Direct connections">
-    {file && <a className="return-record" href={viewUrl(page,"connections")}>Return to {addressOf(page)}</a>}
+    {file && <a className="return-record" href={viewUrl(page,"connections",selected?.query)}>Return to {selected?.title ?? addressOf(page)}</a>}
     <div className="focus-node">
       {file ? <FileText size={17}/> : <Network size={17}/>}
-      <div><h2>{file ? "File" : "Selected " + recordNoun(page.kind)}</h2><code>{file ? center.slice(5) : center}</code></div>
+      <div><h2>{file ? "File" : selected ? <a href={hitPath({address:center})}>{selected.title}</a> : "Selected " + recordNoun(page.kind)}</h2><code>{file ? center.slice(5) : center}</code></div>
     </div>
     {loading && <p role="status">Reading connections…</p>}
     {error && <p role="alert">{error.message} <Button className="feed-more" onPress={refresh}>Retry</Button></p>}

@@ -187,7 +187,7 @@ test("moving records preserves the comparison, routes writes and freezes only pa
   const owner = group + "/osm";
   const inquiry = "team/reviews/decisions/withdraw";
   move("dossiers/" + study, inquiry);
-  for (const file of ["dossier.json", "results", "assessments"]) move("dossiers/osm/" + file, owner + "/" + file);
+  for (const file of ["dossier.json", "certora", "results", "assessments"]) move("dossiers/osm/" + file, owner + "/" + file);
   write(workspaceFile, { ...config, collections: [...config.collections, "unrelated"] });
   create(root, "system", "sibling", { parent: group });
   create(root, "guidance", "draft");
@@ -195,6 +195,7 @@ test("moving records preserves the comparison, routes writes and freezes only pa
   write("dossiers/.scratch/index.sqlite", "disposable");
   reviewEntry(root, "authority-scope");
   const ws = load(root);
+  assert.deepEqual(ws.catalog.dossiers.find(d => d.id === "osm")!.certora![0].changed, []);
   const comparisonView = catalogAt(ws, study).investigations[0];
   assert.equal(comparisonView.comparison, comparison);
   assert.ok(comparisonView.conclusion);

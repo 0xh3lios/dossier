@@ -119,16 +119,107 @@
               "basis": "Compare the successful calls and ending balances with the corresponding model paths. Failed JavaScript attempts preserve all three balances. Spock represents their balance effect by inaction."
             }
           ],
+          "propositions": [
+            {
+              "id": "release",
+              "statement": "Release makes one unit available against a claim of two.",
+              "when": "The illustrative balance leaves one locked unit after the reservation and no free units.",
+              "uses": [
+                {
+                  "fact": "balance",
+                  "role": "supports",
+                  "basis": "Subtracting the reservation from the locked balance gives one releasable unit."
+                },
+                {
+                  "fact": "exercise",
+                  "role": "supports",
+                  "basis": "Release credits the free balance and leaves the amount due at two."
+                }
+              ]
+            },
+            {
+              "id": "refusal",
+              "statement": "The pool refuses a request for two when only one unit is free.",
+              "uses": [
+                {
+                  "fact": "exercise",
+                  "role": "supports",
+                  "basis": "The failed call leaves one unit free and two due. A subsequent request for one succeeds.",
+                  "location": "First run, calls 2 and 3"
+                }
+              ]
+            },
+            {
+              "id": "full",
+              "statement": "A sequence of releases and payments can settle the two-unit claim in full.",
+              "when": "No further funds arrive. The pool starts with one locked unit and no free units.",
+              "uses": [
+                {
+                  "check": "short",
+                  "role": "challenges",
+                  "basis": "The pool can pay at most one of the two units due. In all three reachable states, at least one unit remains unpaid."
+                },
+                {
+                  "fact": "capacity",
+                  "role": "challenges",
+                  "basis": "Payments already made plus remaining capacity cannot exceed the funds supplied. With no new funds, that bound is one unit."
+                }
+              ]
+            },
+            {
+              "id": "contribution",
+              "statement": "A contribution of one unit after release permits full payment.",
+              "uses": [
+                {
+                  "fact": "exercise",
+                  "role": "supports",
+                  "basis": "In the second execution the contribution raises the free balance to two. The next payment consumes both units and clears the claim.",
+                  "location": "Second run, calls 2 and 3"
+                }
+              ],
+              "exception": "This sequence depends on a contributor supplying the missing unit."
+            }
+          ],
+          "example": {
+            "kind": "comparison",
+            "title": "One unit changes the outcome of a two-unit request",
+            "origin": "Two local executions start with two units due and one locked unit available for release. Each row ends at the first request for two.",
+            "columns": [
+              "Before the request",
+              "Free units",
+              "Result",
+              "Remaining claim"
+            ],
+            "rows": [
+              [
+                "Release one",
+                "1",
+                "Refused",
+                "2"
+              ],
+              [
+                "Release one, then contribute one",
+                "2",
+                "Paid",
+                "0"
+              ]
+            ],
+            "propositions": [
+              "release",
+              "refusal",
+              "contribution"
+            ]
+          },
           "checks": [
             {
               "id": "short",
               "title": "A sequence can pay the claim in full",
               "intent": "possibility",
               "boundary": "Release and payment of one or two units, or inaction, with no contributions. These amounts include every positive transfer the starting ledger can accept.",
-              "spec": "dossiers/pool/pool.spock",
+              "spec": "dossiers/pool/spock/pool.spock",
               "model": "short",
               "snapshot": "balance.json",
-              "mapping": "dossiers/pool/mapping.json",
+              "mapping": "dossiers/pool/starts/mapping.json",
               "startTrace": "start.jsonl",
               "evidence": [
                 "observation.json",

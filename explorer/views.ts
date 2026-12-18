@@ -1,4 +1,5 @@
 import type { CheckView, Condition, DossierView, InvestigationView } from "../src/types.ts";
+import { areas } from "./reading.ts";
 import type { Page } from "./reader.ts";
 
 export type View = [id: string, title: string, count?: number];
@@ -9,19 +10,15 @@ export function views(page: Page): View[] {
     case "collection": return [];
     case "dossier": {
       const d = page.dossier;
-      const facts = page.children.filter(p => p.kind === "evidence").length;
-      if (facts && !d.modules.length) list.push(["", "Evidence", facts]);
-      else {
-        list.push(["", "Behaviors", d.modules.reduce((n, s) => n + s.behaviors.length, 0)]);
-        if (facts) list.push(["evidence", "Evidence", facts]);
-      }
+      for (const [id,label] of areas) list.push([id,label]);
+      if (page.children.some(p => p.kind === "evidence")) list.push(["evidence","Evidence"]);
       if (d.conditions?.length) list.push(["conditions", "Conditions", d.conditions.length]);
       if (page.participation.length || Object.keys(d.actors ?? {}).length || Object.keys(d.state ?? {}).length || d.relationships?.length)
         list.push(["context", "Actors & state"]);
       break;
     }
-    case "section": list.push(["", "Behaviors"]); break;
-    case "behavior": list.push(["", "Behavior"]); break;
+    case "section":
+    case "behavior": for (const [id,label] of areas) list.push([id,label]); break;
     case "evidence": list.push(["", "Evidence"]); break;
     case "guidance": list.push(["", "Guidance"]); break;
     case "check":
@@ -31,7 +28,7 @@ export function views(page: Page): View[] {
     case "investigation":
       list.push(["", "Overview"]);
       if (page.investigation.checks.length + page.investigation.references.length)
-        list.push(["compare", "Compare"], ["checks", "Propositions", page.investigation.checks.length + page.investigation.references.length]);
+        list.push(["compare", "Compare"], ["checks", "Spock checks", page.investigation.checks.length + page.investigation.references.length]);
   }
   list.push(["connections", "Connections"]);
   return list;
@@ -108,6 +105,20 @@ export function alternative(study: InvestigationView, ref: string) {
 export function matchingGroups(study: InvestigationView, selected: CheckView[]) {
   return (study.groups ?? []).filter(g => selected.length > 0 && selected.every(c =>
     g.alternatives.some(a => alternative(study, a.check)?.address === c.address)));
+}
+
+// A group may name the same selection differently in a different study.
+// Only lift a pair of distinct, unambiguous alternatives into the headings.
+export function comparisonHeadings(study: InvestigationView, selected: CheckView[]) {
+  const groups = matchingGroups(study,selected);
+  const group = groups.length === 1 && selected.length === 2 ? groups[0] : undefined;
+  const changes = selected.map(c => group?.alternatives.find(a => alternative(study,a.check)?.address === c.address)?.change);
+  const named = changes.every(Boolean) && new Set(changes).size === 2;
+  const common = named && selected[0].title === selected[1].title ? selected[0].title : undefined;
+  return {
+    group:named ? group : undefined, common,
+    columns:selected.map((c,i) => ({check:c, change:named ? changes[i] : undefined, title:common ? undefined : c.title})),
+  };
 }
 
 export function pair(study: InvestigationView, params: URLSearchParams): CheckView[] {

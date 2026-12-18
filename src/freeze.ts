@@ -2,7 +2,8 @@ import { existsSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { dirname, posix, resolve } from "node:path";
 import { json, pretty, read, resolveFile, write } from "./files.ts";
 import { selectModules } from "./conditions.ts";
-import { dossier, investigation, sourceRef } from "./schema.ts";
+import { readDossier } from "./owner.ts";
+import { investigation, sourceRef } from "./schema.ts";
 import { collectionFor, configuration, workspaceFile } from "./layout.ts";
 import { pinnedLicenses, resolveSource, sourcesFile } from "./sources.ts";
 import { evidencePath, evidenceFiles } from "./evidence.ts";
@@ -62,7 +63,7 @@ export function freeze(ws: Workspace, id: string, out: string): string {
     write(tmp, workspaceFile, pretty({ version: 1, collections: [...collections].sort() }));
     for (const owner of owners) {
       const manifest = ws.locations.get(owner)!;
-      const d = dossier(json(read(ws.root, manifest), manifest));
+      const d = readDossier(ws.root,manifest);
       if (d.facts) d.facts = d.facts.filter(f => facts.some(v => v.owner === owner && v.id === f.id));
       if (d.deploymentFiles) {
         const selected = new Set(rows.flatMap(c => ws.plans.get(c.address)!.deploymentIds ?? []));
@@ -74,6 +75,10 @@ export function freeze(ws: Workspace, id: string, out: string): string {
       if (!study.references.some(c => c.address.startsWith(owner + "/"))) delete d.guidance;
       for (const m of d.modules) {
         for (const b of m.behaviors) {
+          // The handoff selects checks. Do not carry unselected proposition
+          // citations, examples or verification projects into the comparison.
+          delete b.propositions;
+          delete b.example;
           b.checks = b.checks.filter(c => used.has([owner, m.id, b.id, c.id].join("/")));
         }
         m.behaviors = m.behaviors.filter(b => b.checks.length);

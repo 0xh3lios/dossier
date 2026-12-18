@@ -1,16 +1,16 @@
 {
   "result": {
     "engine": "0.18.0",
-    "checkedAt": "2026-12-15T16:02:06.896Z",
+    "checkedAt": "2026-12-17T22:10:01.719Z",
     "inputs": {
-      "@check": "8f1008a8a7e7ed1914ecc324e88722396b9a67349cece26a809a21ac60019ce8",
-      "file:dossiers/osm/spec/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744"
+      "@check": "6dcc1968ede6329351c7f6a500c056a4594f0c43358a5cd27a3fbf186ce2586b",
+      "file:dossiers/osm/spock/osm.spock": "5d9fa92b627238fd6403d53c7bc211c0ca569015c1499164135f56cb18a8f744"
     },
-    "digest": "c87b5bd517b8f4ae26467deb21625d38980da3176dfa5e6e3ecf5bdb3f41d1c6",
+    "digest": "22a619d08cd00c5cee5c908bd531d6f03d4147fcd79f907381ab3ab1428f9ba6",
     "status": "holds",
     "report": {
       "version": 1,
-      "spec": "dossiers/osm/spec/osm.spock",
+      "spec": "dossiers/osm/spock/osm.spock",
       "model": "controls",
       "outcome": {
         "kind": "ok"
@@ -18,7 +18,7 @@
       "distinct": 872,
       "generated": 1376,
       "depth": 2,
-      "seconds": 0.013178125,
+      "seconds": 0.013724416,
       "unchecked": [],
       "trace": [],
       "expected": "ok",
@@ -169,5 +169,5 @@
       ]
     }
   },
-  "checksum": "4133f888f2853b4aca04e789093a03b6b6123a69f9eb1405469c560208df420c"
+  "checksum": "0913b4068fe339ed4e8ba690686257e1204d8ca11327d7190adb6979b6833868"
 }

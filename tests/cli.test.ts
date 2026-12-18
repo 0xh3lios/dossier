@@ -77,7 +77,7 @@ test("a focused reading gives the rule, refusal, checkpoint and model boundary w
   assert.match(answer, /Full comparison  catalog investigations\/withdraw/);
   assert.match(answer, /Comparison  Effect of the ward action/);
   assert.match(answer, /investigations\/withdraw\/clear  Stop updates and clear both slots/);
-  assert.match(answer, /holds .*Proposition  Clearing/);
+  assert.match(answer, /holds .*Spock check  Clearing/);
   assert.match(answer, /Assumes  Both cases use the same/);
   assert.match(answer, /Basis  /);
   assert.match(answer, /0x337a7dab/);
@@ -118,13 +118,13 @@ test("portable comparison includes replay, evidence and source license, without 
   const out = join(root, "saved");
   run(root, 0, "freeze", "withdraw", "--out", out);
   assert.match(run(root, 2, "freeze", "withdraw", "--out", out).error, /already exists/);
-  for (const f of ["src/osm.sol", "src/LICENSE", "observations/reads.json", "observations/decode.mjs", "test/OSM.t.sol"]) {
+  for (const f of ["src/osm.sol", "src/LICENSE", "observations/reads.json", "observations/decode.mjs", "dossiers/osm/evm/OSM.t.sol"]) {
     assert.ok(existsSync(join(out, f)), f);
   }
   assert.ok(existsSync(join(out, "observations/peek.jsonl")));
-  assert.ok(existsSync(join(out, "dossiers/osm/spec/checkpoint.json")));
+  assert.ok(existsSync(join(out, "dossiers/osm/starts/checkpoint.json")));
   assert.equal(select(load(out)).length, 2);
-  writeFileSync(join(root, "dossiers/osm/spec/osm.spock"), "changed");
+  writeFileSync(join(root, "dossiers/osm/spock/osm.spock"), "changed");
   const checked = run(out, 1, "investigate", "withdraw");
   assert.equal(checked.references[0].result.status, "violated");
   assert.ok(checked.conclusion);

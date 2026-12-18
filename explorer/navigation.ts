@@ -1,3 +1,4 @@
+import { passages, stateOf } from "./reading.ts";
 import { currentModel, inputBasis, linkedConditions } from "./views.ts";
 import { addressOf, type Book, type Page } from "./reader.ts";
 
@@ -62,6 +63,8 @@ export function filterTree(book: Book, root: Page, filters: Filters) {
     if (p.kind === "dossier") return !type || type === p.dossier.kind;
     if (p.kind === "behavior" && status) {
       if (status === "unchecked") return !p.behavior.checks.length;
+      if (status === "open") return !passages(p.behavior).length || passages(p.behavior).some(s =>
+        stateOf(p.dossier,p.behavior,book.catalog.evidence ?? [],s) !== "documented");
       if (status === "review") return book.affected(p.behavior);
       return p.children.some(include);
     }
@@ -74,7 +77,7 @@ export function filterTree(book: Book, root: Page, filters: Filters) {
     const extra = goal ? [goal.target, ...goal.remaining] :
       page.kind === "evidence" ? [page.fact.statement, page.fact.kind, page.fact.kind === "theorem" ? page.fact.declaration : page.fact.output] :
       page.kind === "guidance" ? [page.entry.owner,page.entry.summary] :
-      page.kind === "behavior" ? [...page.behavior.participants ?? [], ...linkedConditions(page.dossier, page.behavior.address).map(c=>c.title)] :
+      page.kind === "behavior" ? [...passages(page.behavior).map(p => p.statement), ...page.behavior.participants ?? [], ...linkedConditions(page.dossier, page.behavior.address).map(c=>c.title)] :
       page.kind === "check" ? [
         page.check.model, page.check.spec, page.check.extension, page.check.mapping, inputBasis(page.check),
         currentModel(page.check)?.init, currentModel(page.check)?.next, currentModel(page.check)?.terminal,

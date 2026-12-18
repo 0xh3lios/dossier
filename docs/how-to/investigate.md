@@ -1,8 +1,8 @@
 # Investigate a decision
 
-[Documentation](../README.md) · [Investigation fields](../reference/records.md#investigations) · [Worked trials](../tutorials/investigation.md)
+A queue can finish the day with enough money and an unpaid claim if the claimant’s only attempt came before the transfer. Give [Investigate](../../skills/investigate/SKILL.md) the outcome you care about and the alternatives you can choose. Start with a temporary trial.
 
-Give [Investigate](../../skills/investigate/SKILL.md) a choice, a starting point and an outcome that matters. Start with a temporary trial.
+[Documentation](../README.md) · [Investigation fields](../reference/records.md#investigations) · [Worked trials](../tutorials/investigation.md)
 
 > Compare funding the queue now with waiting one epoch, using the same recorded balances and claims. Can an eligible claim still be outstanding at the end of epoch 4? Let the operator remain inactive. Show the decisive sequence or tell me which premise is missing. Keep the trial unsaved.
 
@@ -18,12 +18,7 @@ An existing check can serve as `baseline`. Put additional dossier checks in `use
 
 ## Isolate the difference
 
-Use Spock model inheritance to keep a common starting point. Inspect the inherited settings and the overrides before interpreting a difference.
-
-- **Change the intervention.** In the [oracle comparison](../../examples/osm/dossiers/osm/spec/osm.spock#L391-L403), `clear` inherits from `stop` and changes the requested action. Both models test the same invariant.
-- **Change the property.** The [promotion trial](../tutorials/investigation.md#3-strengthen-the-property) retains the actions and starting values. It asks whether a possible outcome is inevitable.
-
-Add a [comparison group](../reference/records.md#comparison-groups) when the reader needs to know which checks share a premise or measure the same outcome. State what stays fixed, what you measure and what changes in each case. Set `sameBindings: true` in a group whose alternatives must use the same snapshot and bindings. Review any `groupIssues`. Use `compare <address> --with <address>` on saved checks to inspect initializer, settings and property differences beyond those inputs. Compare the first states in any available paths. Record assumptions shared by every check in the investigation’s `assumptions` list. Skip grouping when the objective and checks already make the comparison clear.
+Keep the starting conditions fixed. First change when the operator sends funds. Then, in a separate comparison, ask whether the claimant can retry. If you want a stronger guarantee, keep the actions fixed and change the property from possible payment to inevitable payment. Each comparison tells you something different.
 
 ### Compare two schedules
 
@@ -43,18 +38,31 @@ With delayed funding, an optional retry can make payment possible while leaving 
 
 If an execution ends before the deadline, inspect the terminal condition. If it can wait forever in epoch 3, check how the model represents clock progress. State whether the property concerns all executions, only those reaching the deadline or the existence of one payment path. The [repayment example](../explanation/decisions.md) shows how preserving an option can still leave payment uncertain.
 
+### Express the comparison
+
+In Spock, one model can inherit another’s settings. Compare the initializer and overrides before attributing an outcome to the one difference you intended. The bundled oracle illustrates the two changes separately.
+
+- **Change the intervention.** In the [oracle comparison](../../examples/osm/dossiers/osm/spock/osm.spock#L391-L403), `clear` inherits from `stop` and changes the requested action. Both models test the same invariant.
+- **Change the property.** The [promotion trial](../tutorials/investigation.md#3-strengthen-the-property) retains the actions and starting values. It asks whether a possible outcome is inevitable.
+
+Add a [comparison group](../reference/records.md#comparison-groups) if the shared premise or outcome would otherwise be hard to see. State what you hold fixed, what you measure and what changes. Record assumptions shared by every check in the investigation’s `assumptions` list.
+
+Set `sameBindings: true` when every alternative in the group must use the same snapshot and bindings. Review any `groupIssues`. Even identical inputs can produce different initial states. Use `compare <address> --with <address>` on saved checks and inspect the initializers, settings, properties and first states of any returned paths.
+
 ## Run an unsaved trial
 
-Use a file relative to the workspace root or pass an investigation object to `trial -` on standard input. Include a declarative title, an objective and at least one new check. Start from an authored check in its manifest. Keep the authored JSON. Both `catalog` and `trial --json` responses contain extra fields that the authoring schema rejects.
+For the queue commands below, set `workspace` to your own workspace and prepare `experiments/delay.json` there. For a complete runnable example, use the [oracle trial](../tutorials/investigation.md#trial-investigations).
+
+Start with the authored check in its manifest. Include a declarative title, an objective and at least one new check in the investigation. The responses from `catalog` and `trial --json` contain extra fields that the authoring schema rejects. Pass the file relative to the workspace root or use `trial -` to supply the object on standard input.
 
 ```sh
 bin/dossier doctor
 bin/dossier --root "$workspace" trial experiments/delay.json --json
 ```
 
-Use `extension` to append a native property to the staged specification. For an entirely disposable exercise, put the extension and supporting files in a temporary workspace copy. The [trial tutorial](../tutorials/investigation.md#trial-investigations) supplies complete inputs.
+Use `extension` to append a native property to the staged specification. For an entirely disposable exercise, put the extension and supporting files in a temporary workspace copy. Keep any new inputs separate from the existing model.
 
-Read `references` for saved results and `checks` for the new runs. Trials leave references untouched and return model-only results for new checks. Inspect the decisive path, including who acted and which step changed the balance. For a violation, identify the first point at which the required outcome became impossible or the admitted path that avoided it. For a witness, state which choices made it possible.
+Read `references` for saved results and `checks` for the new runs. Trials leave references untouched and return model-only results for new checks. Inspect the decisive path, including who acted and which step changed the balance. For a witness, state which choices made it possible. For a missed deadline, show the steps that left the claim outstanding. If the search rules out payment altogether, explain why the other choices also fail. One unpaid path leaves that question open.
 
 ### Decide which work to retain
 
@@ -105,7 +113,7 @@ bin/dossier --root "$workspace" new investigation promotion \
 bin/dossier --root "$workspace" investigate promotion
 ```
 
-Expect exit 2 for pending assessments. Inspect `investigations/promotion/guarantee`. Compare the trial’s invalid-sample path with the [contract branch](../../examples/osm/src/osm.sol#L131-L139) and [independent exercise](../../examples/osm/test/OSM.t.sol#L96-L114). For the measurement, reconcile the [raw readings and decoder](../../examples/osm/observations/README.md) with the snapshot. The observed clock fixes the earliest eligible timestamp. A block, a caller and an invalid response at that time are hypothetical.
+Expect exit 2 for pending assessments. Inspect `investigations/promotion/guarantee`. Compare the trial’s invalid-sample path with the [contract branch](../../examples/osm/src/osm.sol#L131-L139) and [independent exercise](../../examples/osm/dossiers/osm/evm/OSM.t.sol#L96-L114). For the measurement, reconcile the [raw readings and decoder](../../examples/osm/observations/README.md) with the snapshot. The observed clock fixes the earliest eligible timestamp. A block, a caller and an invalid response at that time are hypothetical.
 
 [Record separate assessments](review.md#renew-one-assessment) for `implementation` and `operation` when supported. Check `verify investigations/promotion` again. With both reviews linked, expect exit 1 for the counterexample. A decisive violation can support a finding.
 

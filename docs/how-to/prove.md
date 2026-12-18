@@ -1,14 +1,14 @@
 # Prove a rule and review where it applies
 
-[Documentation](../README.md) · [Evidence records](../reference/evidence.md) · [Review a change](review.md)
+A pool owes two units and has only one to release. Splitting the payment cannot close that gap. To show why the same argument holds for other balances and any number of installments, prove what each call preserves in [Lean](../explanation/lean.md). Then check where the implementation and the model respect those premises.
 
-For a one-off balance, start with the exact calculation. For ordering and reachability, start with Spock. Reach for [Lean](../explanation/lean.md) when a decision needs a general rule about the amounts, histories or distinctions the model can omit.
+[Documentation](../README.md) · [Evidence records](../reference/evidence.md) · [Review a change](review.md)
 
 Use [Author](../../skills/author/SKILL.md) when a conclusion depends on a mathematical rule that should survive changes to the search bounds. Keep using Spock to explore actions, schedules and outcomes. A dossier can use Spock alone.
 
 > Check the pool’s payment capacity for arbitrary sequences of releases and payments. Make the contribution assumption explicit. Show which part follows from Lean, where we used a review of the implementation and whether the argument survives a competing debit.
 
-The [pool](../../examples/pool/dossiers/pool/dossier.json) starts with one locked unit, no free balance and two due. The question concerns *all* payment sizes and finite histories under the stated rules. Increasing the search depth would still leave the general argument open.
+The [pool search](../tutorials/read-a-dossier.md#3-check-whether-a-different-order-could-pay-in-full) already covers all reachable balances for its fixed inputs. A deeper search from the same start would still leave the general argument open.
 
 ## Find the existing result
 
@@ -25,11 +25,11 @@ Read the proposition in `receipt.proof.type` together with the [definitions it u
 
 For the pool, Lean tracks cumulative payments and contributions. At the end of any finite list of its calls, total payments plus remaining payment capacity equal the smaller of the initial claim and all resources supplied. Remaining capacity counts locked funds that the rules permit releasing.
 
-If the resources still fall short, some debt remains. With one unit against two due and no contribution, full payment is impossible. With one additional unit, the shortfall disappears. The theorem gives no promise of a caller. Use the [funding investigation](../../examples/pool/dossiers/investigations/funding/investigation.json) to find an actual modeled order of calls.
+If the resources still fall short, some debt remains. With one unit against two due and no contribution, full payment is impossible. With one additional unit, the shortfall disappears. Someone must still make the calls. Use the [funding investigation](../../examples/pool/dossiers/investigations/funding/investigation.json) to find an actual modeled order of calls.
 
 ## State the mathematical obligation
 
-For new work, write down the quantities, units, guards, permitted steps and question before choosing a proof. Use the smallest definition that preserves what the conclusion depends on.
+For a new theorem, state the claim in ordinary language first. Name the quantities, units, guards and permitted steps. In the example, paying one unit reduces both debt and resources by one. Show that the gap stays the same for every successful payment amount. Use the smallest definition that preserves what the conclusion depends on.
 
 1. Choose the arithmetic deliberately. With natural numbers, guard a subtraction before treating the result as an exact difference. For a signed margin, retain its sign. Model the implementation’s casts, ranges and rounding or name the conditions under which those details can be omitted.
 2. Define what each action changes. In the pool, release preserves total resources and payment reduces free funds and debt equally. A failed call leaves the balances unchanged.
@@ -101,7 +101,7 @@ bin/dossier --root "$workspace" attest evidence/pool/exercise \
 
 ## Review the application
 
-Ask [Review](../../skills/review/SKILL.md) to compare the [Spock actions](../../examples/pool/dossiers/pool/pool.spock), Lean steps and [implementation](../../examples/pool/pool.mjs). Identify the common quantities and the distinctions discarded by each representation.
+Ask [Review](../../skills/review/SKILL.md) to compare the [Spock actions](../../examples/pool/dossiers/pool/spock/pool.spock), Lean steps and [implementation](../../examples/pool/pool.mjs). Identify the common quantities and the distinctions discarded by each representation.
 
 - Track `locked`, `free` and `due` directly. Count successful payments and contributions along each path. The Spock flag `received` restricts contributions to one in the assisted search.
 - A refused implementation call preserves all three balances. The model can represent this effect by leaving the balances unchanged. It cannot establish the return value from that observation alone.

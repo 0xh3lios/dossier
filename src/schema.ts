@@ -4,16 +4,16 @@ import type { Check, Dossier, GuidanceEntry, Investigation, Snapshot } from "./t
 
 type RecordData = Record<string, unknown>;
 
-function requireThat(ok: unknown, message: string): asserts ok {
+export function requireThat(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
 }
-function record(data: unknown, fields?: string): asserts data is RecordData {
+export function record(data: unknown, fields?: string): asserts data is RecordData {
   requireThat(data && typeof data === "object" && !Array.isArray(data), "Expected an object");
   if (fields) for (const key of Object.keys(data)) {
     requireThat(fields.split(" ").includes(key), "Unexpected field: " + key);
   }
 }
-function text(value: unknown, name: string): string {
+export function text(value: unknown, name: string): string {
   requireThat(typeof value === "string" && value.trim(), name + " must be nonempty text");
   return value;
 }
@@ -39,7 +39,7 @@ function texts(list: unknown): string[] {
   requireThat(Array.isArray(list), "Expected a list of strings");
   return list.map(v => text(v, "entry"));
 }
-function rows(value: unknown, name: string, allowEmpty = false): RecordData[] {
+export function rows(value: unknown, name: string, allowEmpty = false): RecordData[] {
   requireThat(Array.isArray(value) && (allowEmpty || value.length), "Expected " + name + " list");
   const ids = new Set<string>();
   for (const row of value) {
@@ -76,7 +76,7 @@ export function sourceRef(ref: string): { path: string; first?: number; last?: n
   return { path, first, last };
 }
 
-function terms(map: unknown): void {
+export function terms(map: unknown): void {
   if (map === undefined) return;
   record(map);
   for (const [name, value] of Object.entries(map)) text(value, text(name, "name"));
@@ -182,7 +182,7 @@ export function deployment(data: unknown): import("./types.ts").Deployment {
   return data as import("./types.ts").Deployment;
 }
 
-function distinct(list: unknown, name: string, required = true): string[] {
+export function distinct(list: unknown, name: string, required = true): string[] {
   const items = texts(list);
   requireThat(!required || items.length, "Expected at least one " + name);
   requireThat(new Set(items.map(s => s.trim())).size === items.length, "Duplicate " + name);
@@ -288,7 +288,7 @@ export function dossier(value: unknown): Dossier {
     record(m, "id title behaviors coverageGoal");
     coverageGoal(m.coverageGoal);
     for (const b of rows(m.behaviors, "behavior", true)) {
-      record(b, "id title description implications assumptions sources checks participants unchanged refusal limitations guidance support relationships");
+      record(b, "id title description implications assumptions sources checks participants unchanged refusal limitations guidance support relationships propositions example");
       support(b.support);
       behaviors.add(m.id + "/" + b.id);
       guidanceRefs(b.guidance);
@@ -374,7 +374,7 @@ export function snapshot(value: unknown): Snapshot {
   return value as Snapshot;
 }
 
-function support(value: unknown) {
+export function support(value: unknown) {
   if (value === undefined) return;
   requireThat(Array.isArray(value), "Expected a support list");
   const seen = new Set<string>();

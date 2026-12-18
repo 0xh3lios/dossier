@@ -1,3 +1,4 @@
+import type { EvidenceView } from "../src/types.ts";
 import { modelStatus, type Book, type Page } from "./reader.ts";
 
 type Event = { label: string; at: number; detected?: boolean; previous?: string };
@@ -80,6 +81,37 @@ export function readActivity(book: Book, readAt: number, previous?: Activity): A
     records.set(path, {fingerprint: mark, saved, attention, event, model});
   }
   return {readAt, records, cutoff: readAt - recentWindow};
+}
+
+// Group exact paths reported by the affected records. A shared directory,
+// a similar title or a nearby timestamp is no evidence of a dependency.
+export function changedEvidence(book: Book) {
+  const inputs = new Map<string, Set<string>>();
+  const facts = book.catalog.evidence ?? [];
+  for (const f of facts) {
+    if (f.status !== "stale") continue;
+    for (const path of f.changed) {
+      if (!f.files.includes(path)) continue;
+      if (!inputs.has(path)) inputs.set(path,new Set());
+      inputs.get(path)!.add(f.address);
+    }
+  }
+  const proofs = new Map(facts.filter(f => f.kind === "theorem" && f.status === "proved" && !f.changed.length)
+    .map(f => [f.address,f]));
+  return [...inputs].flatMap(([path,ids]) => {
+    const checks = book.impacted.filter(c => c.support?.some(s => ids.has(s.record)) ||
+      c.applicability.changed.includes("evidence:" + path));
+    const affected = new Set(checks.map(c => c.address));
+    const withdrawn = book.studies.filter(i => i.conclusionStale && (i.support?.some(s => ids.has(s.record)) ||
+      [...i.checks,...i.references].some(c => affected.has(c.address))));
+    if (ids.size < 2 && !withdrawn.length) return [];
+    const retained = new Set<EvidenceView>();
+    for (const c of checks) for (const s of c.support ?? []) {
+      const proof = proofs.get(s.record);
+      if (proof) retained.add(proof);
+    }
+    return [{path, checks, withdrawn, retained:[...retained]}];
+  });
 }
 
 export function feed(book: Book, activity: Activity, recent: boolean, allDates = false) {

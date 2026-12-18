@@ -1,10 +1,8 @@
 # One unit changes the funding decision
 
-[Documentation](../README.md) · [Prove a rule](../how-to/prove.md) · [Evidence records](../reference/evidence.md)
+A pool owes two units. One is available for release and a contributor offers the other. If the pool has overlooked even one unit reserved for someone else, the offer will fall short. Check how the pool calculated its balance before relying on the offer.
 
-A pool owes two units. A contributor offers one. By the end of this exercise you’ll know whether that offer can make the claim payable and which part of your answer survives a change in the pool’s reservation.
-
-Use the [bundled pool](../../examples/pool/README.md) with a coding agent and Node.js. The inputs are illustrative. You can read the saved Lean proof and Spock results offline. The expandable steps replay the exercise in one shell from the plugin directory.
+The [first withdrawal](read-a-dossier.md) shows why the pool needs another unit. Here you’ll reproduce the calculation, follow an argument that covers any number of installments and change the reservation in a temporary copy. The [bundled pool](../../examples/pool/README.md) uses illustrative balances. You can inspect its saved results offline with an agent and [Node.js](../reference/cli.md#runtime). The expandable commands run in order in one shell from the plugin directory.
 
 ## 1. Recover the spendable amount
 
@@ -24,13 +22,15 @@ cat "$workspace/start.jsonl"
 
 </details>
 
-Both comparisons should be silent. The [raw amounts](../../examples/pool/observation.json) are 10²⁷ + 1 locked and 10²⁷ reserved for someone else. Converting each to a JavaScript `Number` would erase the difference. The [calculator](../../examples/pool/calculate.mjs) subtracts them as integers first.
+The two comparisons print nothing when the calculated balances agree with the saved files. The [raw amounts](../../examples/pool/observation.json) are 10²⁷ + 1 locked and 10²⁷ reserved for someone else. Converting each to a JavaScript `Number` would erase the difference. The [calculator](../../examples/pool/calculate.mjs) subtracts them as integers first.
 
-The pool has **one releasable unit, zero free and two due**. It can pay nothing immediately. Releasing the one unit would let it pay half.
+The pool has **one releasable unit, zero free and two due**. It can pay nothing immediately. Once it releases that unit, it can pay half.
 
 ## 2. Follow the rule to the theorem
 
-> Open Dossier Explorer on our copy. Under Withdrawal pool, follow Claim payment to the behavior. In Supporting evidence, open “Payment and remaining capacity account for every unit.” Show me what Lean checked and follow Used by back to the funding decision.
+The original search had only three reachable balances. Splitting a large payment into smaller installments could produce millions. A [mathematical argument](../explanation/lean.md) can cover all of them at once.
+
+> Open Dossier Explorer on our copy. Under Withdrawal pool, follow Claim payment to the behavior. Under the proposition about settling the claim without new funds, follow Lean theorem. Show me what Lean checked in “Payment and remaining capacity account for every unit.” Open Proof record and follow Used by back to the funding decision.
 
 <details>
 <summary>Read the declaration and its consumers directly</summary>
@@ -42,9 +42,11 @@ bin/dossier --root "$workspace" related evidence/pool/capacity --text
 
 </details>
 
-Under **Lean declaration**, compare the type of [`Pool.capacity`](../../examples/pool/lean/Pool.lean#L53-L60) with the actions in that file. The theorem covers every finite list of those calls. At any point, what’s already paid plus what can still be paid equals the smaller of the original debt and all resources supplied so far.
+Every successful payment reduces the available money and the debt by the same amount. Releasing money changes how much the pool can spend immediately while leaving the total unchanged. Neither operation closes a shortfall.
 
-Try splitting the payment into installments. Without the contribution, the total available stays at one. No ordering of releases and payments can clear two units. With the contribution, the arithmetic shortfall disappears. We still need a sequence that works.
+Expand **Declaration, toolchain and axioms** and compare [the statement of `Pool.capacity`](../../examples/pool/lean/Pool.lean#L53-L60) with the definitions of the calls. Lean checks an accounting identity for every finite list of those calls. Payments so far plus the remaining payment capacity equal the smaller of the original debt and all resources supplied so far. Open **Proof record** to trace the theorem to the funding decision under **Used by**.
+
+For this pool the most it can ever pay from its own funds is one unit. A contribution brings that limit to two. To show that the pool can actually reach the limit, we still need an order of calls that works.
 
 ## 3. Reproduce a paying sequence
 
@@ -65,14 +67,16 @@ cat "$workspace/exercise.json"
 
 </details>
 
-Both [Spock models](../../examples/pool/dossiers/pool/pool.spock) ask whether some sequence can pay the claim in full. The combined verification exits 1 because the first proposition is refuted.
+The two [Spock models](../../examples/pool/dossiers/pool/spock/pool.spock) start with the same balances. Each asks whether full payment is possible. Only the second allows a contribution. Verification exits 1 because the first proposition is refuted.
 
 | Check | Result | Decisive evidence |
 | --- | --- | --- |
-| `pool/claims/payment/short` | `violated` | None of the three reachable states has zero due. |
+| `pool/claims/payment/short` | `violated` | From the initial state the search found no route to zero due. It counted [three reachable balances](read-a-dossier.md#3-check-whether-a-different-order-could-pay-in-full). Only the start appears in the trace. |
 | `investigations/funding/funded` | `holds` | Among eight states, [a witness](../../examples/pool/dossiers/investigations/funding/results/funded.json) reaches zero due through `release(1) → contribute(1) → pay(2)`. |
 
-In the [JavaScript exercise](../../examples/pool/exercise.json), paying two immediately after release returns `false` and preserves every balance. Spock can omit refused calls for this question because they leave those balances unchanged. A question about the return value would need that distinction. The JavaScript pool reproduces the funded witness. A caller can still do nothing.
+In the [recorded JavaScript calls](../../examples/pool/exercise.json), a request for two immediately after release returns `false` and preserves every balance. Omitting that attempt from the model preserves the possible balances here. The actual return value is still a question for the code.
+
+The second execution starts afresh and reproduces the successful path. This path is a **witness**. It shows how payment can happen. The contributor could still decline to act.
 
 ## 4. Increase the reservation by one
 
@@ -105,8 +109,10 @@ bin/dossier --root "$workspace" verify investigations/funding --text || test "$?
 
 Expect `false, true, false`. Release fails, the contribution succeeds and the payment fails. One free unit remains against two due.
 
+In Explorer, select **Refresh catalog** and open **Changes**. Follow the withdrawn funding finding and the proof that remains current. On the payment behavior, look under **Earlier interpretation** for the bound that depended on the original balance.
+
 The ledger rules still satisfy the theorem’s assumptions. With zero releasable units, the same theorem now rules out full payment even with the offer. The saved Spock results remain current for their original bindings. The calculation and execution records are stale, the finding is withdrawn and verification exits 2.
 
 A fee taken from the pool would raise a different problem. It would reduce assets without paying this debt, a step the theorem does not cover. That change would require a new argument.
 
-Close Explorer and discard the temporary copy.
+Close Explorer and discard the temporary copy. You can now explain why the theorem survived and the funding decision changed. To see how a result can survive a change in the implementation, [edit the eligibility rule in a withdrawal queue](first-check.md). To see how to establish starting values at a deployment, [review an oracle at a recorded block](operational-review.md).

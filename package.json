@@ -1,7 +1,7 @@
 {
   "name": "dossier",
-  "version": "0.5.1",
-  "description": "Explore system behavior with Spock and support decisions with evidence and optional Lean proofs.",
+  "version": "0.5.5",
+  "description": "Document system behavior, verify implementation claims with Certora, explore sequences with Spock and connect decisions to observations and Lean proofs.",
   "license": "CC0-1.0",
   "private": true,
   "type": "module",

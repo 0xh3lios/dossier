@@ -1,4 +1,4 @@
 interface:
   display_name: "Dossier Workspace"
-  short_description: "Organize dossiers, reading order, shared rules and evidence"
-  default_prompt: "Use $workspace to set up Dossier here, organize the dossier outline and locate the shared rules, calculations, implementation cases and any Lean projects."
+  short_description: "Organize knowledge around the subjects readers seek"
+  default_prompt: "Use $workspace to organize the dossiers beside their owners and establish a reading order. Keep shared project conventions easy to find."

@@ -1,14 +1,16 @@
 # Run two operations against the same balance
 
-[Documentation](../README.md) · [Develop a codebase dossier](commission.md) · [Spock in Dossier](../reference/spock.md)
+Define release and payment on the same ledger so that the second call sees the funds made available by the first. Keep the amount due on that ledger as well. You can then change the starting balance or the order of calls without having to reconcile two accounts of the same money.
 
-A pool owes two units. It can release locked funds and pay the claim in installments. The payment must spend the balance left by the release. If a payment check starts with its own funded account, it tells us nothing about that connection.
+[Documentation](../README.md) · [Develop a codebase dossier](commission.md) · [Spock in Dossier](../reference/spock.md)
 
 Ask [Author](../../skills/author/SKILL.md) to try the example in a temporary directory with [Spock](workspace.md#prepare-the-cli). It writes no Dossier records.
 
 > Run the three pool models below. Show the balances after each call. With one unit locked, can we still make a partial payment? Keep the operations unchanged.
 
 ## Put the amount on the operation
+
+This small standalone example varies the locked balance and the property. The [bundled pool](../../examples/pool/README.md) also allows waiting and studies an external contribution. Its saved state counts belong to that larger model.
 
 `release(amount)` moves units from `locked` to `free`. Add `pay(amount)` to the same `Pool`. It reduces both `free` and `due`, leaving `locked` untouched. The search chooses one or two units in `next`. A later check can change the amounts or order there without rewriting either guard.
 

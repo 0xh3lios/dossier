@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { posix } from "node:path";
 import { digest, json, pretty, read, replace, resolveFile } from "./files.ts";
+import { modelAddress, modelPath } from "./structure.ts";
 import { foundation, inspectLean, Unavailable } from "./lean.ts";
 import type { Catalog, EvidenceRecord, EvidenceReceipt, EvidenceView, Support } from "./types.ts";
 
@@ -112,8 +113,13 @@ export function useEvidence(plans: Map<string,EvidencePlan>, address: string, li
 
 export function forScope(catalog: Catalog, selected: Catalog, selector?: string): Catalog {
   const addresses = new Set<string>();
+  if (selector && modelPath(selector)) {
+    for (const d of selected.dossiers) for (const c of d.models?.components ?? [])
+      for (const op of c.operations) addresses.add(modelAddress(d.id,"components",c.id)+"/"+op.name);
+  }
   for (const d of selected.dossiers) for (const m of d.modules) for (const b of m.behaviors) {
-    addresses.add(b.address);
+    if (b.support?.length) addresses.add(b.address);
+    for (const p of b.propositions ?? []) addresses.add(b.address + "/propositions/" + p.id);
     for (const c of b.checks) addresses.add(c.address);
   }
   for (const i of selected.investigations) {

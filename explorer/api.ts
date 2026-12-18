@@ -3,6 +3,7 @@ import { useEffect, useReducer, useState } from "react";
 import type { Relation, SearchHit } from "../src/records.ts";
 import type { Navigation } from "../src/navigation.ts";
 import type { Catalog } from "../src/types.ts";
+import { recordedTests } from "./code.ts";
 
 type Request<A> = Effect.Effect<A, Error>;
 
@@ -30,7 +31,7 @@ export function useRequest<A>(request: Request<A>) {
   return { data: current?.data, error: current?.error, loading: !current, refresh };
 }
 
-export const loadCatalog = get<Catalog & {navigation: Navigation}>("/api/catalog?navigation=1", response => response.json());
+export const loadCatalog = get<Catalog & {navigation?: Navigation; focus?:string}>("/api/catalog?navigation=1", response => response.json());
 
 export function useCatalog() {
   const { data: catalog, ...state } = useRequest(loadCatalog);
@@ -86,6 +87,10 @@ export function sourceIdentity(headers: Headers) {
 
 export function sourceUrl(path: string) {
   return "/api/source?path=" + encodeURIComponent(path.split("#")[0]);
+}
+
+export function loadTests(path:string, digest:string) {
+  return get(sourceUrl(path), async response => recordedTests(await response.text(),digest));
 }
 
 export function loadSource(path: string) {

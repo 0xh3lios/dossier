@@ -56,7 +56,8 @@ test("detected changes and a cleared review survive refresh but never become sav
   const changed = organize(catalog);
   const during = readActivity(changed, at + day, before);
   const pending = feed(changed, during, false);
-  assert.equal(pending.length, 2);
+  assert.deepEqual(changed.reviews.get("#/dossiers/osm/operations/stop")?.map(p => p.id), ["validity"]);
+  assert.equal(pending.length, 3);
   assert.equal(pending.length, changed.alerts);
   assert(pending.every(r => r.event?.detected && r.event.at === at + day));
   assert(pending.some(r => r.event?.previous === "violated" && r.model === "stale"));
@@ -64,7 +65,7 @@ test("detected changes and a cleared review survive refresh but never become sav
   const restored = readActivity(original, at + 2 * day, during);
   assert.deepEqual(feed(original, restored, false), []);
   const recent = feed(original, restored, true);
-  assert.equal(recent.filter(r => r.event?.label === "Review cleared").length, 2);
+  assert.equal(recent.filter(r => r.event?.label === "Review cleared").length, 3);
   assert(recent.some(r => r.event?.previous === "stale" && r.model === "violated"));
   assert.equal(feed(original, readActivity(original, at + 2 * day), true).some(r => r.event?.detected), false);
 });
