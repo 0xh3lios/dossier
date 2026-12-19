@@ -86,7 +86,7 @@ export function report(ws: Workspace, rows: CheckView[], selector?: string) {
     }
     return run.rules.filter(r=>!forRule || needed.has(r.name)).map(r=>({
       address:ruleAddress(d.id,run.id,r.name),title:r.title,kind:r.kind,status:ruleStatus(run,r),
-      outcome:r.outcome,changed:[...run.changed,...r.issues],source:run.source,spec:run.spec,revision:run.revision,
+      outcome:r.outcome,detail:r.detail,changed:[...run.changed,...r.issues],source:run.source,spec:run.spec,revision:run.revision,
       usedBy:d.modules.flatMap(m=>m.behaviors.flatMap(b=>(b.propositions??[])
         .filter(p=>p.uses.some(u=>"rule" in u && u.rule===run.id+"/"+r.name))
         .map(p=>b.address+"/propositions/"+p.id))),
@@ -165,7 +165,7 @@ export function claimText(data:ReturnType<typeof report>) {
   return [
     ...data.propositions?.flatMap(p=>[p.address+"  "+p.status+"  "+p.statement,...p.gap ? ["  Open  "+p.gap] : []]) ?? [],
     ...data.verification?.flatMap(r=>[r.address+"  "+r.status+"  "+r.title,
-      ...r.changed.map(c=>"  Changed  "+c),...r.usedBy.map(a=>"  Used by  "+a)]) ?? [],
+      ...r.changed.map(c=>"  Changed  "+c),...r.detail?.reasons.map(c=>"  "+c) ?? [],...r.usedBy.map(a=>"  Used by  "+a)]) ?? [],
   ];
 }
 

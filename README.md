@@ -28,7 +28,7 @@ The six skills for Codex and Claude Code use the same catalog you read in Explor
 
 | Skill | Example request |
 | --- | --- |
-| [Workspace](skills/workspace/SKILL.md) | Set up the project and record our accounting conventions. |
+| [Workspace](skills/workspace/SKILL.md) | Organize our dossiers and save a [technique for comparing fees](docs/how-to/methods.md). |
 | [Explore](skills/explore/SKILL.md) | Explain which withdrawal guarantees we have checked and what remains open. |
 | [Author](skills/author/SKILL.md) | Develop a full dossier for the withdrawal queue. |
 | [Observe](skills/observe/SKILL.md) | Reconstruct pending claims and available liquidity at the same block. |

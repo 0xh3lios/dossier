@@ -47,8 +47,16 @@ test("MCP follows evidence offline and withdraws a finding in the same read-only
   const {tools} = (await request("tools/list", {})).result;
   assert(tools.every((tool:{annotations:{readOnlyHint:boolean}}) => tool.annotations.readOnlyHint));
   assert.deepEqual(tools.map((tool:{name:string}) => tool.name).sort(),
-    ["dossier_impact", "dossier_models", "dossier_navigation", "dossier_read", "dossier_related", "dossier_relationships", "dossier_search", "dossier_source"]);
+    ["dossier_impact", "dossier_methods", "dossier_models", "dossier_navigation", "dossier_read", "dossier_related", "dossier_relationships", "dossier_search", "dossier_source"]);
 
+  const result = await call("dossier_methods",{skill:"review",topic:"certora"});
+  assert(result.items.some((i:{address:string}) => i.address === "method/implementation-verification"));
+  assert(!result.items.some((i:{body?:string})=>i.body));
+  const detail = await call("dossier_methods",{address:"tactic/certora/method-coverage"});
+  assert.match(detail.items[0].body,/constructor/i);
+  for (const args of [{address:"project/../README"},{root:".."},{skill:"missing"}]) {
+    assert((await request("tools/call",{name:"dossier_methods",arguments:args})).result.isError);
+  }
   const operation = "pool/models/spock/components/pool/pay";
   const model = (await call("dossier_models", {address:operation})).dossiers[0];
   assert.equal(model.selections[0].next,"Pool::ordinary");

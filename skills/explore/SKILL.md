@@ -5,32 +5,22 @@ description: Explain a saved Dossier behavior, proposition or decision, find reu
 
 # Read the saved account
 
-Answer the question in the reader’s terms. Give the condition that decides it, the evidence and the most important limit. For a new question that requires execution, use [Investigate](../investigate/SKILL.md). Leave files, indexes, results and reviews untouched.
+Answer in the reader’s terms. Give the deciding condition, its evidence and the main limit. Leave files, indexes, results and reviews untouched. A new question requiring execution belongs to [Investigate](../investigate/SKILL.md).
 
-Run `bin/dossier --root "$workspace" <command>` from the plugin root two levels above this skill with the absolute host path. An existing [Dossier MCP server](../../docs/reference/mcp.md) exposes the same saved records. Reading them requires no downloads, native checker or new index.
+From the plugin root two levels above this skill, run `bin/dossier --root "$workspace" <command>` with the absolute host path. A configured [MCP server](../../docs/reference/mcp.md) also reads saved records offline.
 
-## Start where the reader is
+## Find the deciding statement
 
-Read the host instructions, `navigation` and relevant `guidance`. [Search](../../docs/how-to/explore.md) by subject, participant, action or address. Select `--kind behavior` for mechanisms, `--kind proposition` for authored statements, `--kind check` for native Spock selections, or `--kind certora` for implementation rules. Older behaviors may display check titles as propositions. Use `--limit` and `--offset` for larger sets.
+Start with the requested address or [search](../../docs/how-to/explore.md) by participant, action or subject. Use `navigation` for orientation, `--kind behavior` for mechanisms, `--kind proposition` for claims, `--kind check` for Spock and `--kind certora` for rules. Follow host instructions and relevant `guidance`. Open `catalog <address> --json`. Inspect `when`, `exception`, `uses`, `gap` and the decisive assertion or path. Follow `related <address>` in either direction as needed.
 
-For Explorer, run `explore --port 0` or `explore <id-or-folder> --port 0` with the same root. Share the printed loopback URL and keep it running. Use the full workspace for cross-owner questions and investigations.
+For a direct lookup stop when the evidence answers the request. When the reader wants to reuse a conclusion, consult [evidence assessment](../../methods/evidence-assessment.md). For an unfamiliar interpretation, `methods --skill explore --topic <topic>` lists relevant reading. Open one with `methods <address>`. A [tactic](../../docs/how-to/methods.md) suggests where to look. It carries no authority or evidentiary weight.
 
-For an overview, introduce the subject, the few terms needed to understand it and the state its operations share. Follow one ordinary sequence before varying a condition. For a direct link, restore only the missing context. An isolated proposition should still tell the reader whose action it describes and when it applies.
+## Follow the relevant evidence
 
-## Follow the deciding evidence
+- **Code & verification.** Distinguish [source identity](../../docs/how-to/sources.md) from deployment. Inspect the execution or [Certora selection](../../docs/reference/certora.md), build, premises, method set, native outcome, `changed` and `issues`.
+- **Models & proofs.** Use `models <owner> --structure` for operations, `models <address>` for selections and `evidence <address>` for a calculation, execution or theorem. Check assumptions before transferring an answer.
+- **Operations.** Identify the deployment, checkpoint, exact values, units, unknowns and effective start. Keep later choices hypothetical.
 
-Use `catalog <address> --json` to read the [proposition](../../docs/reference/propositions.md), `when`, `exception`, `uses` and `gap`. A use that illustrates an example cannot establish a general rule. Inspect the assertion, path or call the author cites. For a relationship use `related <address>` or `related file:<path>` in both directions. Distinguish an actual call, permission, configured route and indirect effect.
+For [Explorer](../../docs/reference/explorer.md), run `explore --port 0` or `explore <id-or-folder> --port 0`. Share the printed loopback URL and leave the requested preview running. Use the workspace for cross-owner questions.
 
-Choose the relevant [view](../../docs/reference/explorer.md).
-
-- **Code & verification.** Check [source identity](../../docs/how-to/sources.md) separately from deployment. Inspect test inputs, returns, writes and refusals. For [Certora](../../docs/reference/certora.md), read the Dossier-owned specification, build, preconditions, signatures, prerequisites, `changed`, `issues` and native outcome. Upstream reports provide background.
-- **Models & proofs.** Use `models <owner> --structure` or `dossier_models` for reusable operations and environments. Use `models <address>` for check selections. Follow imports and resolved settings. Distinguish listed calls from reachable sequences, a reported state count from returned trace rows, and a shared run verdict from independent answers. A [failed possibility](../../docs/tutorials/read-a-dossier.md#3-check-whether-a-different-order-could-pay-in-full) can return only the starting point. Read `evidence <address>` for calculations, executions or a theorem. Check its type, assumptions, axioms and the argument for applying it.
-- **Operations.** Identify the deployment, block or time, quantities, units, derivation and unknowns. Trace `start` into the initializer. A matching partial observation allows at least one reconstruction. Later modeled actions remain hypothetical.
-
-When reusing a result compare the earlier starts, permitted calls, quantifiers, bounds, arithmetic, assumptions and stopping conditions. Name the first decisive difference. An executable operation can remain useful after a result stops applying.
-
-## Return an answer
-
-Use `impact` and `verify` on the selection. Inspect outcome, freshness and applicability separately. Exit 1 can identify useful counterevidence. Read the reasons for exit 2. Before quoting a decision check `catalog investigations/<id>` for the objective, changed premise, `groupIssues` and `conclusionStale`. Withhold withdrawn findings.
-
-Use the [writing guide](../../docs/how-to/write.md). Keep the proposition’s direction intact. Explain the result before the tool terminology and give the address for follow-up. Distinguish an available action from progress or control. For coverage, compare the inventory, executable operations, checked obligations, independent evidence and observed deployments with the stated goal. Resist inferring completeness from counts.
+Use scoped `impact` and `verify` when currency matters. Inspect nonzero results. Open `catalog investigations/<id>` before citing a finding. Check `groupIssues` and `conclusionStale`. Withhold withdrawn findings. Follow the [writing guide](../../docs/how-to/write.md) and include the address for follow-up.

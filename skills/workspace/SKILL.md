@@ -1,46 +1,30 @@
 ---
 name: workspace
-description: Set up or organize a Dossier workspace, its collections, reading order, source references, shared Guidance and optional local index.
+description: Set up or organize a Dossier workspace, its collections, reading order, source references and local index. Save a reusable project tactic or maintain shared Guidance.
 ---
 
 # Organize a Dossier workspace
 
-Locate the project root, existing owners and first subject a reader will look for. Read the host instructions. A request to inspect the layout stays read-only. Run `bin/dossier --root "$workspace" <command>` from the plugin root two levels above this skill with the absolute host path. Use `cli search` and `schema <command>` for options and write effects.
+Identify the project root and owners. Read host instructions first. A layout review leaves files unchanged. From the plugin root two levels above this skill, run `bin/dossier --root "$workspace" <command>` with the absolute host path. Use `cli search` and `schema <command>` to inspect options and effects.
 
-## Start or adopt a workspace
+## Establish the collection
 
-Look for `dossiers/workspace.json` and any earlier layout. Read `guidance` and `search --kind dossier`. Resolve a manifest error before adding files. For requested setup in a new project, use `init`. It includes `dossiers/` automatically. Add [collections](../../docs/how-to/workspace.md#keep-records-near-their-owners) where owners keep records and keep Guidance central.
+Locate `dossiers/workspace.json`. Read `guidance`, `navigation` and `search --kind dossier`. Resolve manifest errors first. Use `init` for requested setup. The central collection is implicit. Add [collections](../../docs/how-to/workspace.md#keep-records-near-their-owners) near their owners. Check the [adoption boundary](../../docs/how-to/workspace.md#move-a-standalone-workspace) before configuring an existing project. Adding configuration can hide standalone guidance and investigations. Never migrate implicitly.
 
-If `dossiers/dossier.json` occupies the collection root, check the [adoption boundary](../../docs/how-to/workspace.md#move-a-standalone-workspace). Existing standalone workspaces may stay in place. Adding configuration hides root-level guidance and investigations. Migrate only when requested. Do not mix records or convert old checker results implicitly.
+Maintain [navigation](../../docs/how-to/workspace.md#curate-the-dossier-outline) in `dossiers/navigation.json` with one placement per dossier. Run `navigation --check` after changes. Follow the [writing guide](../../docs/how-to/write.md) for names and reading order.
 
-## Establish the reading order
+## Keep evidence with its owner
 
-For maintained work, use `navigation` and the discovered dossiers to curate [`dossiers/navigation.json`](../../docs/how-to/workspace.md#curate-the-dossier-outline). Give each ID one home. Group by the subjects people seek and put prerequisites before consequences. A flat list can suffice. Start when there is a dossier to place.
+Reference implementations, deployments and measurements directly. Register [external source pins](../../docs/how-to/sources.md) in `dossiers/sources.json`. Use `sources [id]` to inspect and `sources <id> --from <verified-local-tree>` for authorized cache imports. Keep cached bytes and the disposable index under ignored `dossiers/.scratch/`.
 
-Walk from the first subject to a dependent mechanism. Try a second entry through a search result. Check that titles make sense without a folder path. Run `navigation --check` when owners or collections change. Check discovery first for missing entries. Host applications can arrange the same records differently.
+Follow the [folder convention](../../docs/how-to/workspace.md#organize-one-dossier). Keep `dossier.json` as the entry point. Keep independently authored CVL projects under `certora/`, operations under `spock/`, mappings in `starts/`, implementation tests in `evm/` and owned proofs in `lean/`. Keep upstream specifications and reports as references. Preserve IDs on moves. Follow imports, `related file:<path>`, `models <owner> --structure` and `impact`. [Review](../review/SKILL.md) affected uses. Never edit generated hashes.
 
-## Keep knowledge with its owner
+## Place reusable knowledge
 
-Reference the implementation, deployment identities and measured evidence directly. Preserve host checkouts and collectors. Use existing tests, reports, notes and specifications as leads. Derive the account anew. Retain historical material as references. Keep one authoritative definition of each mechanism wherever feasible.
+Use `methods --skill workspace` for organizing the project. When asked to save a testing technique, search `methods --topic <topic>` across roles first. Read the closest match with `methods <address>`. Improve the existing [project tactic](../../docs/how-to/methods.md) or add one under `dossiers/tactics/<group>/`. Check discovery from the intended reader’s role. Leave the installed skills and saved evidence unchanged.
 
-For [external code](../../docs/how-to/sources.md), register repository, full commit, path and SHA-256 in `dossiers/sources.json`. Use `sources [id]` to inspect. For requested cache setup use `sources <id> --from <verified-local-tree>` or `sources [id] --from-workspace <prepared-root>`. Check digests and investigate mismatches. Keep cached bytes and the SQLite index in ignored `dossiers/.scratch/`. A citation needs no duplicate tracked source tree.
+A tactic grants no permission and cannot support a claim. A recurring interpretation that evidence depends on belongs in [Guidance](../../docs/how-to/guidance.md). Measurements and executable rules stay with their owners.
 
-Follow the [folder convention](../../docs/how-to/workspace.md#organize-one-dossier) and [writing guide](../../docs/how-to/write.md). Keep `dossier.json` as the entry point. Use inline modules or the bare ID of `behaviors/<section>.json`. Each proposition stays with its behavior. Create only folders that have content.
+Inspect `guidance <id> --json` before editing. Prefer improving an existing entry. Use `new guidance <id> --title "…"` with optional `--in` for a subject folder. State limits and a review trigger. Run `guidance <id> --review` only after review. Link the narrowest user. A linked draft blocks dependent work. Reviewing a convention cannot renew an assessment.
 
-- Put independent CVL, configuration, interfaces and harnesses under `certora/` with targets in `certora/runs.json`. Never reuse an upstream project or report as a Dossier verification run. Keep [local verification](../../docs/how-to/verification.md) staging disposable.
-- Put native operations and [their descriptions](../../docs/reference/models.md) in `spock/`, shared mappings in `starts/`, owned Solidity tests in `evm/` and owned proofs in `lean/`. Locate existing host calculations and proofs before creating more. Separate authored inputs, saved results, assessments and builds.
-- For moves, preserve IDs and follow `related file:<path>`, `models <owner> --structure`, imports, application links and `impact`. A stable address can survive changed evidence paths. [Review](../review/SKILL.md) affected uses. Never edit generated hashes.
-
-## Curate one reusable distinction
-
-Find existing [participant keys](../../docs/reference/records.md#directed-relationships) with `search --kind relationship`. Record recurring meanings in [Guidance](../../docs/how-to/guidance.md), such as the difference between operator authority and read access. A short convention can identify where operations live, which units apply and where a transaction ends. Leave deployment facts and measured grants with their owners. [Author](../author/SKILL.md) can start without a project convention.
-
-Inspect `guidance <id> --json`, its sources and users before editing. Preserve dependent answers. Prefer improving an entry. For a new distinction, use `new guidance <id> --title "…"` in Foundations or `--in` for a [subject folder](../../docs/how-to/guidance.md#organize-guidance-by-subject). Keep the leaf ID, address and review together when moving it.
-
-Test a case where the convention could mislead. State its limit and a specific review trigger. Run `guidance <id> --review` only after that review. Leave disputed entries open. When authorized, link `guidance` at the narrowest consumer. A linked draft blocks dependent runs. Report affected conclusions with `impact`. Reviewing a convention cannot renew an assessment.
-
-## Connect tools as needed
-
-Use `index --status` to diagnose lookup and `index` only when requested. [SQLite](../../docs/how-to/workspace.md#save-an-optional-index) is disposable. Check evidence with `verify` and `impact`. For [read-only MCP](../../docs/reference/mcp.md) use `bin/dossier mcp --root <absolute-workspace>`. Keep registration and active native execution opt-in.
-
-Read saved evidence offline. For new runs check `doctor` and the [plugin runtime](../../docs/how-to/workspace.md#install-the-plugin-locally). Keep dependencies out of the host project. For [new proofs](../../docs/how-to/prove.md) check the pinned Lean toolchain, Lake configuration and local imports. Preserve existing receipts when a tool is unavailable.
+Use `index --status` to diagnose lookup and `index` only on request. Use `verify` and `impact` for evidence. Keep [MCP](../../docs/reference/mcp.md) setup and native execution opt-in. Existing records remain readable offline.

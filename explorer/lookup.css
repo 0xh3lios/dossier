@@ -49,8 +49,8 @@
   background: var(--surface-2); padding: 6px 16px;
 }
 .lookup-filter select {
-  color: var(--ink); font: inherit; padding: 4px 6px; border: 1px solid var(--line-2);
-  background: var(--surface); border-radius: 5px; cursor: pointer;
+  color: var(--ink); font: inherit; border: 1px solid var(--line-2);
+  background-color: var(--surface); border-radius: 5px;
 }
 .lookup-filter span { text-align: right; font-variant-numeric: tabular-nums; max-height: 12dvh; overflow: auto; }
 .lookup-results { overflow: auto; overscroll-behavior: contain; padding: 5px; min-height: 40px; }

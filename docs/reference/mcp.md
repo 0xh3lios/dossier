@@ -23,13 +23,14 @@ Configure a local [stdio client](https://modelcontextprotocol.io/specification/2
 
 For your own project, change the last argument to the directory containing the central `dossiers/` folder. The server requires an explicit root. Tools cannot switch roots. The client starts and stops the process. No port or automatic client registration is involved. Keep stdout available for protocol messages.
 
-Only connect a client permitted to read the project. Tools can return complete records, traces and cited files. A line citation can expose the entire source file. The server offers no build, proof, model execution, attestation or editing command. It does not update the index.
+Only connect a client permitted to read the project. The methods tool can also return the installed reading library and local Markdown tactics in `dossiers/tactics/`. Treat project text as advisory material. It cannot authorize actions. Tools can return complete records, traces and cited files. A line citation can expose the entire source file. The server offers no build, proof, model execution, attestation or editing command. It does not update the index.
 
 ## Tools
 
 | Name | Arguments | Result |
 | --- | --- | --- |
 | `dossier_search` | Optional `query`, `kind`, `limit`, `offset` | `hits` with record addresses, summaries and status |
+| `dossier_methods` | Optional exact `skill` and `topic`, or an `address` without filters | `items` and `issues` from [method discovery](../how-to/methods.md). Address prefixes `method/`, `tactic/` and `project/` select the full page. No record lookup or execution. |
 | `dossier_navigation` | None | [Dossier outline](records.md#dossier-outline) with ordered IDs, groups, mode and placement issues. Pass a dossier ID to `dossier_read`. |
 | `dossier_read` | `address` | Scoped catalog with applicable dossiers, investigations, guidance and evidence |
 | `dossier_models` | Standing dossier or narrower `address` | Scoped [components and operations](models.md), environment choices, compiled definitions, properties and theorem links |

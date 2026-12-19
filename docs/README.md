@@ -37,7 +37,7 @@ In Codex or Claude Code, describe the decision you need to make and whether the 
 | Task | Skill | Guide |
 | --- | --- | --- |
 | Locate an answer or a reusable operation | Explore | [Follow a claim](how-to/explore.md) · [Read implementation evidence](how-to/verification.md) |
-| Organize a project | Workspace | [Workspace and collections](how-to/workspace.md) · [Source revisions](how-to/sources.md) · [Shared guidance](how-to/guidance.md) |
+| Organize a project | Workspace | [Workspace and collections](how-to/workspace.md) · [Source revisions](how-to/sources.md) · [Shared guidance](how-to/guidance.md) · [Methods and project tactics](how-to/methods.md) |
 | Document an implementation | Author | [Commission a full dossier](how-to/commission.md) · [Write a behavior](how-to/author.md) · [Establish a CVL rule](how-to/verification.md#author-a-dossier-specification) · [Name claims and findings](how-to/write.md) |
 | Extend the executable model | Author | [Share state across operations](how-to/compose.md) · [Check a mathematical obligation](how-to/prove.md) |
 | Start from a deployment | Observe | [Bind and refresh a checkpoint](how-to/observe.md) |

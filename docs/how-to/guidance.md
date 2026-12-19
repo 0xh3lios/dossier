@@ -8,6 +8,8 @@ Keep the rule that calculates the fee in the implementation’s [dossier](author
 
 Guidance affects how readers interpret evidence. It cannot authorize an action, constrain a Spock execution or establish a measured value.
 
+Use a [project tactic](methods.md) for a way to challenge an answer, such as comparing one batch with two transfers. Use Guidance for a shared interpretation that the answer relies on.
+
 ## Find an existing convention
 
 Ask [Workspace](../../skills/workspace/SKILL.md) to find an existing convention before creating one.

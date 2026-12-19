@@ -6,7 +6,7 @@ Ask for a full dossier when you want an account of the implementation that futur
 
 > Develop a full dossier for the withdrawal queue.
 
-That is enough to start. Add a revision, deployment, use case or boundary if you want to select one. The default commission includes the implementation inventory, independently readable propositions, reusable operations, relevant evidence and a record of what remains open. A [focused investigation](investigate.md) has a smaller objective.
+That is enough to start. The agent can consult [methods and local tactics](methods.md) for the mechanism at hand. Add a revision, deployment, use case or boundary if you want to select one. The default commission includes the implementation inventory, independently readable propositions, reusable operations, relevant evidence and a record of what remains open. A [focused investigation](investigate.md) has a smaller objective.
 
 ## Agree on the boundary
 

@@ -5,7 +5,8 @@ import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { certoraOutcome, selectionHash } from "../src/certora.ts";
+import { detailLines } from "../src/certoraDetail.ts";
+import { certoraOutcome, inspectOutcome, selectionHash } from "../src/certora.ts";
 import { read, replace } from "../src/files.ts";
 import { dossierId } from "../src/layout.ts";
 import { passageState, ruleAddress, ruleStatus } from "../src/propositions.ts";
@@ -16,7 +17,7 @@ import type { CertoraRule, CertoraRun, Proposition } from "../src/types.ts";
 import { load, select } from "../src/workspace.ts";
 import { changedEvidence, feed, readActivity } from "../explorer/activity.ts";
 import { hitPath, organize, statusName } from "../explorer/reader.ts";
-import { sourceInventory, verificationLabel } from "../explorer/code.ts";
+import { methodLabel, sourceInventory, verificationLabel } from "../explorer/code.ts";
 import { verificationRows } from "../explorer/evidenceLists.ts";
 import { areaSelection, localAreas, subjectLink, citedFacts, passages, revisionName, selectedRows, stateOf, subjectSelection,
   firstCited, inventoryLabel, passageGroup, passageLink, readingScope, readUse } from "../explorer/reading.ts";
@@ -100,6 +101,35 @@ test("each native verdict requires the exact case set, base and proof step", () 
   assert.equal(certoraOutcome({SUCCESS:[...methods].reverse()},{...rule,methods}),"verified");
 });
 
+test("a mixed native report explains each selected and unexpected method without promoting a subset", () => {
+  const extra = "<receiveOrFallback>()";
+  const raw = {[base]:"SUCCESS",[step]:{"Using general requirements":{
+    SUCCESS:[methods[0],extra],TIMEOUT:[methods[0]],SANITY_FAIL:["batch()"]
+  }}};
+  const inspected = inspectOutcome(raw,invariant);
+  assert.equal(inspected.outcome,"inconclusive");
+  assert.equal(inspected.detail?.base,"SUCCESS");
+  assert.equal(methodLabel({...invariant,...inspected,issues:[]}),"Constructor and preservation · 2 selected · 2 unexpected");
+  assert.equal(methodLabel({...rule,methods,...inspectOutcome({SUCCESS:methods},{...rule,methods}),issues:[]}),"Methods · 2 selected");
+  const detail = detailLines(inspected.detail).join("\n");
+  assert.match(detail,/Solver timeout/);
+  assert.match(detail,/Sanity check failed/);
+  assert.match(detail,/Repeated method · deposit/);
+  assert.match(detail,/Unexpected method · <receiveOrFallback>/);
+  assert.match(detail,/Missing method · pay/);
+  assert.deepEqual(inspected.detail?.methods?.map(m=>m.selected),[true,true,false,false]);
+  assert.equal(inspectOutcome({...raw,[base]:"FAIL"},invariant).outcome,"violated");
+  assert.equal(inspectOutcome({...raw,[step]:"FAIL"},invariant).outcome,"violated");
+  const absent = inspectOutcome({[base]:"SUCCESS"},invariant);
+  assert.equal(absent.outcome,"inconclusive");
+  assert.match(absent.detail?.reasons.join() ?? "",/Preservation · Missing/);
+  for (const input of ["TIMEOUT","SANITY_FAIL",{},null,[],{SUCCESS:["pay()"]}]) {
+    const view = inspectOutcome(input,rule);
+    assert.equal(view.outcome,"inconclusive");
+    assert(view.detail?.reasons.length);
+  }
+});
+
 test("propositions with no Spock selection resolve in both directions, including an unanswered claim", t => {
   const {root} = setup(t);
   for (const disk of [false,true]) {
@@ -117,6 +147,8 @@ test("propositions with no Spock selection resolve in both directions, including
     assert.deepEqual(b.propositions?.map(p => p.id),["debit"]);
     const target = readCatalog(root,payment).dossiers[0];
     assert.equal(target.certora?.[0].rules[1].outcome,"verified");
+    assert.deepEqual(target.certora?.[0].rules[0].detail?.methods,
+      methods.map(method=>({method,selected:true,reported:["SUCCESS"]})));
     assert.deepEqual(target.modules[0].behaviors[0].propositions?.map(p => p.id),["debit"]);
     assert.deepEqual(readCatalog(root,statement).dossiers[0].certora?.[0].rules.map(r => r.name),["accounted","pay"]);
     assert.equal(readCatalog(root,address+"/propositions/owner").dossiers[0].certora,undefined);

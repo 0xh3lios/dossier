@@ -104,8 +104,14 @@ The comparison detects mismatches within the supplied artifacts. It relies on a 
 | Invariant established at construction and preserved by every expected non-view method under its general requirements | `verified` |
 | Explicit `FAIL` or a failed method in a complete recognized set | `violated` |
 | No selected entry | `missing` |
-| Timeout, unrecognized shape, extra or omitted method, repeated method or incomplete induction | `inconclusive` |
+| Timeout, failed sanity check, unrecognized shape, extra or omitted method, repeated method or incomplete induction | `inconclusive` |
 
 A rule’s **status** is `review` if a shared input changed, its declaration no longer matches or a prerequisite is unconfirmed. Its recorded **outcome** remains available when the report itself is intact. Check the [status of the proposition](propositions.md) separately.
+
+## Diagnose an incomplete result
+
+Open the rule under **Code & verification** or use `catalog <rule-address> --text` for the method list. Broader text views show the reasons for an incomplete result. Use `--json` for the structured report. A rule’s optional `detail` gives diagnostic `reasons`, the induction `base` when reported and a `methods` list for method groups. Each row names the method, whether the project selected it and its reported outcomes. The same detail travels with verification and impact rows, MCP reads and retention previews.
+
+Compare the intended selection with every returned group. An unexpected receiver, a missing method and a duplicate call for different reviews. A timeout leaves execution unresolved. A failed sanity check calls for a premise review. A successful row cannot certify the whole selection. An exact match with a filtered list still leaves excluded operations outside the result. For a worked review approach see [method selection](../../tactics/certora/method-coverage.md).
 
 “Verified” describes what the retained report says about this CVL declaration. Read the original constraints, filters, summaries, revert handling, sanity results and any assumptions on external calls. An unsatisfiable premise can make an assertion vacuous. Check that the rule can actually reach the case of interest. For example, [reverse the assertion](../how-to/verification.md#challenge-the-result) while keeping the caller and input assumptions fixed. Inspect the resulting execution.

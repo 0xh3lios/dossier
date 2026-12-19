@@ -1,4 +1,5 @@
 import { relationshipKinds } from "./types.ts";
+import { skills } from "./methods.ts";
 import { kinds } from "./records.ts";
 
 // Keep parsing, discovery and command-specific help on the same vocabulary.
@@ -29,6 +30,8 @@ export const options = {
   offset: { type: "string", label: "n", description: "Number of results to skip. Defaults to 0." },
   direction: { type: "string", label: "in|out|both", choices: ["in","out","both"], description: "Follow the declared direction relative to an endpoint." },
   relation: { type: "string", label: "kind", choices: relationshipKinds, description: "Limit results to one meaning of a relationship." },
+  skill: { type:"string", label:"skill", choices:skills, description:"Limit advisory reading to one skill." },
+  topic: { type:"string", label:"topic", description:"Select an exact topic such as certora, ordering or rounding." },
   participant: { type: "string", label: "name", description: "Filter by exact, case-sensitive actor name." },
   out: { type: "string", label: "directory", description: "New directory under an existing parent." },
   port: { type: "string", label: "n", description: "Local port from 0 to 65535. Use 0 for any available port. Defaults to 3677." },
@@ -99,6 +102,9 @@ const commands: Command[] = [
     example:"replay osm/quotes/read", keywords:"compare rerun reproducibility unchanged witnesses CI native" },
   { name:"verify", argument:"address", optional:true, summary:"Inspect saved results, applicability and inventory gaps. Runs no models and cannot certify completeness.",
     example:"verify osm/quotes/read", keywords:"read existing evidence status freshness rerun" },
+  { name:"methods", argument:"address", optional:true, flags:["skill","topic"],
+    summary:"List relevant methods and tactics or read one by address. Advisory only.",
+    example:"methods --skill review --topic certora", keywords:"technique playbook procedures skills tactics project methods learning" },
   { name:"guidance", argument:"id", optional:true, flags:["review"], summary:"Read shared guidance and its users or record a review.",
     example:"guidance authority-scope", writes:"Only --review replaces the entry review.", keywords:"conventions library" },
   { name:"sources", argument:"id", optional:true, flags:["from","from-workspace"], summary:"Inspect pinned source availability or import verified files.",
@@ -194,7 +200,7 @@ export function commandFor(name: string) {
 
 export function helpText(version: string, name = "") {
   const group = commands.filter(c => !name || c.name.startsWith(name + " "));
-  if (group.length) return ["Dossier " + version + "   ·   Behavioral documentation with Spock and optional Lean proofs",
+  if (group.length) return ["Dossier " + version + "   ·   Behavioral documentation with Certora, Spock and Lean",
     'Find a command with dossier cli search "<task>". Search workspace records with dossier search "<words>".',
     "Use dossier <command> --help for examples or dossier schema <command> for JSON.", "",
     ...group.map(c => "  " + c.name.padEnd(20) + c.summary),

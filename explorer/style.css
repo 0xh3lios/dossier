@@ -28,6 +28,18 @@ h2 { font-size: 14px; font-weight: 620; letter-spacing: -.014em; }
 h3 { font-size: 13px; font-weight: 600; }
 strong,b { font-weight: 600; }
 button,select,input { font: inherit; color: inherit; }
+/* Keep the native picker and reserve a consistent inset for its indicator. */
+select { padding: 4px 7px; cursor: pointer; text-overflow: ellipsis; }
+@media (forced-colors: none) {
+  select {
+    appearance: none; padding-inline-end: 24px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23465265' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E") no-repeat right 8px center;
+  }
+  :root[data-theme="dark"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23bfccdd' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  }
+  select:dir(rtl) { background-position: left 8px center; }
+}
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 button[disabled] { cursor: default; opacity: .52; }
 a { color: var(--accent-ink); text-decoration: none; }
@@ -128,11 +140,11 @@ main:focus { outline: none; }
 .nav-search input::placeholder { color: var(--muted); }
 .nav-search input::-webkit-search-cancel-button { appearance: none; }
 .nav-search[data-empty] button { display: none; }
-.nav-filters { margin-top: 7px; }
-.nav-filters select, .feed-kind { min-width: 0; border: 1px solid var(--line-2); padding: 4px; background: var(--surface); color: var(--ink-2); border-radius: 4px; font-size: 11.5px; line-height: 1.5; }
-.nav-filters select { flex: 1; width: 100%; }
+.nav-filters { margin-top: 7px; flex-wrap: wrap; }
+.nav-filters select, .feed-kind { min-width: 0; border: 1px solid var(--line-2); background-color: var(--surface); color: var(--ink-2); border-radius: 4px; font-size: 11.5px; line-height: 1.32; }
+.nav-filters select { flex: auto; field-sizing: content; max-width: 100%; }
 .nav-filters select:nth-child(2) { flex-grow: 1.3; }
-.nav-filters select:has(option:checked:not([value=""])) { color: var(--accent-ink); background: var(--accent-wash); }
+.nav-filters select:has(option:checked:not([value=""])) { color: var(--accent-ink); background-color: var(--accent-wash); }
 .nav-reset { font-size: 11.5px; color: var(--accent-ink); padding: 2px 4px; }
 .nav-reset:hover { text-decoration: underline; }
 .node.collection a { font-weight: 580; }
@@ -243,7 +255,7 @@ section.section { margin-top: 22px; }
 .comparison [data-selected] span { background: var(--accent-ink); color: var(--surface); }
 .comparison .pair { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: var(--ink-2); font-size: 12px; }
 .pair label { flex: 1; min-width: 0; }
-.pair select { display: block; width: 100%; padding: 4px; background: var(--page); border: 1px solid var(--line-2); border-radius: 4px; }
+.pair select { display: block; width: 100%; background-color: var(--page); border: 1px solid var(--line-2); border-radius: 4px; }
 .comparison td,.comparison th { vertical-align: top; border: 1px solid var(--line); padding: 8px; line-height: 1.45; }
 .comparison thead th:first-child { width: 21%; }
 .comparison-question { margin: 15px 0 6px; }
@@ -307,7 +319,7 @@ section.section { margin-top: 22px; }
 .sheet.feed-sheet { display: block; }
 .feed-sheet article { max-width: 940px; padding-top: 30px; }
 .feed-tools .nav-search { margin-left: auto; width: min(100%,220px); font-size: 12px; }
-.feed-kind { padding: 5px 9px; font-size: 12px; }
+.feed-kind { padding-block: 5px; font-size: 12px; }
 @media (max-width: 680px) {
   .feed-tools .nav-search { flex: 1; min-width: 140px; margin-left: 0; }
   .feed-tools .choice { margin-right: 5%; }
@@ -829,8 +841,8 @@ section.section { margin-top: 22px; }
 .code-controls .file-link { margin-left: auto; font: 525 12px/1.4 system-ui; }
 .code-jump { background: var(--surface); }
 .code-file, .code-jump select {
-  border: 1px solid var(--line-2); border-radius: 5px; padding: 4px 7px;
-  color: var(--ink); background: var(--surface); font-size: 12px; max-width: 100%;
+  border: 1px solid var(--line-2); border-radius: 5px;
+  color: var(--ink); background-color: var(--surface); font-size: 12px; max-width: 100%;
 }
 .code-file { font-family: var(--mono); }
 .code-jump button { border-radius: 4px; padding: 3px 6px; color: var(--ink-2); }

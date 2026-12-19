@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { digest, json, read, local } from "./files.ts";
 import { distinct, heading, input, record, requireThat, slug, sourceRef, text } from "./schema.ts";
 import { resolveSource } from "./sources.ts";
-import type { CertoraBuild, CertoraRule, CertoraRun, CertoraView } from "./types.ts";
+import type { CertoraBuild, CertoraDetail, CertoraRule, CertoraRun, CertoraView } from "./types.ts";
 
 export const hash = (data: string) => createHash("sha256").update(data).digest("hex");
 const object = (x: unknown): x is Record<string,unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -65,29 +65,73 @@ function parse(value: unknown, dir:string): CertoraRun {
 }
 
 type Verdict = CertoraView["rules"][number]["outcome"];
-function exactMethods(raw: unknown, methods: string[]): Verdict {
-  if (!object(raw)) return "inconclusive";
-  const reported = Object.entries(raw);
-  if (!methods.length || reported.some(([outcome, group]) =>
-    (outcome !== "SUCCESS" && outcome !== "FAIL") || !Array.isArray(group) || !group.length)) return "inconclusive";
-  const actual = reported.flatMap(([, group]) => group);
-  if (actual.length !== methods.length || !methods.every(m => actual.includes(m))) return "inconclusive";
-  return Object.hasOwn(raw, "FAIL") ? "violated" : "verified";
+const baseKey = "Induction base: After the constructor";
+const stepKey = "Induction step: after external (non-view) methods";
+const groupKey = "Using general requirements";
+
+function unresolved(value:unknown) {
+  if (value === "TIMEOUT") return "Solver timeout";
+  if (value === "SANITY_FAIL") return "Sanity check failed";
+  return value === undefined ? "Missing result" : "Unrecognized result";
 }
 
-export function certoraOutcome(raw: unknown, rule: CertoraRule): Verdict {
-  if (raw === undefined) return "missing";
-  if (raw === "FAIL") return "violated";
-  if (rule.kind === "rule") {
-    if (rule.methods) return exactMethods(raw, rule.methods);
-    return raw === "SUCCESS" ? "verified" : "inconclusive";
+// Keep the complete native selection together. A matched subset can explain
+// an incomplete run but cannot earn a separate verdict.
+export function inspectOutcome(raw:unknown, rule:CertoraRule):{ outcome:Verdict; detail?:CertoraDetail } {
+  if (raw === undefined) return {outcome:"missing",detail:{reasons:["No result for this declaration."]}};
+  if (raw === "FAIL") return {outcome:"violated"};
+  if (!object(raw)) {
+    if (raw === "SUCCESS" && rule.kind === "rule" && !rule.methods) return {outcome:"verified"};
+    return {outcome:"inconclusive",detail:{reasons:[raw === "SUCCESS" ?
+      "A single result cannot establish the selected cases." : unresolved(raw)]}};
   }
-  if (!object(raw) || !rule.methods?.length) return "inconclusive";
-  const base = raw["Induction base: After the constructor"];
-  const step = raw["Induction step: after external (non-view) methods"];
-  if (base === "FAIL" || step === "FAIL") return "violated";
-  if (!object(step) || Object.keys(step).length !== 1 || base !== "SUCCESS" || Object.keys(raw).length !== 2) return "inconclusive";
-  return exactMethods(step["Using general requirements"], rule.methods);
+
+  const reasons = new Set<string>();
+  const detail:CertoraDetail = {reasons:[]};
+  const selected = rule.methods ?? [];
+  if (!selected.length) return {outcome:"inconclusive",detail:{reasons:["No method selection for these results."]}};
+  let cases:unknown = raw;
+  let failed = false;
+  if (rule.kind === "invariant") {
+    const base = raw[baseKey], step = raw[stepKey];
+    detail.base = base === "SUCCESS" || base === "FAIL" ? base : unresolved(base);
+    if (base !== "SUCCESS") reasons.add("Constructor · " + detail.base);
+    failed = base === "FAIL" || step === "FAIL";
+    if (!object(step)) reasons.add("Preservation · " + (step === "FAIL" ? "FAIL" : unresolved(step)));
+    if (Object.keys(raw).length !== 2 || (object(step) && Object.keys(step).length !== 1)) {
+      reasons.add("Incomplete or unrecognized induction structure.");
+    }
+    cases = object(step) ? step[groupKey] : undefined;
+  }
+  const reported = new Map<string,string[]>(selected.map(m=>[m,[]]));
+  if (!object(cases)) {
+    if (object(raw[stepKey])) reasons.add("Missing or unrecognized method groups.");
+  } else {
+    for (const [outcome, group] of Object.entries(cases)) {
+      const label = outcome === "SUCCESS" || outcome === "FAIL" ? outcome : unresolved(outcome);
+      if (outcome !== "SUCCESS" && outcome !== "FAIL") reasons.add(label);
+      if (!Array.isArray(group) || !group.length) { reasons.add("Malformed method group."); continue; }
+      for (const method of group) {
+        if (typeof method !== "string" || !method.trim()) { reasons.add("Malformed method name."); continue; }
+        if (!reported.has(method)) {
+          reasons.add("Unexpected method · " + method);
+          reported.set(method,[]);
+        }
+        const occurrences = reported.get(method)!;
+        if (occurrences.length) reasons.add("Repeated method · " + method);
+        occurrences.push(label);
+      }
+    }
+    for (const method of selected) if (!reported.get(method)!.length) reasons.add("Missing method · " + method);
+    if (!reasons.size && Object.hasOwn(cases,"FAIL")) failed = true;
+  }
+  detail.methods = [...reported].map(([method,values])=>({method,selected:selected.includes(method),reported:values}));
+  detail.reasons = [...reasons];
+  return {outcome:failed ? "violated" : reasons.size ? "inconclusive" : "verified",detail};
+}
+
+export function certoraOutcome(raw:unknown,rule:CertoraRule) {
+  return inspectOutcome(raw,rule).outcome;
 }
 
 // Bind the use of a native result to the selected build and premises. Moving
@@ -196,7 +240,7 @@ export function savedCertora(root: string, value: unknown, revision: string, sou
   if (!/^8\.22\.0(?:$|[-+])/.test(run.version)) changed.push("Unrecognized Certora report version " + run.version);
   const available = new Set<string>();
   const rules = run.rules.map(r => {
-    const outcome = certoraOutcome(Object.hasOwn(outcomes, r.name) ? outcomes[r.name] : undefined, r);
+    const result = inspectOutcome(Object.hasOwn(outcomes, r.name) ? outcomes[r.name] : undefined, r);
     const issues: string[] = [];
     for (const name of r.requires ?? []) if (!available.has(name)) issues.push("Unconfirmed premise · " + name);
     if (spec) {
@@ -205,8 +249,8 @@ export function savedCertora(root: string, value: unknown, revision: string, sou
       if (!first || !last || last > lines.length || !new RegExp("^\\s*" + r.kind + "\\s+" + r.name + "\\b", "m")
         .test(lines.slice(first-1,last).join("\n"))) issues.push("Named declaration absent at " + r.lines);
     }
-    if (!issues.length && outcome === "verified") available.add(r.name);
-    return {...r, outcome, issues};
+    if (!issues.length && result.outcome === "verified") available.add(r.name);
+    return {...r, ...result, issues};
   });
   return {...run, build, revision:commit, files:[...new Set([...required,...files])], rules, changed};
 }

@@ -84,6 +84,12 @@ export function excerpt(size:number, range:Span, start:number, context:boolean) 
   return {first,last};
 }
 
+export function methodLabel(rule:CertoraView["rules"][number]) {
+  const label = rule.kind === "invariant" ? "Constructor and preservation" : "Methods";
+  const extra = rule.detail?.methods?.filter(m => !m.selected).length ?? 0;
+  return label + " · " + (rule.methods?.length ?? 0) + " selected" + (extra ? " · " + extra + " unexpected" : "");
+}
+
 // A prerequisite can itself be a directly cited result. Count its direct
 // use once and keep prerequisite-only declarations separate.
 export function verificationLabel(entries:RuleEntry[]) {

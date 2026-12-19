@@ -5,37 +5,25 @@ description: Build or extend a maintained Dossier for a codebase, behavior or sy
 
 # Author a dossier
 
-A [full commission](../../docs/how-to/commission.md) should leave a reader able to explain the implementation and another agent able to run its operations together. For a single standing behavior, extend its owner narrowly. A new question or hypothetical change alone belongs to [Investigate](../investigate/SKILL.md).
+For a [full commission](../../docs/how-to/commission.md), leave an account another agent can extend and run. For one standing behavior, extend its owner narrowly. Route a new hypothetical question to [Investigate](../investigate/SKILL.md).
 
-## Establish the subject
+## Establish ownership and scope
 
-From the plugin root two directories above this skill, run `bin/dossier --root "$workspace" <command>` with the absolute host path. Read local instructions, relevant `guidance` and `navigation`. Use `search`, `catalog <address>` and `manifest` to find the existing owner, then `impact` before replacing evidence. Follow [Workspace](../workspace/SKILL.md) for a new collection. Maintain `dossiers/navigation.json` and run `navigation --check` when ownership changes.
+From the plugin root two levels above this skill, run `bin/dossier --root "$workspace" <command>` with the host’s absolute path. Read host instructions, `navigation` and relevant `guidance`. Use `search`, `catalog <address>`, the returned manifest and `impact` before changing work. Use [Workspace](../workspace/SKILL.md) for a new collection.
 
-Cite the [implementation](../../docs/how-to/sources.md), selected revision, build and deployments directly. Keep measurements and provenance with the host. Use upstream specifications, tests, audits and notes as leads. Derive the account from the implementation and write the verification inputs, models, cases and explanation in the [owning dossier](../../docs/how-to/workspace.md#organize-one-dossier). Avoid copying source files.
+For a module, follow [behavioral extraction](../../methods/behavioral-extraction.md) and [shared operations](../../methods/executable-modeling.md). Inventory the implementation before selecting the first sequence. For the current obligation, use `methods --skill author --topic <topic>` and `methods <address>` to open the matching method and any useful local or portable [tactic](../../docs/how-to/methods.md). Project advice cannot establish a claim or authorize a change.
 
-For a full dossier, inventory public and inherited operations, shared storage, units, identities, authority, guards, rounding, external calls, rollback, deferred obligations and consequential orders. Choose a small sequence through shared state to develop first. Track the rest in `coverageGoal.target` and specific `remaining` items. Keep the broader goal even after settling one question.
+## Maintain the account
 
-## Write the mechanism before selecting evidence
+Cite the [implementation](../../docs/how-to/sources.md), revision, build and deployment directly. Keep raw measurements with the host. Derive other material independently in the [owning dossier](../../docs/how-to/workspace.md#organize-one-dossier). Preserve stable IDs. Maintain `dossiers/navigation.json` and run `navigation --check` after ownership changes.
 
-Use the [writing guide](../../docs/how-to/write.md#build-understanding-across-a-dossier). Introduce the purpose and boundary in the dossier. Order the [modules](../../docs/reference/records.md#dossiers) by what a reader needs to know. A module can be inline or selected by the ID of `behaviors/<id>.json`.
+Follow the [writing guide](../../docs/how-to/write.md). Explain the mechanism, actors, ordinary outcome and refusal. Derive [independent propositions](../../methods/proposition-design.md) before reading the checks. Preserve each statement’s direction. Record material conditions, exceptions and open gaps. For each [use](../../docs/reference/propositions.md), name the exact rule, fact or check, its role and the basis for applying it. Account for every local check.
 
-Follow one identity or obligation through the ordinary call. Change a decisive condition and show what the caller can still do after refusal. State who acts next. Name recurring [conditions](../../docs/reference/records.md#conditions) and verify the meaning of directed [relationships](../../docs/reference/records.md#directed-relationships) in code. Separate calls, permission, configuration and indirect effects.
+## Produce and inspect the selected evidence
 
-Before reading the check list, ask which sentences could differ in truth or change a decision independently. Look for permission versus success, exact boundaries, unaffected balances, retry, ordering and the difference between availability, progress and control. A narrow mechanism may need only one answer.
+- **Implementation.** Follow [verification](../../methods/implementation-verification.md) and the [local procedure](../../docs/how-to/verification.md). Author CVL, helpers, harnesses and configuration from scratch under `certora/`. Upstream projects and reports are references only. Record derivation in `certora/runs.json`. Use only a trusted local Prover with an explicit JAR. Never upload as a fallback. Preview `--from <run-directory> --dry-run` before retaining fresh evidence. Keep blocked obligations open.
+- **Sequences.** Inspect `models <owner> --structure`, actual native definitions and imports. Extend the shared state and operations at their owner. Separate execution choices from implementation rules. Run `doctor`, read `node_modules/.bin/spock skill` and follow the [Spock guide](../../docs/reference/spock.md). Refresh `models <owner> --capture` after native edits. Run `lint`, preview `check <address> --dry-run`, then check and inspect every outcome.
+- **Mathematics and execution.** Use [exact arithmetic or proof](../../methods/mathematical-reasoning.md). Reproduce host output before [attesting](../../docs/reference/evidence.md). For a [Lean theorem](../../docs/how-to/prove.md), run `prove evidence/<owner>/<id>` and inspect the type, imports and axioms. Justify correspondence separately.
+- **Deployments.** Use [Observe](../observe/SKILL.md) for measured starts.
 
-Give each independent statement a [proposition](../../docs/reference/propositions.md) under its behavior. Keep the subject and decisive conditions understandable from a direct link. Preserve the direction of `statement` through refutations. Supply `when` and `exception` where material. Each `uses` entry cites one `rule`, `fact` or local `check`. Give its `role` and explain in `basis` which assertion, path or calculation matters. Name any `gap`. Account for every local check when authoring the array. A proposition can combine evidence or need no Spock check.
-
-## Choose evidence for the unanswered part
-
-- **A particular Solidity build.** Follow [local verification](../../docs/how-to/verification.md) and the [Certora profile](../../docs/reference/certora.md). Reuse appropriate Dossier-owned work. Write new CVL, configuration, harnesses and helpers from scratch in `certora/`, even if an upstream rule would be identical. Record derivation in `certora/runs.json`. Check satisfiable premises, reverts, signatures, base and preservation cases and prerequisites. Challenge a false assertion in a disposable build. Use only a trusted local Prover with an explicit JAR. Never upload as a fallback. Preview `--from <run-directory> --dry-run` before retaining a fresh run. Leave blocked obligations open.
-- **A sequence.** Inspect `models <owner> --structure`, `models <owner>`, native files and imports. Start with [operations on shared state](../../docs/how-to/compose.md). Extend a missing rule at its owner. Preserve parameters, aliases, caller changes, refusal and rollback. Put sample values, schedules, starts and bounds in the environment. An excluded move can hide an attempted call that fails. Enforce horizons in actions. `terminal` alone can leave steps enabled.
-- **A calculation or general relationship.** Register [facts](../../docs/reference/evidence.md) for exact calculations, execution tests and [Lean theorems](../../docs/how-to/prove.md). Reproduce trusted host output before `attest`. For a theorem run `prove evidence/<owner>/<id>` and inspect the type, imports and axiom basis. Explain correspondence to the model and code separately.
-- **A deployment.** Use [Observe](../observe/SKILL.md) to establish the identity, checkpoint, exact inputs and effective start. Keep later actions hypothetical.
-
-## Challenge the result and hand off
-
-For Spock, run `doctor` and read `node_modules/.bin/spock skill`. Follow the [first check](../../docs/tutorials/first-check.md) and [model guide](../../docs/reference/models.md). Refresh `models <owner> --capture` when native inputs change. Inspect [quantification across starts](../../docs/reference/spock.md#reachability-across-starting-states), arithmetic and any executions added or lost. Make the decisive case reachable. Several properties can share one verdict. Use separate checks for independently needed outcomes.
-
-Run `lint`, preview `check <address> --dry-run` and run the selected check. Inspect outcomes even on exit 2. Compare a boundary or adverse order independently, cite `implementationEvidence` and put `support` at its narrowest consumer. [Assess each applicable layer](../../docs/how-to/review.md#renew-one-assessment) separately.
-
-Verify the proposition and its evidence. Read the account in order, then open a proposition alone. Repair any missing premise at its owner. For a full commission, try an unfamiliar sequence on the shared operations. Report the scoped answer, open work and evidence needed next.
+Attach `implementationEvidence` and `support` at the narrowest consumer. [Assess each layer](../../docs/how-to/review.md#renew-one-assessment) on its own evidence. Run `verify`, inspect the proposition alone and report remaining work. For comprehensive work [check coverage](../../methods/coverage-assessment.md) against `coverageGoal.target`, try an unfamiliar sequence and update `remaining`.

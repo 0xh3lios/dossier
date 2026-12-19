@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import type { CertoraView, EvidenceView } from "../src/types.ts";
+import { methodLine } from "../src/certoraDetail.ts";
 import { ruleStatus } from "../src/propositions.ts";
 import { Uses, type Selection } from "./Applications.tsx";
 import { CodeSource } from "./CodeSource.tsx";
 import { Detail, EvidenceList, EvidenceRow, NoMatches } from "./EvidenceList.tsx";
 import { filterFor, verificationRows, type RuleEntry } from "./evidenceLists.ts";
 import { loadTests, useRequest } from "./api.ts";
-import { executionUses, fileName, sourceInventory, verificationLabel } from "./code.ts";
+import { executionUses, fileName, methodLabel, sourceInventory, verificationLabel } from "./code.ts";
 import { supportingFiles } from "./evidence.ts";
 import { codeComparisons, firstCited, revisionName, useRole, type Passage } from "./reading.ts";
 import { Facts, FileLink, Files, FilterField, Fold, Items, Section, Status } from "./ui.tsx";
@@ -93,8 +94,11 @@ function Verification({run,entries,selection}: {run:CertoraView;entries:RuleEntr
                 return <div key={name}>{dep?.title ?? name} <Status value={dep ? ruleStatus(run,dep) : "missing"}/></div>;
               })}
             </Detail>}
-            {r.methods && <Fold title={(r.kind === "invariant" ? "Constructor and preservation · " : "Selected methods · ") + r.methods.length + " methods"}>
-              <ul className="method-list">{r.methods.map(method => <li key={method}><code>{method}</code></li>)}</ul>
+            {!!r.detail?.reasons.length && <div className="notice"><Items list={r.detail.reasons}/></div>}
+            {r.methods && <Fold title={methodLabel(r)}>
+              {r.detail?.base && <p>Constructor · {r.detail.base}</p>}
+              <ul className="method-list">{r.detail?.methods?.map(row => <li key={row.method}><code>{row.method}</code> · {methodLine(row)}</li>) ??
+                r.methods.map(method => <li key={method}><code>{method}</code></li>)}</ul>
             </Fold>}
             <FileLink path={run.spec + "#" + r.lines}>{fileName(run.spec)} · {r.lines}</FileLink>
           </EvidenceRow>;

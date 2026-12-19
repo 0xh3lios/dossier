@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { detailLines } from "./certoraDetail.ts";
 import { assess, complete } from "./assessment.ts";
 import { cacheSources, restoreSources, sourceStatus } from "./sources.ts";
+import { methods, methodsText } from "./methods.ts";
 import { checkRoot } from "./layout.ts";
 import { evidenceText, saveEvidence, supported } from "./evidence.ts";
 import { commandFor, describe, findCommands, helpText, options } from "./commands.ts";
@@ -121,9 +123,11 @@ function inventory(catalog: Catalog, selector?: string): string {
       lines.push("  Certora  " + run.title + " · " + run.version + " · " + run.compiler);
       for (const text of [...run.assumptions,...run.limits,...run.changed]) lines.push("    " + text);
       for (const rule of run.rules) {
-        lines.push("    " + ruleAddress(d.id,run.id,rule.name) + "  " + ruleStatus(run,rule) + "  " + rule.title,
+        const address = ruleAddress(d.id,run.id,rule.name);
+        lines.push("    " + address + "  " + ruleStatus(run,rule) + "  " + rule.title,
           "      " + run.spec + "#" + rule.lines);
-        for (const issue of rule.issues) lines.push("      " + issue);
+        const notes = selector === address ? detailLines(rule.detail) : (rule.detail?.reasons ?? []);
+        for (const issue of [...rule.issues,...notes]) lines.push("      " + issue);
       }
     }
     if (!d.modules.length && !d.certora?.length) lines.push("  No sections documented.");
@@ -240,6 +244,11 @@ async function main() {
     const { serve } = await import("./mcp.ts");
     return serve(root, version);
   }
+  if (cmd === "methods") {
+    const result = methods(root,{address:arg,skill:values.skill,topic:values.topic});
+    if (result.issues.length) process.exitCode = 2;
+    return print(result,()=>methodsText(result));
+  }
   if (cmd === "sources") {
     if (values.from && values["from-workspace"]) throw new Error("Choose --from or --from-workspace");
     if (values.from && !arg) throw new Error("Use sources <id> --from <directory>");
@@ -323,7 +332,7 @@ async function main() {
     return print(report,()=>[
       report.selection + " · " + report.revision,
       ...report.files.map(f=>"  " + f.file + " ← " + f.path),
-      ...(report.outcomes?.map(r=>r.name + " · " + r.outcome + (r.issues.length ? " · " + r.issues.join(", ") : "")) ??
+      ...(report.outcomes?.flatMap(r=>[r.name + " · " + r.outcome, ...[...r.issues,...detailLines(r.detail)].map(line=>"  "+line)]) ??
         report.rules.map(name=>"  " + name)),
       report.build && "Prover runtime SHA-256  " + report.build.runtimeHash,
       report.comparison && "Compared with the retained run  " + [

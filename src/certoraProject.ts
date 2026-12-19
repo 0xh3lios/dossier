@@ -18,7 +18,7 @@ type Project = {
   config:string; spec:string; files:{file:string;path:string}[]; rules:string[]; dryRun:boolean;
   folder?:string; report?:string; inputs?:string; build?:CertoraBuild;
   comparison?:{previousRuntimeHash:string;runtimeMatches:boolean;settingsMatch:boolean;reportMatches:boolean};
-  outcomes?:Pick<CertoraView["rules"][number],"name"|"outcome"|"issues">[];
+  outcomes?:Pick<CertoraView["rules"][number],"name"|"outcome"|"issues"|"detail">[];
 };
 
 // Only fixed names below may contain hidden segments. Names from the project
@@ -214,9 +214,9 @@ export function certoraProject(root:string, dossier:DossierView, id:string, opts
   const pending=new Map([[run.report,report],[run.inputs,inventory]]);
   const verified=savedCertora(root,declaration,dossier.revision,new Set(),dir,pending);
   requireThat(!verified.changed.length,verified.changed.join("\n"));
-  const outcomes=verified.rules.map(({name,outcome,issues})=>{
+  const outcomes=verified.rules.map(({name,outcome,issues,detail})=>{
     requireThat(!issues.some(issue=>issue.startsWith("Named declaration absent")),"Check the CVL declaration for "+name);
-    return {name,outcome,issues};
+    return {name,outcome,issues,detail};
   });
   // Validate every destination before changing anything. Publish the two
   // hashes last. Interrupted writes therefore leave the old selection stale.

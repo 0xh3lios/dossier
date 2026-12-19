@@ -20,6 +20,7 @@ An agent can read a saved comparison, run an experiment or replace evidence. The
 
 | Requested work | Command to expect | Persistent effect |
 | --- | --- | --- |
+| Find a method or tactic | `methods` | Advisory reading only. No model, workspace or index writes. |
 | Find records and follow citations | `navigation`, `catalog`, `search`, `related`, `relationships`, `guidance`, `sources` | Read only, unless `--review`, `--from` or `--from-workspace` is present |
 | Serve one project to an agent | [`mcp --root <directory>`](mcp.md) | Read-only stdio. Requires an explicit root and uses MCP framing instead of `--text` or `--json`. |
 | Inspect a theorem or host result | `evidence [address]`, `search --kind theorem`, `related` | Reads the saved [evidence](evidence.md) offline |
@@ -112,6 +113,7 @@ All `new` commands accept `--title <text>`. The default expands the ID into word
 | `models <address> --structure` | Read [operations, environments, theorems and selected properties](models.md). A component, operation or environment address implies `--structure`. |
 | `models [address]` | Groups uses of the same specification, extension and authored model in the selected catalog. Omit the address to include roles across the workspace. |
 | `compare <exact-check> --with <exact-check>` | Compares two saved check records by address. Both standing checks and checks local to investigations are eligible. A result file is optional. |
+| `methods [address] [--skill <skill>] [--topic <topic>]` | List [methods and tactics](../how-to/methods.md) with optional intersecting filters, or use one exact address without filters. JSON contains `items` and `issues`. An item has `origin`, relative `path`, `address`, `title`, `summary`, `skills` and `topics`. Exact lookup adds `body`. Invalid project pages produce diagnostics and exit 2. The advice is separate from evidence and available without initialization. |
 | `guidance [id]` | Shared entries or one entry with review details and direct users. Supply the bare ID. The `manifest` field in JSON locates the entry on disk. |
 | `search [words] [--kind <kind>]` | Ranked records. Quote several words as one argument. Omit the words to browse. |
 | `relationships [participant] [--direction in\|out\|both] [--relation kind]` | [Directed relationships](records.md#directed-relationships) across all collections. Follow an exact participant key. Direction defaults to both. A specific direction requires a key. The kind selects the domain meaning. |
@@ -266,9 +268,9 @@ The focused reader discovers configured owner locations and reads the selected d
 
 | Skill | Task |
 | --- | --- |
-| [workspace](../../skills/workspace/SKILL.md) | Project setup, collections, source pins, indexing and guidance |
+| [workspace](../../skills/workspace/SKILL.md) | Project setup, collections, source pins, indexing, shared Guidance and local tactics |
 | [explore](../../skills/explore/SKILL.md) | Read existing records, evidence and gaps |
-| [author](../../skills/author/SKILL.md) | Maintain shared Spock rules, independent propositions and optional Lean proofs for a codebase or system |
+| [author](../../skills/author/SKILL.md) | Maintain behaviors and independent propositions, Certora selections, shared Spock operations and selected Lean proofs |
 | [observe](../../skills/observe/SKILL.md) | Establish or refresh operational evidence |
 | [investigate](../../skills/investigate/SKILL.md) | Test a decision and compare alternatives |
 | [review](../../skills/review/SKILL.md) | Challenge coverage and reassess previous answers after a change |

@@ -4,6 +4,7 @@ Run `npm ci --ignore-scripts` from the repository root, then `npm run verify`. T
 
 | Boundary | What to exercise |
 | --- | --- |
+| [Methods and tactics](methods.test.ts) | Filter summaries, read one address, keep project and plugin advice distinct, reject unsafe paths and preserve ordinary evidence through edits. |
 | [Spock](spock.test.ts) | A witness, a refuted property, a false premise, an incomplete search and a trace with unobserved steps. Predict the outcome independently. |
 | [Native model details](native.test.ts) and [conditions and comparisons](semantics.test.ts) | Preserve the selected Spock declarations across an extension and a freeze. Omit malformed details. Vary a condition or a shared premise and check which assessments or findings reopen. |
 | [Coverage goals](coverage-goals.test.ts) | Check owner selection, indexed lookup and partial exports. Vary remaining work independently of saved evidence and exit status. |

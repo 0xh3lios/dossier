@@ -246,6 +246,11 @@ export type CertoraRun = {
   limits: string[];
   rules: CertoraRule[];
 };
+export type CertoraDetail = {
+  base?: string;
+  methods?: { method:string; selected:boolean; reported:string[] }[];
+  reasons: string[];
+};
 export type CertoraView = Omit<CertoraRun, "rules"> & {
   build?: CertoraBuild;
   changed: string[];
@@ -253,6 +258,7 @@ export type CertoraView = Omit<CertoraRun, "rules"> & {
   revision?: string;
   rules: (CertoraRule & {
     outcome: "verified" | "violated" | "inconclusive" | "missing";
+    detail?: CertoraDetail;
     issues: string[];
   })[];
 };
