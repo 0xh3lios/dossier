@@ -1,0 +1,129 @@
+{
+  "searches": [
+    {
+      "id": "short",
+      "title": "The saver acts alone",
+      "question": "Can any order of calls clear the debt?",
+      "looks_for": [
+        {
+          "id": "settled",
+          "predicate": "Pool::settled",
+          "value": true,
+          "event": "The debt reaches zero.",
+          "expect": "possible"
+        }
+      ],
+      "spec": "dossiers/pool/spock/pool.spock",
+      "model": "short",
+      "bounds": "Amounts of one or two units. No contributions.",
+      "start": {
+        "kind": "made-up",
+        "description": "One locked, none free and two due.",
+        "init": "Pool::open"
+      },
+      "steps": [
+        {
+          "action": "Pool::release",
+          "kind": "call",
+          "does": "Move a locked unit to the free balance.",
+          "calls": [
+            {
+              "function": "Pool.release",
+              "claim": "pool/claims/payment/claims/calls"
+            }
+          ],
+          "operation": "components/pool/operations/release",
+          "omits": [
+            "Refused calls leave balances unchanged."
+          ]
+        },
+        {
+          "action": "Pool::pay",
+          "kind": "call",
+          "does": "Reduce free funds and debt together.",
+          "calls": [
+            {
+              "function": "Pool.pay",
+              "claim": "pool/claims/payment/claims/calls"
+            }
+          ],
+          "operation": "components/pool/operations/pay",
+          "omits": [
+            "Refused calls leave balances unchanged."
+          ]
+        }
+      ],
+      "replays": []
+    },
+    {
+      "id": "funded",
+      "title": "A contributor can add one unit",
+      "question": "Can any order of calls clear the debt?",
+      "looks_for": [
+        {
+          "id": "settled",
+          "predicate": "Pool::settled",
+          "value": true,
+          "event": "The debt reaches zero.",
+          "expect": "possible"
+        }
+      ],
+      "spec": "dossiers/pool/spock/pool.spock",
+      "model": "funded",
+      "bounds": "Amounts of one or two units. At most one contribution.",
+      "start": {
+        "kind": "made-up",
+        "description": "One locked, none free and two due.",
+        "init": "Pool::open"
+      },
+      "steps": [
+        {
+          "action": "Pool::release",
+          "kind": "call",
+          "does": "Move a locked unit to the free balance.",
+          "calls": [
+            {
+              "function": "Pool.release",
+              "claim": "pool/claims/payment/claims/calls"
+            }
+          ],
+          "operation": "components/pool/operations/release",
+          "omits": [
+            "Refused calls leave balances unchanged."
+          ]
+        },
+        {
+          "action": "Pool::pay",
+          "kind": "call",
+          "does": "Reduce free funds and debt together.",
+          "calls": [
+            {
+              "function": "Pool.pay",
+              "claim": "pool/claims/payment/claims/calls"
+            }
+          ],
+          "operation": "components/pool/operations/pay",
+          "omits": [
+            "Refused calls leave balances unchanged."
+          ]
+        },
+        {
+          "action": "Pool::contribute",
+          "kind": "call",
+          "does": "Add one free unit.",
+          "calls": [
+            {
+              "function": "Pool.contribute",
+              "claim": "pool/claims/payment/claims/calls"
+            }
+          ],
+          "operation": "components/pool/operations/contribute",
+          "omits": [
+            "Refused calls leave balances unchanged."
+          ]
+        }
+      ],
+      "replays": []
+    }
+  ]
+}

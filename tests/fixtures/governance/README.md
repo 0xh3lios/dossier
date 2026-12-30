@@ -10,4 +10,4 @@ The model starts after plotting. The source clock crosses the ETA once. An indep
 
 The model omits plan cancellation, reauthorization, transport mechanics, retries and finality. Success means the target call returned successfully. Establishing the intended effect requires destination state evidence. No actual configuration, timing or transaction is asserted.
 
-Run `node --test tests/governance.test.ts` from the repository root.
+Run `node --test tests/fixtures.test.ts` from the repository root.

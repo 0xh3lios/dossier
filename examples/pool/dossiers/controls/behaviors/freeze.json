@@ -1,0 +1,22 @@
+{
+  "id": "freeze",
+  "title": "The freezer can stop the operator",
+  "behaviors": [
+    {
+      "id": "remove",
+      "title": "Freezing removes the operator",
+      "description": "The freezer can remove the operator immediately. The clock keeps its separate right.",
+      "sources": [
+        "controls.mjs#L17-L25"
+      ],
+      "claims": [
+        {
+          "id": "limit",
+          "statement": "After a freeze the operator cannot set the withdrawal limit directly.",
+          "gap": "The example tests the setup. It does not prove all call orders.",
+          "evidence": []
+        }
+      ]
+    }
+  ]
+}

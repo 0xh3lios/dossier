@@ -1,0 +1,127 @@
+{
+  "contracts": [
+    {
+      "id": "Pool",
+      "title": "Withdrawal pool",
+      "source": "controls.mjs"
+    },
+    {
+      "id": "Clock",
+      "title": "Council timelock",
+      "source": "controls.mjs"
+    }
+  ],
+  "rights": [
+    {
+      "id": "Pool.operator",
+      "title": "Operator",
+      "allows": "Chooses the withdrawal limit.",
+      "asked": "controls.mjs#L23",
+      "read": "operator() = {who}",
+      "given": [],
+      "taken": [
+        {
+          "by": [
+            "Pool.freezer",
+            "Pool.clock"
+          ],
+          "with": "freeze",
+          "at": "controls.mjs#L18",
+          "effect": "Removes the operator."
+        }
+      ]
+    },
+    {
+      "id": "Pool.freezer",
+      "title": "Emergency freezer",
+      "allows": "Can remove the operator immediately.",
+      "asked": "controls.mjs#L18",
+      "read": "freezer() = {who}",
+      "given": [],
+      "taken": []
+    },
+    {
+      "id": "Pool.clock",
+      "title": "Delayed administrator",
+      "allows": "Can freeze or set the limit after a plan.",
+      "asked": "controls.mjs#L23",
+      "read": "clock() = {who}",
+      "given": [],
+      "taken": []
+    },
+    {
+      "id": "Clock.council",
+      "title": "Council",
+      "allows": "Chooses which plan to queue.",
+      "asked": "controls.mjs#L4",
+      "read": "council() = {who}",
+      "given": [],
+      "taken": []
+    }
+  ],
+  "settings": [
+    {
+      "id": "Pool.limit",
+      "kind": "limit",
+      "title": "Withdrawal limit",
+      "meaning": "Units the pool can pay at once.",
+      "if_wrong": "A low limit delays withdrawals.",
+      "read": "limit()",
+      "unit": "units",
+      "set": [
+        {
+          "by": [
+            "Pool.operator",
+            "Pool.clock"
+          ],
+          "with": "setLimit",
+          "at": "controls.mjs#L23",
+          "effect": "Sets any withdrawal limit."
+        }
+      ],
+      "used_by": []
+    },
+    {
+      "id": "Clock.delay",
+      "kind": "delay",
+      "title": "Minimum wait",
+      "meaning": "Hours after scheduling.",
+      "if_wrong": "A short wait leaves less time to react.",
+      "read": "delay()",
+      "unit": "hours",
+      "set": [],
+      "used_by": [
+        {
+          "by": "Clock.schedule",
+          "at": "controls.mjs#L5",
+          "for": "Sets the first hour when the plan may run."
+        }
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "id": "Clock.schedule",
+      "title": "Choose the plan",
+      "by": [
+        "Clock.council"
+      ],
+      "at": "controls.mjs#L4"
+    },
+    {
+      "id": "Clock.execute",
+      "title": "Run the approved call",
+      "by": [
+        "anybody"
+      ],
+      "at": "controls.mjs#L7",
+      "after": "Clock.schedule",
+      "carries": "Clock",
+      "only": "Only the queued change to the Safe, a freeze or a cut to zero may run.",
+      "waits": {
+        "setting": "Clock.delay",
+        "for": "a scheduled call"
+      }
+    }
+  ]
+}

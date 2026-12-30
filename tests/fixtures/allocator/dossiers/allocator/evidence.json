@@ -1,0 +1,21 @@
+{
+  "evidence": [
+    {
+      "kind": "calculation",
+      "id": "balance",
+      "title": "The Buffer cannot fund the full wipe",
+      "files": [
+        "study.ts",
+        "reads.json"
+      ],
+      "output": "balance.txt",
+      "command": [
+        "node",
+        "study.ts"
+      ],
+      "shows": "At the recorded rate the wipe needs more USDS than the Buffer holds.",
+      "assumptions": [],
+      "limits": []
+    }
+  ]
+}

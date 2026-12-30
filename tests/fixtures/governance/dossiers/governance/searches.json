@@ -1,0 +1,76 @@
+{
+  "searches": [
+    {
+      "id": "delivery",
+      "title": "Sending a plan leaves delivery outstanding",
+      "question": "Can the message still be in flight?",
+      "looks_for": [
+        {
+          "id": "waiting",
+          "predicate": "Route::outstanding",
+          "value": true,
+          "event": "Observation precedes delivery.",
+          "expect": "possible"
+        }
+      ],
+      "spec": "dossiers/governance/relay.spock",
+      "model": "relay",
+      "bounds": "One plan and at most one destination attempt.",
+      "start": {
+        "kind": "made-up",
+        "description": "The plan is plotted."
+      },
+      "steps": [
+        {
+          "action": "Route::reach_eta",
+          "kind": "time",
+          "does": "Reach the execution time.",
+          "omits": []
+        },
+        {
+          "action": "Route::deny",
+          "kind": "call",
+          "does": "Revoke the proxy.",
+          "omits": [],
+          "calls": [
+            {
+              "function": "Relay.deny",
+              "claim": "governance/relay/send/claims/deny"
+            }
+          ]
+        },
+        {
+          "action": "Route::execute",
+          "kind": "call",
+          "does": "Try to send.",
+          "omits": [],
+          "calls": [
+            {
+              "function": "Pause.exec",
+              "claim": "governance/relay/send/claims/execute"
+            }
+          ]
+        },
+        {
+          "action": "Route::relay",
+          "kind": "call",
+          "does": "Try to deliver.",
+          "omits": [],
+          "calls": [
+            {
+              "function": "Relay.relay",
+              "claim": "governance/relay/send/claims/relay"
+            }
+          ]
+        },
+        {
+          "action": "Route::observe",
+          "kind": "setup",
+          "does": "Choose the observation block.",
+          "omits": []
+        }
+      ],
+      "replays": []
+    }
+  ]
+}

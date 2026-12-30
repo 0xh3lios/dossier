@@ -1,0 +1,16 @@
+{
+  "version": "0.6.2",
+  "collections": [
+    "dossiers"
+  ],
+  "groups": [
+    {
+      "title": "The Buffer cannot fund the full wipe",
+      "dossiers": [
+        "allocator"
+      ]
+    }
+  ],
+  "properties": [],
+  "assumptions": []
+}

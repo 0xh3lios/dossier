@@ -1,0 +1,4281 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:dossier:records:0.6.2",
+ "title": "Dossier 0.6.2 records",
+ "description": "Validate a known path with its listed definition. The root accepts one complete file.",
+ "oneOf": [
+  {
+   "$ref": "#/$defs/workspace"
+  },
+  {
+   "$ref": "#/$defs/sources"
+  },
+  {
+   "$ref": "#/$defs/names"
+  },
+  {
+   "$ref": "#/$defs/dossier"
+  },
+  {
+   "$ref": "#/$defs/section"
+  },
+  {
+   "$ref": "#/$defs/authority"
+  },
+  {
+   "$ref": "#/$defs/evidence"
+  },
+  {
+   "$ref": "#/$defs/searches"
+  },
+  {
+   "$ref": "#/$defs/arguments"
+  },
+  {
+   "$ref": "#/$defs/projects"
+  },
+  {
+   "$ref": "#/$defs/property"
+  },
+  {
+   "$ref": "#/$defs/assumption"
+  },
+  {
+   "$ref": "#/$defs/requirement"
+  },
+  {
+   "$ref": "#/$defs/reading"
+  },
+  {
+   "$ref": "#/$defs/guidance"
+  },
+  {
+   "$ref": "#/$defs/component"
+  },
+  {
+   "$ref": "#/$defs/receipt"
+  },
+  {
+   "$ref": "#/$defs/reviews"
+  }
+ ],
+ "$defs": {
+  "text": {
+   "type": "string",
+   "pattern": "\\S"
+  },
+  "slug": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_-]*$"
+  },
+  "owner": {
+   "type": "string",
+   "pattern": "^(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*$"
+  },
+  "sectionName": {
+   "type": "string",
+   "pattern": "^(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*$"
+  },
+  "key": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]*$"
+  },
+  "symbol": {
+   "type": "string",
+   "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+  },
+  "network": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*$"
+  },
+  "path": {
+   "type": "string",
+   "pattern": "^(?![A-Za-z]:)(?!@)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/#\\\\\\x00-\\x1f]+(?:/[^/#\\\\\\x00-\\x1f]+)*$"
+  },
+  "source": {
+   "type": "string",
+   "pattern": "^(?:@[a-z][a-z0-9_-]*/)?(?![A-Za-z]:)(?!@)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/#\\\\\\x00-\\x1f]+(?:/[^/#\\\\\\x00-\\x1f]+)*$"
+  },
+  "citation": {
+   "type": "string",
+   "pattern": "^(?:@[a-z][a-z0-9_-]*/)?(?![A-Za-z]:)(?!@)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/#\\\\\\x00-\\x1f]+(?:/[^/#\\\\\\x00-\\x1f]+)*(?:#L[1-9][0-9]*(?:-L[1-9][0-9]*)?)?$"
+  },
+  "address": {
+   "type": "string",
+   "pattern": "^(?:workspace|sources|sources/[a-z][a-z0-9_-]*|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*/claims/[a-z][a-z0-9_-]*|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*/claims/[a-z][a-z0-9_-]*/evidence/[a-z][a-z0-9_-]*|(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*/claims/[a-z][a-z0-9_-]*|properties/[a-z][a-z0-9_-]*)/arguments/[a-z][a-z0-9_-]*|(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*/claims/[a-z][a-z0-9_-]*|properties/[a-z][a-z0-9_-]*)/arguments/[a-z][a-z0-9_-]*/assumptions/[a-z][a-z0-9_-]*|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/deployments/[a-z][a-z0-9_-]*|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/authority/(?:[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+(?:\\[[A-Za-z0-9_]+\\]|\\([A-Za-z0-9_,\\[\\]]*\\))?|[A-Za-z_][A-Za-z0-9_]*)|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?:(?:run|proof|calculation|search)/[a-z][a-z0-9_-]*|rule/[a-z][a-z0-9_-]*/[A-Za-z_][A-Za-z0-9_]*)|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/project/[a-z][a-z0-9_-]*|properties/[a-z][a-z0-9_-]*|assumptions/[a-z][a-z0-9_-]*|requirements/[a-z][a-z0-9_-]*|readings/[a-z0-9][a-z0-9_-]*|guidance/[a-z][a-z0-9_-]*|components/[a-z][a-z0-9_-]*(?:/operations/[A-Za-z_][A-Za-z0-9_]*)?|receipts/(?:[a-z][a-z0-9_-]*/(?:run|calculation|proof|search|project)-[a-z][a-z0-9_-]*|requirement-[a-z][a-z0-9_-]*@[a-z0-9][a-z0-9_-]*))$"
+  },
+  "claimAddress": {
+   "type": "string",
+   "pattern": "^(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*/claims/[a-z][a-z0-9_-]*$"
+  },
+  "behaviorAddress": {
+   "type": "string",
+   "pattern": "^(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*$"
+  },
+  "propertyAddress": {
+   "type": "string",
+   "pattern": "^properties/[a-z][a-z0-9_-]*$"
+  },
+  "localEvidence": {
+   "type": "string",
+   "pattern": "^(?:(?:run|proof|calculation|search)/[a-z][a-z0-9_-]*|rule/[a-z][a-z0-9_-]*/[A-Za-z_][A-Za-z0-9_]*)$"
+  },
+  "receiptAddress": {
+   "type": "string",
+   "pattern": "^receipts/(?:[a-z][a-z0-9_-]*/(?:run|calculation|proof|search|project)-[a-z][a-z0-9_-]*|requirement-[a-z][a-z0-9_-]*@[a-z0-9][a-z0-9_-]*)$"
+  },
+  "guidanceAddress": {
+   "type": "string",
+   "pattern": "^guidance/[a-z][a-z0-9_-]*$"
+  },
+  "readingAddress": {
+   "type": "string",
+   "pattern": "^readings/[a-z0-9][a-z0-9_-]*$"
+  },
+  "rightName": {
+   "type": "string",
+   "pattern": "^(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/)?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+(?:\\[[^\\[\\]\\s]+\\]|\\([A-Za-z0-9_,\\[\\]]*\\))?$"
+  },
+  "contractName": {
+   "type": "string",
+   "pattern": "^(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/)?[A-Za-z_][A-Za-z0-9_]*$"
+  },
+  "member": {
+   "type": "string",
+   "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+(?:\\[[A-Za-z0-9_]+\\]|\\([A-Za-z0-9_,\\[\\]]*\\))?$"
+  },
+  "authorityMember": {
+   "type": "string",
+   "pattern": "^(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+(?:\\[[A-Za-z0-9_]+\\]|\\([A-Za-z0-9_,\\[\\]]*\\))?$"
+  },
+  "account": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*:(?:0x[a-f0-9]{40}|(?!0[xX])[a-zA-Z0-9._-]+)$"
+  },
+  "hash": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "blockHash": {
+   "type": "string",
+   "pattern": "^0x[0-9a-f]{64}$"
+  },
+  "time": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{3})?Z$"
+  },
+  "count": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 9007199254740991
+  },
+  "positive": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 9007199254740991
+  },
+  "boolean": {
+   "type": "boolean"
+  },
+  "scalar": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/text"
+    },
+    {
+     "$ref": "#/$defs/boolean"
+    },
+    {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   ]
+  },
+  "spockName": {
+   "type": "string",
+   "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:<[A-Za-z0-9_:<>, ]+>)?(?:::[A-Za-z_][A-Za-z0-9_]*(?:<[A-Za-z0-9_:<>, ]+>)?)*$"
+  },
+  "leanName": {
+   "type": "string",
+   "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*$"
+  },
+  "operationAddress": {
+   "type": "string",
+   "pattern": "^components/[a-z][a-z0-9_-]*/operations/[A-Za-z_][A-Za-z0-9_]*$"
+  },
+  "lineRange": {
+   "type": "string",
+   "pattern": "^L[1-9][0-9]*(?:-L[1-9][0-9]*)?$"
+  },
+  "assumptionAddress": {
+   "type": "string",
+   "pattern": "^assumptions/[a-z][a-z0-9_-]*$"
+  },
+  "requirementAddress": {
+   "type": "string",
+   "pattern": "^requirements/[a-z][a-z0-9_-]*$"
+  },
+  "searchAddress": {
+   "type": "string",
+   "pattern": "^(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/search/[a-z][a-z0-9_-]*$"
+  },
+  "runAddress": {
+   "type": "string",
+   "pattern": "^(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/run/[a-z][a-z0-9_-]*$"
+  },
+  "conditionAddress": {
+   "type": "string",
+   "pattern": "^(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?:run|calculation|proof)/[a-z][a-z0-9_-]*|(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*/claims/[a-z][a-z0-9_-]*|readings/[a-z0-9][a-z0-9_-]*|requirements/[a-z][a-z0-9_-]*)$"
+  },
+  "reviewSubject": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/receiptSubject"
+    },
+    {
+     "$ref": "#/$defs/claimAddress"
+    },
+    {
+     "$ref": "#/$defs/argumentAddress"
+    }
+   ]
+  },
+  "projectAddress": {
+   "type": "string",
+   "pattern": "^(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/project/[a-z][a-z0-9_-]*$"
+  },
+  "version": {
+   "const": "0.6.2"
+  },
+  "commit": {
+   "type": "string",
+   "pattern": "^[a-f0-9]{40}$"
+  },
+  "collection": {
+   "type": "string",
+   "pattern": "^(?:[a-zA-Z0-9_-]+|\\*)(?:/(?:[a-zA-Z0-9_-]+|\\*))*$"
+  },
+  "callable": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*\\.mjs#[A-Za-z_][A-Za-z0-9_]*$"
+  },
+  "authorityContract": {
+   "type": "string",
+   "pattern": "^(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/[A-Za-z_][A-Za-z0-9_]*$"
+  },
+  "onChain": {
+   "type": "string",
+   "pattern": "^(?:0x[a-f0-9]{40}|(?!0[xX])[A-Za-z0-9._-]+)$"
+  },
+  "caller": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/rightName"
+    },
+    {
+     "enum": [
+      "self",
+      "anybody"
+     ]
+    }
+   ]
+  },
+  "conclusion": {
+   "type": "string",
+   "pattern": "^(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*/claims/[a-z][a-z0-9_-]*|properties/[a-z][a-z0-9_-]*)$"
+  },
+  "participant": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_-]*(?:/[a-z][a-z0-9_-]*)*$"
+  },
+  "dossierKind": {
+   "enum": [
+    "codebase",
+    "system"
+   ]
+  },
+  "rawBytes": {
+   "type": "string",
+   "pattern": "^0x(?:[0-9a-f]{2})*$"
+  },
+  "money": {
+   "type": "string",
+   "pattern": "^(?:0|[1-9][0-9]*)$"
+  },
+  "sentence": {
+   "type": "string",
+   "pattern": "^(?=.*\\S)[^\\r\\n?？]+$"
+  },
+  "fileHash": {
+   "type": "object",
+   "propertyNames": {
+    "$ref": "#/$defs/path"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/hash"
+   },
+   "minProperties": 1
+  },
+  "readingBlocks": {
+   "type": "object",
+   "propertyNames": {
+    "$ref": "#/$defs/network"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/block"
+   },
+   "minProperties": 1
+  },
+  "names": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^(?:[a-z][a-z0-9-]*:[^:\\s]+|0x[0-9a-fA-F]+)$"
+   },
+   "additionalProperties": {
+    "anyOf": [
+     {"$ref": "#/$defs/text"},
+     {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "unit"],
+      "properties": {
+       "name": {"$ref": "#/$defs/text"},
+       "unit": {"$ref": "#/$defs/text"},
+       "decimals": {"$ref": "#/$defs/count"}
+      }
+     }
+    ]
+   },
+   "description": "Names accounts by network and address. An address without a network counts on every network."
+  },
+  "workspace": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "$ref": "#/$defs/version",
+     "description": "Selects the exact format."
+    },
+    "collections": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/collection"
+     },
+     "uniqueItems": true,
+     "description": "Directories containing dossier folders, in discovery order."
+    },
+    "groups": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/group"
+     },
+     "description": "Dossier groups in start view order."
+    },
+    "properties": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/topic"
+     },
+     "description": "Property groups in start view order."
+    },
+    "assumptions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/topic"
+     },
+     "description": "Shared assumption groups in reading order."
+    },
+    "readings": {
+     "$ref": "#/$defs/path",
+     "description": "Repository directory containing reading files."
+    },
+    "names": {
+     "$ref": "#/$defs/path",
+     "description": "Repository file with the agreed names of accounts."
+    }
+   },
+   "required": [
+    "version",
+    "collections",
+    "groups",
+    "properties",
+    "assumptions"
+   ],
+   "additionalProperties": false
+  },
+  "group": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Names a part of the collection."
+    },
+    "groups": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/group"
+     },
+     "minItems": 1,
+     "description": "Subgroups in reading order."
+    },
+    "dossiers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/owner"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Dossier folder names in reading order."
+    }
+   },
+   "required": [
+    "title"
+   ],
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "groups"
+     ],
+     "properties": {
+      "groups": true
+     }
+    },
+    {
+     "required": [
+      "dossiers"
+     ],
+     "properties": {
+      "dossiers": true
+     }
+    }
+   ]
+  },
+  "topic": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Names the group within this outline."
+    },
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Names the subject for the reader."
+    },
+    "summary": {
+     "$ref": "#/$defs/text",
+     "description": "Explains what the entries have in common."
+    },
+    "children": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/slug"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "File stems in reading order within this group."
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "summary",
+    "children"
+   ],
+   "additionalProperties": false
+  },
+  "sources": {
+   "type": "object",
+   "properties": {
+    "sources": {
+     "type": "object",
+     "propertyNames": {
+      "$ref": "#/$defs/slug"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/pin"
+     },
+     "description": "Maps a source name to a pinned revision."
+    }
+   },
+   "required": [
+    "sources"
+   ],
+   "additionalProperties": false
+  },
+  "pin": {
+   "type": "object",
+   "properties": {
+    "repository": {
+     "$ref": "#/$defs/text",
+     "description": "Identifies the upstream repository."
+    },
+    "commit": {
+     "$ref": "#/$defs/commit",
+     "description": "Selects its full Git commit."
+    },
+    "checkout": {
+     "$ref": "#/$defs/path",
+     "description": "Names a local directory containing the selected files."
+    },
+    "files": {
+     "$ref": "#/$defs/fileHash",
+     "description": "Maps repository paths to hashes of exact file bytes."
+    }
+   },
+   "required": [
+    "repository",
+    "commit",
+    "files"
+   ],
+   "additionalProperties": false
+  },
+  "dossier": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "$ref": "#/$defs/dossierKind",
+     "description": "Identifies one implementation or a cross-contract system."
+    },
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Names what this dossier explains."
+    },
+    "summary": {
+     "$ref": "#/$defs/text",
+     "description": "Gives the main answer in ordinary language."
+    },
+    "scope": {
+     "$ref": "#/$defs/text",
+     "description": "Says which actions and cases the answer covers."
+    },
+    "revision": {
+     "$ref": "#/$defs/text",
+     "description": "Identifies the code revision or system baseline."
+    },
+    "sections": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/sectionName"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Section file stems in reading order."
+    },
+    "terms": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/term"
+     },
+     "minItems": 1,
+     "description": "Definitions in first-use order."
+    },
+    "limits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Exclusions with the most consequential first."
+    },
+    "open": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Unanswered questions with the most important first."
+    },
+    "deployments": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/deployment"
+     },
+     "minItems": 1,
+     "description": "Instances with the most important first."
+    },
+    "guidance": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/guidanceAddress"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Shared conventions in first-use order."
+    }
+   },
+   "required": [
+    "kind",
+    "title",
+    "summary",
+    "scope",
+    "revision",
+    "sections"
+   ],
+   "additionalProperties": false
+  },
+  "term": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "description": "Names a person, contract, condition or value."
+    },
+    "meaning": {
+     "$ref": "#/$defs/text",
+     "description": "Defines the name in one sentence."
+    }
+   },
+   "required": [
+    "name",
+    "meaning"
+   ],
+   "additionalProperties": false
+  },
+  "deployment": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Identifies this deployment within the dossier."
+    },
+    "name": {
+     "$ref": "#/$defs/text",
+     "description": "Names the instance."
+    },
+    "network": {
+     "$ref": "#/$defs/network",
+     "description": "Names the chain."
+    },
+    "address": {
+     "$ref": "#/$defs/onChain",
+     "description": "Identifies the account on that chain."
+    },
+    "revision": {
+     "$ref": "#/$defs/text",
+     "description": "Identifies the selected implementation."
+    },
+    "description": {
+     "$ref": "#/$defs/text",
+     "description": "Explains the purpose or installation boundary."
+    },
+    "contract": {
+     "$ref": "#/$defs/authorityContract",
+     "description": "Bind a contract only at the same revision."
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "network",
+    "address",
+    "revision",
+    "description"
+   ],
+   "additionalProperties": false
+  },
+  "section": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/sectionName",
+     "description": "Matches the section file stem."
+    },
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Names the group of behaviors."
+    },
+    "scope": {
+     "$ref": "#/$defs/text",
+     "description": "States any narrower section target."
+    },
+    "open": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Remaining questions with the most important first."
+    },
+    "behaviors": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/behavior"
+     },
+     "minItems": 1,
+     "description": "Pages in reading order."
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "behaviors"
+   ],
+   "additionalProperties": false
+  },
+  "behavior": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Identifies the behavior within its section."
+    },
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "States what happens."
+    },
+    "description": {
+     "$ref": "#/$defs/text",
+     "description": "Explains the actors and the change."
+    },
+    "claims": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/claim"
+     },
+     "minItems": 1,
+     "description": "Answers with the main conclusion first."
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/citation"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Relevant lines first, then supporting files in build order."
+    },
+    "refusal": {
+     "$ref": "#/$defs/text",
+     "description": "Says when the action fails and what remains unchanged."
+    },
+    "limits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Exclusions with the most consequential first."
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/link"
+     },
+     "minItems": 1,
+     "description": "Directed connections in causal order."
+    },
+    "example": {
+     "$ref": "#/$defs/example",
+     "description": "Shows one worked case."
+    },
+    "guidance": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/guidanceAddress"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Shared conventions in first-use order."
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "description",
+    "claims",
+    "sources"
+   ],
+   "additionalProperties": false
+  },
+  "claim": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Identifies the answer on its behavior."
+    },
+    "statement": {
+     "$ref": "#/$defs/text",
+     "description": "States one answer that evidence can challenge."
+    },
+    "when": {
+     "$ref": "#/$defs/text",
+     "description": "Restricts the answer to its applicable conditions."
+    },
+    "exception": {
+     "$ref": "#/$defs/text",
+     "description": "Names an exception to the answer."
+    },
+    "consequence": {
+     "$ref": "#/$defs/text",
+     "description": "Says what follows for the reader."
+    },
+    "gap": {
+     "$ref": "#/$defs/text",
+     "description": "Explains what remains unanswered even with evidence."
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/use"
+     },
+     "description": "Citations with the most decisive evidence or objection first."
+    }
+   },
+   "required": [
+    "id",
+    "statement",
+    "evidence"
+   ],
+   "additionalProperties": false,
+   "anyOf": [
+    {
+     "required": [
+      "gap"
+     ],
+     "properties": {
+      "gap": true
+     }
+    },
+    {
+     "properties": {
+      "evidence": {
+       "minItems": 1,
+       "type": "array"
+      }
+     }
+    }
+   ]
+  },
+  "use": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "$ref": "#/$defs/localEvidence",
+     "description": "Names evidence in this dossier."
+    },
+    "role": {
+     "enum": [
+      "supports",
+      "challenges",
+      "illustrates",
+      "assumes"
+     ],
+     "description": "Says how the evidence bears on this claim."
+    },
+    "shows": {
+     "$ref": "#/$defs/text",
+     "description": "States exactly what this use establishes."
+    },
+    "at": {
+     "$ref": "#/$defs/text",
+     "description": "Locates a test, assertion, path, declaration or output row."
+    }
+   },
+   "required": [
+    "from",
+    "role",
+    "shows"
+   ],
+   "additionalProperties": false
+  },
+  "link": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "$ref": "#/$defs/participant",
+     "description": "Identifies the sending participant in the workspace."
+    },
+    "to": {
+     "$ref": "#/$defs/participant",
+     "description": "Identifies the receiving participant in the workspace."
+    },
+    "kind": {
+     "enum": [
+      "call",
+      "accounting",
+      "dependency",
+      "message"
+     ],
+     "description": "Describes the direction of the connection."
+    },
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Explains what crosses the boundary."
+    },
+    "when": {
+     "$ref": "#/$defs/text",
+     "description": "Limits the connection to a stated condition."
+    }
+   },
+   "required": [
+    "from",
+    "to",
+    "kind",
+    "title"
+   ],
+   "additionalProperties": false
+  },
+  "example": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "enum": [
+      "sequence",
+      "comparison",
+      "branches"
+     ],
+     "description": "Identifies how to read the rows."
+    },
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Names the case."
+    },
+    "origin": {
+     "$ref": "#/$defs/text",
+     "description": "States where the example came from."
+    },
+    "start": {
+     "$ref": "#/$defs/text",
+     "description": "Describes the opening state."
+    },
+    "columns": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Column labels in display order from left to right."
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/text"
+      },
+      "minItems": 1
+     },
+     "minItems": 1,
+     "description": "Rows in event or comparison order with cells in column order."
+    },
+    "claims": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/slug"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Local claim identifiers in first-use order."
+    }
+   },
+   "required": [
+    "kind",
+    "title",
+    "origin",
+    "columns",
+    "rows",
+    "claims"
+   ],
+   "additionalProperties": false
+  },
+  "authority": {
+   "type": "object",
+   "properties": {
+    "contracts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/contract"
+     },
+     "description": "Contract versions with the most important first."
+    },
+    "rights": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/right"
+     },
+     "description": "Rights with the broadest powers first."
+    },
+    "settings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/setting"
+     },
+     "description": "Settings with the largest consequences first."
+    },
+    "acts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/act"
+     },
+     "description": "Acts with the largest consequences first."
+    }
+   },
+   "required": [
+    "contracts",
+    "rights",
+    "settings",
+    "acts"
+   ],
+   "additionalProperties": false
+  },
+  "contract": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/symbol",
+     "description": "Identifies one code version within the dossier."
+    },
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Describes the contract and distinguishes its version."
+    },
+    "source": {
+     "$ref": "#/$defs/citation",
+     "description": "Points to pinned code or its recorded source evidence."
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "source"
+   ],
+   "additionalProperties": false
+  },
+  "right": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/member",
+     "description": "Names the contract and the right it asks for."
+    },
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Names the right for a reader."
+    },
+    "allows": {
+     "$ref": "#/$defs/text",
+     "description": "Describes what the holder can do."
+    },
+    "asked": {
+     "$ref": "#/$defs/citation",
+     "description": "Locates the check in code."
+    },
+    "read": {
+     "$ref": "#/$defs/text",
+     "description": "Describes how to ask for a holder."
+    },
+    "per": {
+     "$ref": "#/$defs/text",
+     "description": "Names the dimension that selects a separate right."
+    },
+    "same_as": {
+     "$ref": "#/$defs/delegation",
+     "description": "Locates another right that supplies holders."
+    },
+    "outside": {
+     "$ref": "#/$defs/text",
+     "description": "Says who outside the system decides."
+    },
+    "decider": {
+     "$ref": "#/$defs/decider",
+     "description": "Names who decides when the chain cannot tell."
+    },
+    "given": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/change"
+     },
+     "description": "Granting calls with the most consequential first."
+    },
+    "taken": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/change"
+     },
+     "description": "Removal calls with the fastest effective removal first."
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "allows",
+    "asked"
+   ],
+   "additionalProperties": false,
+   "anyOf": [
+    {
+     "required": [
+      "read"
+     ],
+     "properties": {
+      "read": true
+     }
+    },
+    {
+     "required": [
+      "same_as"
+     ],
+     "properties": {
+      "same_as": true
+     }
+    },
+    {
+     "required": [
+      "outside"
+     ],
+     "properties": {
+      "outside": true
+     }
+    }
+   ],
+   "dependentRequired": {
+    "given": [
+     "taken"
+    ],
+    "taken": [
+     "given"
+    ]
+   }
+  },
+  "delegation": {
+   "type": "object",
+   "properties": {
+    "right": {
+     "$ref": "#/$defs/rightName",
+     "description": "Names the right consulted elsewhere. Without it the stored account itself decides."
+    },
+    "at": {
+     "$ref": "#/$defs/text",
+     "description": "Describes how to locate its deployed contract."
+    }
+   },
+   "required": [
+    "at"
+   ],
+   "additionalProperties": false
+  },
+  "decider": {
+   "type": "object",
+   "properties": {
+    "who": {
+     "$ref": "#/$defs/text",
+     "description": "Names who decides, as a reader would call them."
+    },
+    "people": {
+     "$ref": "#/$defs/text",
+     "description": "Says what it takes, such as a vote."
+    }
+   },
+   "required": [
+    "who",
+    "people"
+   ],
+   "additionalProperties": false
+  },
+  "change": {
+   "type": "object",
+   "properties": {
+    "by": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/caller"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Alternative callers with the broadest right first."
+    },
+    "with": {
+     "$ref": "#/$defs/text",
+     "description": "Names the function including its signature when overloaded."
+    },
+    "at": {
+     "$ref": "#/$defs/citation",
+     "description": "Locates the function or write."
+    },
+    "effect": {
+     "$ref": "#/$defs/text",
+     "description": "Says how the right changes."
+    },
+    "needs": {
+     "$ref": "#/$defs/text",
+     "description": "States any further condition."
+    },
+    "while": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/condition"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Settings that must not be zero, or rights that somebody must hold, before the call can work. A setting can also have to reach a level, another setting or its largest number. A leading not reverses one."
+    },
+    "waits": {
+     "$ref": "#/$defs/wait",
+     "description": "Identifies a delay and when it applies."
+    }
+   },
+   "required": [
+    "by",
+    "with",
+    "at"
+   ],
+   "additionalProperties": false
+  },
+  "setter": {
+   "type": "object",
+   "properties": {
+    "by": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/caller"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Alternative callers with the broadest right first."
+    },
+    "with": {
+     "$ref": "#/$defs/text",
+     "description": "Names the function including its signature when overloaded."
+    },
+    "at": {
+     "$ref": "#/$defs/citation",
+     "description": "Locates the function or write."
+    },
+    "to": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/count"
+      },
+      {
+       "const": "top"
+      }
+     ],
+     "description": "The only value that this call can write, such as 1 for a halt that cannot lift itself, or top for the largest number."
+    },
+    "effect": {
+     "$ref": "#/$defs/text",
+     "description": "Says which values can be written."
+    },
+    "needs": {
+     "$ref": "#/$defs/text",
+     "description": "States any further condition."
+    },
+    "while": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/condition"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Settings that must not be zero, or rights that somebody must hold, before the call can work. A setting can also have to reach a level, another setting or its largest number. A leading not reverses one."
+    },
+    "waits": {
+     "$ref": "#/$defs/wait",
+     "description": "Identifies a delay and when it applies."
+    },
+    "after": {
+     "$ref": "#/$defs/rightName",
+     "description": "Names the act that must prepare this write."
+    }
+   },
+   "required": [
+    "by",
+    "with",
+    "at",
+    "effect"
+   ],
+   "additionalProperties": false
+  },
+  "wait": {
+   "type": "object",
+   "properties": {
+    "setting": {
+     "$ref": "#/$defs/rightName",
+     "description": "Names the setting that stores the delay."
+    },
+    "for": {
+     "$ref": "#/$defs/text",
+     "description": "States what waits and when the clock starts."
+    }
+   },
+   "required": [
+    "setting",
+    "for"
+   ],
+   "additionalProperties": false
+  },
+  "condition": {
+   "type": "string",
+   "pattern": "^(?:not )?(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/)?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+(?:\\[[^\\[\\]\\s]+\\]|\\([A-Za-z0-9_,\\[\\]]*\\))?(?: >= (?:[1-9][0-9]{0,8}|top|(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/)?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+(?:\\[[^\\[\\]\\s]+\\]|\\([A-Za-z0-9_,\\[\\]]*\\))?))?$"
+  },
+  "setting": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/member",
+     "description": "Names the contract and the controlled value."
+    },
+    "kind": {
+     "enum": [
+      "limit",
+      "rate",
+      "price",
+      "delay",
+      "stop",
+      "address",
+      "list",
+      "code",
+      "record"
+     ],
+     "description": "Classifies the value for the reader."
+    },
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Names the setting for a reader."
+    },
+    "meaning": {
+     "$ref": "#/$defs/text",
+     "description": "Explains what the value controls and its units."
+    },
+    "if_wrong": {
+     "$ref": "#/$defs/text",
+     "description": "Says what can go wrong with an unsuitable value."
+    },
+    "read": {
+     "$ref": "#/$defs/text",
+     "description": "Describes how to read the value."
+    },
+    "unit": {
+     "$ref": "#/$defs/text",
+     "description": "Names what one unit is, such as seconds, blocks, time or a token."
+    },
+    "decimals": {
+     "$ref": "#/$defs/count",
+     "description": "Says how many decimals the raw number has."
+    },
+    "fields": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 2,
+     "uniqueItems": true,
+     "description": "Names the numbers inside one raw answer, in order. A unit in round brackets counts for that number alone."
+    },
+    "top": {
+     "$ref": "#/$defs/text",
+     "description": "Says what the largest number stands for, such as no limit."
+    },
+    "words": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 2,
+     "uniqueItems": true,
+     "description": "Says what the values 0, 1 and so on stand for, in order."
+    },
+    "per": {
+     "$ref": "#/$defs/text",
+     "description": "Names the index of a separate setting."
+    },
+    "default": {
+     "$ref": "#/$defs/text",
+     "description": "Names the index whose value counts where this one is zero."
+    },
+    "set": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/setter"
+     },
+     "description": "Direct setters with the widest effect first."
+    },
+    "used_by": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/consumer"
+     },
+     "description": "Consumers with the largest consequences first."
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "title",
+    "meaning",
+    "if_wrong",
+    "read",
+    "set",
+    "used_by"
+   ],
+   "additionalProperties": false
+  },
+  "consumer": {
+   "type": "object",
+   "properties": {
+    "by": {
+     "$ref": "#/$defs/rightName",
+     "description": "Names the contract function that reads this value."
+    },
+    "at": {
+     "$ref": "#/$defs/citation",
+     "description": "Locates the read."
+    },
+    "for": {
+     "$ref": "#/$defs/text",
+     "description": "Explains how the function uses the value."
+    }
+   },
+   "required": [
+    "by",
+    "at",
+    "for"
+   ],
+   "additionalProperties": false
+  },
+  "act": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/member",
+     "description": "Names the contract and the entry point or family."
+    },
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "States what a caller can cause."
+    },
+    "by": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/caller"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Alternative callers with the broadest right first."
+    },
+    "at": {
+     "$ref": "#/$defs/citation",
+     "description": "Locates the entry point."
+    },
+    "covers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Grouped functions in source order."
+    },
+    "sets": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/write"
+     },
+     "minItems": 1,
+     "description": "Downstream writes in execution order or source order for alternatives."
+    },
+    "effect": {
+     "$ref": "#/$defs/text",
+     "description": "Explains what the act can do."
+    },
+    "needs": {
+     "$ref": "#/$defs/text",
+     "description": "States additional conditions on the call."
+    },
+    "while": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/condition"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Settings that must not be zero, or rights that somebody must hold, before the call can work. A setting can also have to reach a level, another setting or its largest number. A leading not reverses one."
+    },
+    "waits": {
+     "$ref": "#/$defs/wait",
+     "description": "Identifies a delay."
+    },
+    "after": {
+     "$ref": "#/$defs/rightName",
+     "description": "Names the act that prepares this one."
+    },
+    "carries": {
+     "$ref": "#/$defs/contractName",
+     "description": "Names the contract whose rights an arbitrary call uses."
+    },
+    "only": {
+     "$ref": "#/$defs/text",
+     "description": "Restricts which calls can pass through."
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "by",
+    "at"
+   ],
+   "additionalProperties": false
+  },
+  "write": {
+   "type": "object",
+   "properties": {
+    "setting": {
+     "$ref": "#/$defs/rightName",
+     "description": "Names the setting being changed."
+    },
+    "with": {
+     "$ref": "#/$defs/text",
+     "description": "Names the target function."
+    },
+    "to": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/count"
+      },
+      {
+       "const": "top"
+      }
+     ],
+     "description": "The only value that this call can write, such as 1 for a halt that cannot lift itself, or top for the largest number."
+    },
+    "effect": {
+     "$ref": "#/$defs/text",
+     "description": "Describes the resulting write."
+    },
+    "needs": {
+     "$ref": "#/$defs/text",
+     "description": "Restricts this particular write."
+    }
+   },
+   "required": [
+    "setting",
+    "with",
+    "effect"
+   ],
+   "additionalProperties": false
+  },
+  "evidence": {
+   "type": "object",
+   "properties": {
+    "evidence": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/evidenceItem"
+     },
+     "minItems": 1,
+     "description": "Runs, calculations and proofs with the most decisive first."
+    }
+   },
+   "required": [
+    "evidence"
+   ],
+   "additionalProperties": false
+  },
+  "evidenceItem": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Identifies the item within its kind in this dossier."
+    },
+    "kind": {
+     "enum": [
+      "run",
+      "calculation",
+      "proof"
+     ],
+     "description": "Selects the execution and receipt format."
+    },
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Names the result."
+    },
+    "shows": {
+     "$ref": "#/$defs/text",
+     "description": "States the result within its actual scope."
+    },
+    "assumptions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Conditions with the most consequential first."
+    },
+    "limits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Exclusions with the most consequential first."
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/source"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Direct inputs with the entry point first, then dependencies in first-use order."
+    },
+    "command": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Executable first, then literal arguments in invocation order."
+    },
+    "output": {
+     "$ref": "#/$defs/path",
+     "description": "Names a distinct native output file."
+    },
+    "readings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/readingAddress"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Readings used in chronological order."
+    },
+    "project": {
+     "$ref": "#/$defs/path",
+     "description": "Names the Lean project directory for a proof."
+    },
+    "module": {
+     "$ref": "#/$defs/leanName",
+     "description": "Identifies its Lean module."
+    },
+    "declaration": {
+     "$ref": "#/$defs/leanName",
+     "description": "Names the theorem to inspect."
+    },
+    "tools": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/source"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Shared programs used only to run or compile the evidence. Only the receipt pins this list and the program bytes."
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "title",
+    "shows",
+    "assumptions",
+    "limits",
+    "files",
+    "command",
+    "output"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "proof"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "required": [
+     "project",
+     "module",
+     "declaration"
+    ],
+    "properties": {
+     "project": true,
+     "module": true,
+     "declaration": true
+    }
+   },
+   "else": {
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "project"
+       ],
+       "properties": {
+        "project": true
+       }
+      },
+      {
+       "required": [
+        "module"
+       ],
+       "properties": {
+        "module": true
+       }
+      },
+      {
+       "required": [
+        "declaration"
+       ],
+       "properties": {
+        "declaration": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  "searches": {
+   "type": "object",
+   "properties": {
+    "searches": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/search"
+     },
+     "minItems": 1,
+     "description": "Searches with the most consequential question first."
+    }
+   },
+   "required": [
+    "searches"
+   ],
+   "additionalProperties": false
+  },
+  "search": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Identifies the search across this dossier."
+    },
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Names the behavior under examination."
+    },
+    "question": {
+     "$ref": "#/$defs/text",
+     "description": "Asks what the program should determine."
+    },
+    "looks_for": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/target"
+     },
+     "minItems": 1,
+     "description": "Predicates in question order, main harm or goal first."
+    },
+    "spec": {
+     "$ref": "#/$defs/path",
+     "description": "Names the native Spock specification."
+    },
+    "extension": {
+     "$ref": "#/$defs/path",
+     "description": "Names a separate Spock extension."
+    },
+    "model": {
+     "$ref": "#/$defs/symbol",
+     "description": "Names the model to run."
+    },
+    "bounds": {
+     "$ref": "#/$defs/text",
+     "description": "States allowed values, actions, scheduling and omissions."
+    },
+    "maximum_states": {
+     "$ref": "#/$defs/positive",
+     "description": "Caps distinct states before reporting an unfinished search."
+    },
+    "start": {
+     "$ref": "#/$defs/start",
+     "description": "Describes how the program reaches its initial state."
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/step"
+     },
+     "minItems": 1,
+     "description": "Model actions in first-use order with alternatives in source order."
+    },
+    "replays": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/replay"
+     },
+     "description": "Contract repetitions in receipt path order."
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "question",
+    "looks_for",
+    "spec",
+    "model",
+    "bounds",
+    "start",
+    "steps",
+    "replays"
+   ],
+   "additionalProperties": false
+  },
+  "target": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Identifies this question within the search."
+    },
+    "predicate": {
+     "$ref": "#/$defs/spockName",
+     "description": "Names the invariant, step property, temporal property or its single state predicate."
+    },
+    "event": {
+     "$ref": "#/$defs/text",
+     "description": "Describes the harm or goal. At a dead end no path to the goal remains."
+    },
+    "value": {
+     "$ref": "#/$defs/boolean",
+     "description": "An invariant, a step property or always(possibly(P)) uses false. A goal uses true for possibly(P). Neither formula takes a step bound."
+    },
+    "expect": {
+     "enum": [
+      "never",
+      "possible"
+     ],
+     "description": "States whether the event must be absent or attainable."
+    }
+   },
+   "required": [
+    "id",
+    "predicate",
+    "event",
+    "value",
+    "expect"
+   ],
+   "additionalProperties": false
+  },
+  "start": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "enum": [
+      "made-up",
+      "recorded",
+      "reading"
+     ],
+     "description": "Choose a constructed state, measured files or a reading."
+    },
+    "description": {
+     "$ref": "#/$defs/text",
+     "description": "Explains the starting arrangement and any changes to it."
+    },
+    "reading": {
+     "$ref": "#/$defs/readingAddress",
+     "description": "Names the exact measured checkpoint."
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/source"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Raw inputs and helpers in first-use order."
+    },
+    "init": {
+     "$ref": "#/$defs/spockName",
+     "description": "Names the initializer whose output must match."
+    },
+    "bind": {
+     "type": "object",
+     "propertyNames": {
+      "$ref": "#/$defs/symbol"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Maps each model name to a reading location or a key in an input file."
+    },
+    "trace": {
+     "$ref": "#/$defs/path",
+     "description": "Names a trace that reproduces the start."
+    },
+    "assumptions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Restrictions on the start with the most important first."
+    },
+    "unknowns": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Missing information with the most consequential first."
+    },
+    "requirements": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/requirementAddress"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Conditions to ask again in reading order."
+    }
+   },
+   "required": [
+    "kind",
+    "description"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "reading"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "required": [
+     "reading"
+    ],
+    "anyOf": [
+     {
+      "required": [
+       "bind"
+      ],
+      "properties": {
+       "bind": true
+      }
+     },
+     {
+      "required": [
+       "trace"
+      ],
+      "properties": {
+       "trace": true
+      }
+     }
+    ],
+    "properties": {
+     "reading": true
+    }
+   },
+   "else": {
+    "not": {
+     "required": [
+      "reading"
+     ]
+    },
+    "if": {
+     "properties": {
+      "kind": {
+       "const": "recorded"
+      }
+     }
+    },
+    "then": {
+     "required": [
+      "files"
+     ]
+    },
+    "else": {
+     "not": {
+      "required": [
+       "requirements"
+      ]
+     }
+    }
+   }
+  },
+  "step": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "$ref": "#/$defs/spockName",
+     "description": "Identifies the model transition or branch."
+    },
+    "kind": {
+     "enum": [
+      "call",
+      "setup",
+      "time"
+     ],
+     "description": "Distinguishes a contract call from choices and elapsed time."
+    },
+    "does": {
+     "$ref": "#/$defs/text",
+     "description": "Explains what the step changes."
+    },
+    "calls": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/call"
+     },
+     "minItems": 1,
+     "description": "Contract calls in execution order."
+    },
+    "operation": {
+     "$ref": "#/$defs/operationAddress",
+     "description": "Points to a reusable definition."
+    },
+    "omits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Differences from reality with the most consequential first."
+    }
+   },
+   "required": [
+    "action",
+    "kind",
+    "does",
+    "omits"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "call"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "required": [
+     "calls"
+    ],
+    "properties": {
+     "calls": true
+    }
+   },
+   "else": {
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "calls"
+       ],
+       "properties": {
+        "calls": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  "call": {
+   "type": "object",
+   "properties": {
+    "function": {
+     "$ref": "#/$defs/text",
+     "description": "Names the contract function including any necessary signature."
+    },
+    "claim": {
+     "$ref": "#/$defs/claimAddress",
+     "description": "Names an independent claim explaining this call."
+    }
+   },
+   "required": [
+    "function",
+    "claim"
+   ],
+   "additionalProperties": false
+  },
+  "replay": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "$ref": "#/$defs/hash",
+     "description": "Identifies the exact witness by its trace digest."
+    },
+    "run": {
+     "$ref": "#/$defs/runAddress",
+     "description": "Names the contract run."
+    },
+    "test": {
+     "$ref": "#/$defs/text",
+     "description": "Selects the exact test in the run."
+    },
+    "calls": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Caller and call for each action in execution order."
+    },
+    "outcome": {
+     "$ref": "#/$defs/text",
+     "description": "States the observed result and the matching assertion."
+    }
+   },
+   "required": [
+    "path",
+    "run",
+    "test",
+    "calls",
+    "outcome"
+   ],
+   "additionalProperties": false
+  },
+  "arguments": {
+   "type": "object",
+   "properties": {
+    "arguments": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/argument"
+     },
+     "minItems": 1,
+     "description": "Arguments with decisive objections and answers first, then supporting cases in reading order."
+    }
+   },
+   "required": [
+    "arguments"
+   ],
+   "additionalProperties": false
+  },
+  "argument": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Identifies an argument under its conclusion across all files."
+    },
+    "conclusion": {
+     "$ref": "#/$defs/conclusion",
+     "description": "Names one claim or one entire property."
+    },
+    "role": {
+     "enum": [
+      "supports",
+      "challenges",
+      "qualifies"
+     ],
+     "description": "States the direction of the argument."
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/claimOrEvidence"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Claims or precise citations in reasoning order."
+    },
+    "assumptions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/localAssumption"
+     },
+     "description": "Assumptions in first-use order."
+    },
+    "reasoning": {
+     "$ref": "#/$defs/text",
+     "description": "Connects the evidence to the conclusion and answers objections."
+    },
+    "limit": {
+     "$ref": "#/$defs/text",
+     "description": "Identifies what the reasoning leaves unresolved."
+    },
+    "result": {
+     "enum": [
+      "holds",
+      "violated",
+      "open"
+     ],
+     "description": "Proposes an answer for the whole property."
+    },
+    "scenario": {
+     "$ref": "#/$defs/scenario",
+     "description": "Describes the property case and possible intervention."
+    }
+   },
+   "required": [
+    "id",
+    "conclusion",
+    "role",
+    "evidence",
+    "assumptions",
+    "reasoning",
+    "limit"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "conclusion": {
+      "type": "string",
+      "pattern": "^properties/"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "evidence": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/claimAddress"
+      }
+     },
+     "result": true,
+     "scenario": true
+    },
+    "if": {
+     "properties": {
+      "role": {
+       "enum": [
+        "supports",
+        "challenges"
+       ]
+      }
+     }
+    },
+    "then": {
+     "required": [
+      "result",
+      "scenario"
+     ]
+    }
+   },
+   "else": {
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "result"
+       ],
+       "properties": {
+        "result": true
+       }
+      },
+      {
+       "required": [
+        "scenario"
+       ],
+       "properties": {
+        "scenario": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  "localAssumption": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Identifies this assumption within the argument."
+    },
+    "kind": {
+     "enum": [
+      "restriction",
+      "external",
+      "provider",
+      "measurement",
+      "open"
+     ],
+     "description": "Distinguishes scope, outside reliance, a provider, a measurement and an open question."
+    },
+    "statement": {
+     "$ref": "#/$defs/text",
+     "description": "States what this argument takes for granted."
+    },
+    "shared": {
+     "$ref": "#/$defs/assumptionAddress",
+     "description": "Points to the shared subject of this specific assumption."
+    },
+    "source": {
+     "$ref": "#/$defs/conditionAddress",
+     "description": "Names a claim, evidence item, reading or requirement behind it."
+    },
+    "basis": {
+     "$ref": "#/$defs/text",
+     "description": "Explains why this source or restriction applies."
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "statement"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "provider",
+       "measurement"
+      ]
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "source"
+    ],
+    "properties": {
+     "source": true
+    }
+   }
+  },
+  "scenario": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Names the case that tests the property."
+    },
+    "outcome": {
+     "enum": [
+      "breaks",
+      "blocked",
+      "conditional"
+     ],
+     "description": "Describes how the case ends."
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Events in execution order naming who acts."
+    },
+    "result": {
+     "$ref": "#/$defs/text",
+     "description": "Narrates the effect of this case."
+    },
+    "remedy": {
+     "$ref": "#/$defs/text",
+     "description": "Says who can prevent or repair it and how."
+    }
+   },
+   "required": [
+    "title",
+    "outcome",
+    "steps",
+    "result"
+   ],
+   "additionalProperties": false
+  },
+  "projects": {
+   "type": "object",
+   "properties": {
+    "projects": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/project"
+     },
+     "minItems": 1,
+     "description": "Prover projects in reading order, applicable implementation projects first."
+    }
+   },
+   "required": [
+    "projects"
+   ],
+   "additionalProperties": false
+  },
+  "project": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Identifies the project within the dossier."
+    },
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Names the questions the project covers."
+    },
+    "provenance": {
+     "$ref": "#/$defs/text",
+     "description": "Explains the origin of this selection and any adaptations."
+    },
+    "version": {
+     "$ref": "#/$defs/text",
+     "description": "Names the required prover version."
+    },
+    "compiler": {
+     "$ref": "#/$defs/text",
+     "description": "Names the compiler and compilation settings."
+    },
+    "source": {
+     "$ref": "#/$defs/source",
+     "description": "Identifies the selected implementation."
+    },
+    "spec": {
+     "$ref": "#/$defs/path",
+     "description": "Names the specification."
+    },
+    "config": {
+     "$ref": "#/$defs/path",
+     "description": "Names the prover configuration."
+    },
+    "dependencies": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/source"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Other files in first-use order."
+    },
+    "places": {
+     "type": "object",
+     "propertyNames": {
+      "pattern": "^@[a-z][a-z0-9_-]*(?:/[^/#\\\\\\x00-\\x1f]+)*$"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/path"
+     },
+     "minProperties": 1,
+     "description": "Maps a pin, or a folder of one, to the folder where the configuration expects its files."
+    },
+    "assumptions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Premises with the most consequential first."
+    },
+    "limits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Exclusions with the most consequential first."
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/rule"
+     },
+     "minItems": 1,
+     "description": "Declarations in specification order."
+    },
+    "sanity": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Required sanity checks in configuration order."
+    },
+    "origin": {
+     "$ref": "#/$defs/projectOrigin",
+     "description": "Records the source of the original declarations."
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "provenance",
+    "version",
+    "compiler",
+    "source",
+    "spec",
+    "config",
+    "assumptions",
+    "limits",
+    "rules",
+    "sanity"
+   ],
+   "additionalProperties": false
+  },
+  "rule": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/symbol",
+     "description": "Names the exact local declaration."
+    },
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Explains the rule in ordinary language."
+    },
+    "kind": {
+     "enum": [
+      "rule",
+      "invariant"
+     ],
+     "description": "Selects the declaration form."
+    },
+    "lines": {
+     "$ref": "#/$defs/lineRange",
+     "description": "Locates the declaration in the project specification."
+    },
+    "methods": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Required method signatures in selection order."
+    },
+    "requires": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/symbol"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Prerequisite rules in dependency order."
+    },
+    "origin": {
+     "$ref": "#/$defs/ruleOrigin",
+     "description": "Links the rule to its original declaration."
+    }
+   },
+   "required": [
+    "name",
+    "title",
+    "kind",
+    "lines"
+   ],
+   "additionalProperties": false
+  },
+  "projectOrigin": {
+   "type": "object",
+   "properties": {
+    "file": {
+     "$ref": "#/$defs/text",
+     "description": "Identifies the original file at a fixed revision."
+    },
+    "blob": {
+     "$ref": "#/$defs/commit",
+     "description": "Pins the file by its Git blob identifier."
+    }
+   },
+   "required": [
+    "file",
+    "blob"
+   ],
+   "additionalProperties": false
+  },
+  "ruleOrigin": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "description": "Names the original declaration."
+    },
+    "kind": {
+     "$ref": "#/$defs/text",
+     "description": "Names its original declaration form."
+    },
+    "line": {
+     "$ref": "#/$defs/positive",
+     "description": "Gives its first line."
+    },
+    "file": {
+     "$ref": "#/$defs/text",
+     "description": "Identifies a different original file for this declaration."
+    },
+    "blob": {
+     "$ref": "#/$defs/commit",
+     "description": "Pins that file by its Git blob identifier."
+    },
+    "use_line": {
+     "$ref": "#/$defs/positive",
+     "description": "Locates the import or use in the parent file."
+    },
+    "note": {
+     "$ref": "#/$defs/text",
+     "description": "Explains an important difference from the original."
+    }
+   },
+   "required": [
+    "name",
+    "kind",
+    "line"
+   ],
+   "additionalProperties": false,
+   "dependentRequired": {
+    "file": [
+     "blob"
+    ],
+    "blob": [
+     "file"
+    ]
+   }
+  },
+  "property": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Names the expectation."
+    },
+    "statement": {
+     "$ref": "#/$defs/text",
+     "description": "States the entire expectation to be decided."
+    },
+    "standing": {
+     "enum": [
+      "description",
+      "conjecture",
+      "expectation",
+      "proposal",
+      "requirement"
+     ],
+     "description": "Says what weight the statement carries."
+    },
+    "scope": {
+     "$ref": "#/$defs/text",
+     "description": "Names the beneficiaries, conditions and exclusions."
+    },
+    "origin": {
+     "$ref": "#/$defs/origin",
+     "description": "Explains where the expectation came from."
+    },
+    "adopted": {
+     "$ref": "#/$defs/adoption",
+     "description": "Identifies who made the expectation binding."
+    },
+    "see": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/linkTo"
+     },
+     "minItems": 1,
+     "description": "Related records in suggested reading order."
+    }
+   },
+   "required": [
+    "title",
+    "statement",
+    "standing",
+    "scope",
+    "origin"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "standing": {
+      "const": "requirement"
+     }
+    },
+    "required": [
+     "standing"
+    ]
+   },
+   "then": {
+    "required": [
+     "adopted"
+    ],
+    "properties": {
+     "adopted": true
+    }
+   }
+  },
+  "origin": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "$ref": "#/$defs/text",
+     "description": "Quotes or identifies the source of the expectation."
+    },
+    "relation": {
+     "enum": [
+      "independent",
+      "implementation",
+      "unknown"
+     ],
+     "description": "Describes its independence from the implementation."
+    },
+    "basis": {
+     "$ref": "#/$defs/text",
+     "description": "Explains why the source warrants that reading."
+    }
+   },
+   "required": [
+    "source",
+    "relation",
+    "basis"
+   ],
+   "additionalProperties": false
+  },
+  "adoption": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "description": "Names the adopting body."
+    },
+    "source": {
+     "$ref": "#/$defs/text",
+     "description": "Identifies the decision making it binding."
+    }
+   },
+   "required": [
+    "name",
+    "source"
+   ],
+   "additionalProperties": false
+  },
+  "linkTo": {
+   "type": "object",
+   "properties": {
+    "address": {
+     "$ref": "#/$defs/address",
+     "description": "Names a related record."
+    },
+    "label": {
+     "$ref": "#/$defs/text",
+     "description": "Explains why it is relevant."
+    }
+   },
+   "required": [
+    "address",
+    "label"
+   ],
+   "additionalProperties": false
+  },
+  "assumption": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Names the shared assumption."
+    },
+    "statement": {
+     "$ref": "#/$defs/text",
+     "description": "Describes the condition shared by multiple arguments."
+    }
+   },
+   "required": [
+    "title",
+    "statement"
+   ],
+   "additionalProperties": false
+  },
+  "requirement": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Matches the requirement file stem."
+    },
+    "says": {
+     "$ref": "#/$defs/text",
+     "description": "States what must be true of a setup."
+    },
+    "protects": {
+     "$ref": "#/$defs/text",
+     "description": "Names who depends on it and why."
+    },
+    "property": {
+     "$ref": "#/$defs/propertyAddress",
+     "description": "Names the expectation protected."
+    },
+    "ask": {
+     "$ref": "#/$defs/callable",
+     "description": "Selects an exported pair of functions."
+    },
+    "for": {
+     "$ref": "#/$defs/text",
+     "description": "Describes the expected population in words."
+    }
+   },
+   "required": [
+    "id",
+    "says",
+    "protects",
+    "property",
+    "ask",
+    "for"
+   ],
+   "additionalProperties": false
+  },
+  "reading": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/key",
+     "description": "Matches the reading file stem including any suffix."
+    },
+    "kind": {
+     "enum": [
+      "observed",
+      "simulated"
+     ],
+     "description": "Distinguishes a chain reading from a planned state."
+    },
+    "networks": {
+     "$ref": "#/$defs/readingBlocks",
+     "description": "Maps each network to exactly one block."
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/source"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Raw answers and derivations in acquisition order."
+    },
+    "contracts": {
+     "type": "object",
+     "propertyNames": {
+      "$ref": "#/$defs/account"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/authorityContract"
+     },
+     "description": "Binds deployed addresses to contract versions."
+    },
+    "holders": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/holding"
+     },
+     "description": "Positive answers sorted by right, instance, index and holder."
+    },
+    "complete": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/completeness"
+     },
+     "description": "Exhaustive lists sorted by right, instance and index."
+    },
+    "no": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/holding"
+     },
+     "description": "Explicit negative answers sorted like holders."
+    },
+    "values": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/value"
+     },
+     "description": "Read settings sorted by setting, instance and index."
+    },
+    "accounts": {
+     "type": "object",
+     "propertyNames": {
+      "$ref": "#/$defs/account"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/accountDetail"
+     },
+     "description": "Describes known accounts at these blocks."
+    },
+    "base": {
+     "$ref": "#/$defs/readingAddress",
+     "description": "Identifies the observed reading from which simulation began."
+    },
+    "plan": {
+     "$ref": "#/$defs/path",
+     "description": "Names the exact plan file."
+    },
+    "calls": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/plannedCall"
+     },
+     "minItems": 1,
+     "description": "Simulated transactions in execution order across all networks."
+    },
+    "receipts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/path"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Native transaction results in matching call order."
+    },
+    "omissions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Unexecuted actions and missing effects with the most consequential first."
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "networks",
+    "files",
+    "contracts",
+    "holders",
+    "complete",
+    "no",
+    "values",
+    "accounts"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "simulated"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "required": [
+     "base",
+     "plan",
+     "calls",
+     "receipts",
+     "omissions"
+    ],
+    "properties": {
+     "base": true,
+     "plan": true,
+     "calls": true,
+     "receipts": true,
+     "omissions": true
+    }
+   },
+   "else": {
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "base"
+       ],
+       "properties": {
+        "base": true
+       }
+      },
+      {
+       "required": [
+        "plan"
+       ],
+       "properties": {
+        "plan": true
+       }
+      },
+      {
+       "required": [
+        "calls"
+       ],
+       "properties": {
+        "calls": true
+       }
+      },
+      {
+       "required": [
+        "receipts"
+       ],
+       "properties": {
+        "receipts": true
+       }
+      },
+      {
+       "required": [
+        "omissions"
+       ],
+       "properties": {
+        "omissions": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  "block": {
+   "type": "object",
+   "properties": {
+    "block": {
+     "$ref": "#/$defs/count",
+     "description": "Identifies the block number."
+    },
+    "hash": {
+     "$ref": "#/$defs/blockHash",
+     "description": "Identifies the exact block."
+    },
+    "time": {
+     "$ref": "#/$defs/time",
+     "description": "Gives its timestamp in universal time."
+    }
+   },
+   "required": [
+    "block",
+    "hash",
+    "time"
+   ],
+   "additionalProperties": false
+  },
+  "holding": {
+   "type": "object",
+   "properties": {
+    "right": {
+     "$ref": "#/$defs/authorityMember",
+     "description": "Names the right being tested."
+    },
+    "on": {
+     "$ref": "#/$defs/account",
+     "description": "Identifies the deployed contract."
+    },
+    "per": {
+     "$ref": "#/$defs/text",
+     "description": "Selects one index of a right."
+    },
+    "who": {
+     "$ref": "#/$defs/account",
+     "description": "Names the account tested."
+    }
+   },
+   "required": [
+    "right",
+    "on",
+    "who"
+   ],
+   "additionalProperties": false
+  },
+  "completeness": {
+   "type": "object",
+   "properties": {
+    "right": {
+     "$ref": "#/$defs/authorityMember",
+     "description": "Names the right being tested."
+    },
+    "on": {
+     "$ref": "#/$defs/account",
+     "description": "Identifies the deployed contract."
+    },
+    "per": {
+     "$ref": "#/$defs/text",
+     "description": "Selects one index of a right."
+    },
+    "how": {
+     "$ref": "#/$defs/text",
+     "description": "Explains how every holder for this exact key was covered."
+    }
+   },
+   "required": [
+    "right",
+    "on",
+    "how"
+   ],
+   "additionalProperties": false
+  },
+  "value": {
+   "type": "object",
+   "properties": {
+    "setting": {
+     "$ref": "#/$defs/authorityMember",
+     "description": "Names the setting."
+    },
+    "on": {
+     "$ref": "#/$defs/account",
+     "description": "Identifies the deployed contract."
+    },
+    "per": {
+     "$ref": "#/$defs/text",
+     "description": "Selects one index of a setting."
+    },
+    "value": {
+     "$ref": "#/$defs/scalar",
+     "description": "Gives the exact raw answer including zero or false."
+    }
+   },
+   "required": [
+    "setting",
+    "on",
+    "value"
+   ],
+   "additionalProperties": false
+  },
+  "accountDetail": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "enum": [
+      "key",
+      "safe",
+      "contract",
+      "outside"
+     ],
+     "description": "Identifies the kind of account."
+    },
+    "needs": {
+     "$ref": "#/$defs/positive",
+     "description": "Gives the number of signatures a Safe requires."
+    },
+    "owners": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/account"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "All Safe owners in the order returned by the contract."
+    },
+    "modules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/account"
+     },
+     "uniqueItems": true,
+     "description": "Accounts enabled to act for the Safe without owner signatures. An empty list means none were enabled."
+    },
+    "guard": {
+     "$ref": "#/$defs/account",
+     "description": "The guard named by the Safe."
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "safe"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "required": [
+     "needs",
+     "owners"
+    ],
+    "properties": {
+     "needs": true,
+     "owners": true
+    }
+   },
+   "else": {
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "needs"
+       ],
+       "properties": {
+        "needs": true
+       }
+      },
+      {
+       "required": [
+        "owners"
+       ],
+       "properties": {
+        "owners": true
+       }
+      },
+      {
+       "required": [
+        "modules"
+       ],
+       "properties": {
+        "modules": true
+       }
+      },
+      {
+       "required": [
+        "guard"
+       ],
+       "properties": {
+        "guard": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  "plannedCall": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "$ref": "#/$defs/account",
+     "description": "Names the caller on the simulated network."
+    },
+    "to": {
+     "$ref": "#/$defs/account",
+     "description": "Names the target on that network."
+    },
+    "data": {
+     "$ref": "#/$defs/rawBytes",
+     "description": "Contains the exact call bytes."
+    },
+    "value": {
+     "$ref": "#/$defs/money",
+     "description": "States the amount sent in raw native units."
+    }
+   },
+   "required": [
+    "from",
+    "to",
+    "data",
+    "value"
+   ],
+   "additionalProperties": false
+  },
+  "guidance": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "enum": [
+      "term",
+      "unit",
+      "authority",
+      "time",
+      "evidence",
+      "modeling",
+      "convention"
+     ],
+     "description": "Groups conventions by subject."
+    },
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Names the convention."
+    },
+    "summary": {
+     "$ref": "#/$defs/text",
+     "description": "Explains why it matters."
+    },
+    "owner": {
+     "$ref": "#/$defs/text",
+     "description": "Names the maintainer."
+    },
+    "scope": {
+     "$ref": "#/$defs/text",
+     "description": "States when the convention applies."
+    },
+    "guidance": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Instructions in application order."
+    },
+    "limits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Exceptions with the most consequential first."
+    },
+    "review_when": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "description": "Reasons to reconsider with the most important first."
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/citation"
+     },
+     "uniqueItems": true,
+     "description": "Source references in first-use order."
+    },
+    "references": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/address"
+     },
+     "uniqueItems": true,
+     "description": "Related records in suggested reading order."
+    }
+   },
+   "required": [
+    "kind",
+    "title",
+    "summary",
+    "owner",
+    "scope",
+    "guidance",
+    "limits",
+    "review_when",
+    "sources",
+    "references"
+   ],
+   "additionalProperties": false
+  },
+  "component": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "$ref": "#/$defs/sentence",
+     "description": "Names the reusable model part."
+    },
+    "source": {
+     "$ref": "#/$defs/path",
+     "description": "Names the file defining the operations."
+    },
+    "type": {
+     "$ref": "#/$defs/spockName",
+     "description": "Names the receiver type for methods."
+    },
+    "purpose": {
+     "$ref": "#/$defs/text",
+     "description": "States what this part represents."
+    },
+    "state": {
+     "type": "object",
+     "propertyNames": {
+      "$ref": "#/$defs/symbol"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Explains selected state fields by name."
+    },
+    "operations": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/operation"
+     },
+     "minItems": 1,
+     "description": "Operations in first-use order."
+    },
+    "omits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/omission"
+     },
+     "minItems": 1,
+     "description": "Missing calls grouped by reason with the most consequential first."
+    }
+   },
+   "required": [
+    "title",
+    "source",
+    "purpose",
+    "operations"
+   ],
+   "additionalProperties": false
+  },
+  "operation": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/symbol",
+     "description": "Names the operation within the component."
+    },
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Names the action it models."
+    },
+    "condition": {
+     "$ref": "#/$defs/text",
+     "description": "States when it is available."
+    },
+    "effect": {
+     "$ref": "#/$defs/text",
+     "description": "Describes the change."
+    },
+    "refusal": {
+     "$ref": "#/$defs/text",
+     "description": "Explains refusal and preserved state."
+    },
+    "calls": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Contract functions in invocation order."
+    },
+    "claims": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/claimAddress"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Claims explaining those calls in first-use order."
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/substep"
+     },
+     "minItems": 1,
+     "description": "Suboperations in execution order."
+    }
+   },
+   "required": [
+    "name",
+    "title",
+    "effect"
+   ],
+   "additionalProperties": false,
+   "dependentRequired": {
+    "calls": [
+     "claims"
+    ],
+    "claims": [
+     "calls"
+    ]
+   }
+  },
+  "substep": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "$ref": "#/$defs/text",
+     "description": "Names the suboperation."
+    },
+    "detail": {
+     "$ref": "#/$defs/text",
+     "description": "Describes its place in the sequence."
+    },
+    "via": {
+     "$ref": "#/$defs/operationAddress",
+     "description": "Names the operation being reused."
+    }
+   },
+   "required": [
+    "title"
+   ],
+   "additionalProperties": false
+  },
+  "omission": {
+   "type": "object",
+   "properties": {
+    "calls": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Functions left out in source order."
+    },
+    "reason": {
+     "$ref": "#/$defs/text",
+     "description": "Explains the exclusion."
+    }
+   },
+   "required": [
+    "calls",
+    "reason"
+   ],
+   "additionalProperties": false
+  },
+  "receiptSubject": {
+   "type": "string",
+   "pattern": "^(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?:run|calculation|proof|project|search)/[a-z][a-z0-9_-]*|requirements/[a-z][a-z0-9_-]*)$"
+  },
+  "receipt": {
+   "type": "object",
+   "properties": {
+    "subject": {
+     "$ref": "#/$defs/receiptSubject",
+     "description": "Names the one operation the command ran."
+    },
+    "time": {
+     "$ref": "#/$defs/time",
+     "description": "Records the end of the attempt."
+    },
+    "tools": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/tool"
+     },
+     "minItems": 1,
+     "description": "Executing program first, then compilers and helpers in invocation order."
+    },
+    "options": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Exact arguments and settings in invocation order."
+    },
+    "inputs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/dependency"
+     },
+     "minItems": 1,
+     "description": "Subject first, then all transitive inputs sorted by kind and name."
+    },
+    "outputs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/artifact"
+     },
+     "description": "Native report first, then additional outputs sorted by path."
+    },
+    "outcome": {
+     "enum": [
+      "finished",
+      "unfinished",
+      "failed",
+      "unavailable"
+     ],
+     "description": "Describes execution independently of what was found."
+    },
+    "note": {
+     "$ref": "#/$defs/text",
+     "description": "Says what happened or why the operation stopped."
+    },
+    "proof": {
+     "$ref": "#/$defs/proofResult",
+     "description": "Identifies the checked theorem and its dependencies."
+    },
+    "targets": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/targetResult"
+     },
+     "minItems": 1,
+     "description": "Search results in declared target order."
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ruleResult"
+     },
+     "minItems": 1,
+     "description": "Prover results in declared rule order."
+    },
+    "sanity": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/testResult"
+     },
+     "minItems": 1,
+     "description": "Sanity results in declared check order."
+    },
+    "setup": {
+     "$ref": "#/$defs/setupResult",
+     "description": "Records the expected population and answers for a reading."
+    }
+   },
+   "required": [
+    "subject",
+    "time",
+    "tools",
+    "options",
+    "inputs",
+    "outputs",
+    "outcome",
+    "note"
+   ],
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "subject": {
+        "type": "string",
+        "pattern": "/proof/"
+       }
+      }
+     },
+     "then": {
+      "if": {
+       "properties": {
+        "outcome": {
+         "const": "finished"
+        }
+       },
+       "required": [
+        "outcome"
+       ]
+      },
+      "then": {
+       "required": [
+        "proof"
+       ],
+       "properties": {
+        "proof": true
+       }
+      }
+     },
+     "else": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "proof"
+         ],
+         "properties": {
+          "proof": true
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "subject": {
+        "type": "string",
+        "pattern": "/search/"
+       }
+      }
+     },
+     "then": {
+      "if": {
+       "properties": {
+        "outcome": {
+         "const": "finished"
+        }
+       },
+       "required": [
+        "outcome"
+       ]
+      },
+      "then": {
+       "required": [
+        "targets"
+       ],
+       "properties": {
+        "targets": true
+       }
+      }
+     },
+     "else": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "targets"
+         ],
+         "properties": {
+          "targets": true
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "subject": {
+        "type": "string",
+        "pattern": "/project/"
+       }
+      }
+     },
+     "then": {
+      "if": {
+       "properties": {
+        "outcome": {
+         "const": "finished"
+        }
+       },
+       "required": [
+        "outcome"
+       ]
+      },
+      "then": {
+       "required": [
+        "rules",
+        "sanity"
+       ],
+       "properties": {
+        "rules": true,
+        "sanity": true
+       }
+      }
+     },
+     "else": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "rules"
+         ],
+         "properties": {
+          "rules": true
+         }
+        },
+        {
+         "required": [
+          "sanity"
+         ],
+         "properties": {
+          "sanity": true
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "subject": {
+        "type": "string",
+        "pattern": "^requirements/"
+       }
+      }
+     },
+     "then": {
+      "if": {
+       "properties": {
+        "outcome": {
+         "const": "finished"
+        }
+       },
+       "required": [
+        "outcome"
+       ]
+      },
+      "then": {
+       "required": [
+        "setup"
+       ],
+       "properties": {
+        "setup": true
+       }
+      }
+     },
+     "else": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "setup"
+         ],
+         "properties": {
+          "setup": true
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "outcome": {
+        "const": "finished"
+       },
+       "subject": {
+        "pattern": "/(run|calculation|project)/"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "outputs": {
+        "minItems": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  "tool": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "description": "Names the executing program or dependency."
+    },
+    "version": {
+     "$ref": "#/$defs/text",
+     "description": "Gives the exact build or version selected."
+    }
+   },
+   "required": [
+    "name",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "dependency": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "enum": [
+      "record",
+      "file"
+     ],
+     "description": "Identifies a logical record or exact file bytes."
+    },
+    "name": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/address"
+      },
+      {
+       "$ref": "#/$defs/source"
+      }
+     ],
+     "description": "Names that record or file including any source pin."
+    },
+    "hash": {
+     "$ref": "#/$defs/hash",
+     "description": "Pins the chosen content."
+    }
+   },
+   "required": [
+    "kind",
+    "name",
+    "hash"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "record"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "name": {
+      "$ref": "#/$defs/address"
+     }
+    }
+   },
+   "else": {
+    "properties": {
+     "name": {
+      "$ref": "#/$defs/source"
+     }
+    }
+   }
+  },
+  "artifact": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "$ref": "#/$defs/path",
+     "description": "Names an output retained with this attempt."
+    },
+    "hash": {
+     "$ref": "#/$defs/hash",
+     "description": "Pins the output bytes."
+    }
+   },
+   "required": [
+    "path",
+    "hash"
+   ],
+   "additionalProperties": false
+  },
+  "proofResult": {
+   "type": "object",
+   "properties": {
+    "module": {
+     "$ref": "#/$defs/leanName",
+     "description": "Names the loaded module."
+    },
+    "declaration": {
+     "$ref": "#/$defs/leanName",
+     "description": "Names the theorem inspected."
+    },
+    "type": {
+     "$ref": "#/$defs/text",
+     "description": "Gives the complete checked type."
+    },
+    "axioms": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "uniqueItems": true,
+     "description": "Axioms sorted by fully qualified name."
+    }
+   },
+   "required": [
+    "module",
+    "declaration",
+    "type",
+    "axioms"
+   ],
+   "additionalProperties": false
+  },
+  "targetResult": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/slug",
+     "description": "Matches the target in the search."
+    },
+    "states": {
+     "$ref": "#/$defs/count",
+     "description": "Counts distinct states visited for the target."
+    },
+    "complete": {
+     "$ref": "#/$defs/boolean",
+     "description": "Says whether the declared state space was exhausted."
+    },
+    "reached": {
+     "$ref": "#/$defs/boolean",
+     "description": "Says whether the event was observed."
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/witness"
+     },
+     "description": "The shortest path to a reached target.",
+     "maxItems": 1
+    }
+   },
+   "required": [
+    "id",
+    "states",
+    "complete",
+    "reached",
+    "paths"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "reached": {
+      "const": true
+     }
+    },
+    "required": [
+     "reached"
+    ]
+   },
+   "then": {
+    "properties": {
+     "paths": {
+      "type": "array",
+      "minItems": 1
+     }
+    }
+   },
+   "else": {
+    "properties": {
+     "paths": {
+      "type": "array",
+      "maxItems": 0
+     }
+    }
+   }
+  },
+  "witness": {
+   "type": "object",
+   "properties": {
+    "trace": {
+     "$ref": "#/$defs/artifact",
+     "description": "Identifies an exact retained path and its bytes."
+    },
+    "steps": {
+     "$ref": "#/$defs/count",
+     "description": "Counts transitions after the initial state."
+    }
+   },
+   "required": [
+    "trace",
+    "steps"
+   ],
+   "additionalProperties": false
+  },
+  "ruleResult": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/symbol",
+     "description": "Names the rule from this build."
+    },
+    "result": {
+     "enum": [
+      "verified",
+      "violated",
+      "inconclusive",
+      "missing"
+     ],
+     "description": "Gives the complete rule outcome."
+    },
+    "methods": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/testResult"
+     },
+     "description": "Method results in required selection order."
+    }
+   },
+   "required": [
+    "name",
+    "result",
+    "methods"
+   ],
+   "additionalProperties": false
+  },
+  "testResult": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text",
+     "description": "Names the method signature or sanity check."
+    },
+    "result": {
+     "enum": [
+      "passed",
+      "failed",
+      "inconclusive",
+      "missing"
+     ],
+     "description": "Gives the result for this precise selection."
+    }
+   },
+   "required": [
+    "name",
+    "result"
+   ],
+   "additionalProperties": false
+  },
+  "setupResult": {
+   "type": "object",
+   "properties": {
+    "reading": {
+     "$ref": "#/$defs/readingAddress",
+     "description": "Names the tested state."
+    },
+    "complete": {
+     "$ref": "#/$defs/boolean",
+     "description": "Says whether enumeration and required lists are complete."
+    },
+    "missing": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     },
+     "description": "Missing inputs sorted by network and case."
+    },
+    "cases": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/caseResult"
+     },
+     "description": "Expected cases sorted by their full keys."
+    }
+   },
+   "required": [
+    "reading",
+    "complete",
+    "missing",
+    "cases"
+   ],
+   "additionalProperties": false
+  },
+  "caseResult": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "$ref": "#/$defs/caseKey",
+     "description": "Identifies one expected case."
+    },
+    "result": {
+     "enum": [
+      "holds",
+      "fails",
+      "not read"
+     ],
+     "description": "Records what the test established."
+    },
+    "note": {
+     "$ref": "#/$defs/text",
+     "description": "Explains the answer or missing information."
+    }
+   },
+   "required": [
+    "key",
+    "result",
+    "note"
+   ],
+   "additionalProperties": false
+  },
+  "caseKey": {
+   "type": "object",
+   "properties": {
+    "on": {
+     "$ref": "#/$defs/account",
+     "description": "Names the expected network and deployment."
+    },
+    "item": {
+     "$ref": "#/$defs/authorityMember",
+     "description": "Identifies the right or setting."
+    },
+    "per": {
+     "$ref": "#/$defs/text",
+     "description": "Names the relevant index."
+    },
+    "subject": {
+     "$ref": "#/$defs/text",
+     "description": "Identifies any further subject of this test."
+    }
+   },
+   "required": [
+    "on",
+    "item"
+   ],
+   "additionalProperties": false
+  },
+  "review": {
+   "type": "object",
+   "properties": {
+    "judgment": {
+     "enum": [
+      "accept",
+      "object"
+     ]
+    },
+    "as": {
+     "enum": [
+      "author",
+      "reader"
+     ]
+    },
+    "time": {
+     "$ref": "#/$defs/time"
+    },
+    "because": {
+     "$ref": "#/$defs/text"
+    },
+    "words": {
+     "$ref": "#/$defs/hash"
+    },
+    "below": {
+     "type": "object",
+     "propertyNames": {
+      "$ref": "#/$defs/text"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/hash"
+     }
+    }
+   },
+   "required": [
+    "judgment",
+    "as",
+    "time",
+    "words",
+    "below"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "judgment": {
+      "const": "object"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "because"
+    ]
+   }
+  },
+  "evidenceAddress": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_-]*/(run|calculation|proof|rule|search)/[^/]+(/[^/]+)?$"
+  },
+  "claimOrEvidence": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/claimAddress"
+    },
+    {
+     "$ref": "#/$defs/evidenceAddress"
+    }
+   ]
+  },
+  "argumentAddress": {
+   "type": "string",
+   "pattern": "^(?:(?!(?:workspace|sources|properties|assumptions|requirements|readings|guidance|components|receipts|reviews)(?:/|$))[a-z][a-z0-9_-]*/(?!(?:authority|run|calculation|proof|search|rule|project|deployments)(?:/|$))[a-z][a-z0-9_-]*/[a-z][a-z0-9_-]*/claims/[a-z][a-z0-9_-]*|properties/[a-z][a-z0-9_-]*)/arguments/[a-z][a-z0-9_-]*$"
+  },
+  "attack": {
+   "type": "object",
+   "properties": {
+    "prior": {
+     "$ref": "#/$defs/text",
+     "description": "Declares the reviewer’s prior access and what they read first."
+    },
+    "runs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/runAddress"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Independent contract tests in execution order."
+    },
+    "found": {
+     "$ref": "#/$defs/text",
+     "description": "Explains which conditions survived and which failed."
+    },
+    "time": {
+     "$ref": "#/$defs/time"
+    },
+    "words": {
+     "$ref": "#/$defs/hash"
+    }
+   },
+   "required": [
+    "prior",
+    "runs",
+    "found",
+    "time",
+    "words"
+   ],
+   "additionalProperties": false
+  },
+  "reviews": {
+   "type": "object",
+   "properties": {
+    "read": {
+     "type": "object",
+     "propertyNames": {
+      "$ref": "#/$defs/reviewSubject"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/review"
+     },
+     "patternProperties": {
+      "^(?!.*?/claims/[^/]+$)": {
+       "required": [
+        "because"
+       ]
+      }
+     }
+    },
+    "attacked": {
+     "type": "object",
+     "propertyNames": {
+      "$ref": "#/$defs/searchAddress"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/attack"
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false,
+   "minProperties": 1
+  }
+ }
+}

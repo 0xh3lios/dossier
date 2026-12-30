@@ -1,0 +1,11 @@
+{
+  "title": "The saver can collect both units",
+  "statement": "With one unit locked and none free, the saver can collect two units without help.",
+  "standing": "conjecture",
+  "scope": "Any finite sequence of releases and payments from the stated balances.",
+  "origin": {
+    "source": "A saver asks whether waiting for release is enough.",
+    "relation": "independent",
+    "basis": "The saver sees two units due."
+  }
+}

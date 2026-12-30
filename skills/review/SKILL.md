@@ -1,33 +1,20 @@
 ---
 name: review
-description: Assess what a dossier still establishes after a change, identify unsupported propositions or gaps in coverage, and renew affected evidence when requested.
+description: Challenge a Dossier conclusion, replay evidence, check what survives a change or record a judgment. Use for independent tests of search conditions before seeing the model.
 ---
 
-# Review the basis for a claim
+# What Still Justifies This Answer?
 
-Give the strongest conclusion the evidence still supports. A review request alone leaves files, indexes, assessments and results untouched.
+For an independent challenge, start with only the statement, conditions and pinned contracts. Record your own tests and results before seeing the model or its paths. If you have seen it, disclose that and leave the independent test to another reviewer.
 
-From the plugin root two levels above this skill, run `bin/dossier --root "$workspace" <command>` with the absolute host path. Read host instructions, relevant `guidance` and [source identities](../../docs/how-to/sources.md). Identify the decision and the revision or checkpoint at issue.
+For a change, start with the project's own `dossiers/handbook/renew.md`, then `dossier read <address>` and `dossier verify <address> --unread`. Open [Review](../../methods/review.md).
 
-## Derive the promises independently
+1. Separate record mistakes, evidence to repeat and words to read. Check changed comparisons first, then what a property rests on, then a sample.
+2. Compare evidence with its files and receipt, claims with the cited words and arguments with their citations and conclusion. A helper edit reopens the test review. Changed `shows` reopens the citing claims.
+3. For a search, check the calls, independent tests and matching replays. Record a blind test with `sign <search> --attacked --input <file.json>` only when asked.
+4. Ask which workflow would have caught a mistake and propose the line to add there.
+5. Report what stands, what a reader has accepted and what remains open. Only a standing argument for the whole statement decides a property.
 
-Read the source, interface and behavior before the results. Follow [proposition design](../../methods/proposition-design.md). Which sentence could become false while every existing result stayed the same? Match each consequential statement to an actual assertion, path or calculation, or identify the gap. Preserve the direction of a refuted statement.
+For [packets](../../docs/reference/packet.md), give each file to a fresh reader. Keep the key private. [Check the answers](../../docs/reference/sign.md#check-a-readers-answers) against the key and the cited lines.
 
-For the specific uncertainty, use `methods --skill review --topic <topic>` and `methods <address>`. Select an applicable [tactic](../../docs/how-to/methods.md) to challenge the inference. Advice supplies neither evidence nor permission. For a full commission [assess coverage](../../methods/coverage-assessment.md) and try a new order on shared operations. Use the [writing guide](../../docs/how-to/write.md) to check whether a direct reader can recover decisive conditions.
-
-## Inspect the basis
-
-Use `catalog <address> --json`, `related <address>`, `related file:<path>`, `impact` and `verify`. Read each affected row and its owning manifest. Follow [evidence assessment](../../methods/evidence-assessment.md) to identify the first changed premise.
-
-- **Implementation.** Compare source and build with the actual test or [verification obligation](../../methods/implementation-verification.md). Require independently authored Dossier CVL, configuration, helpers and fresh local evidence. Treat upstream reports as references. Inspect `changed`, rule `issues`, prerequisites, method coverage and the exact native outcome. Challenge whether the deciding state reaches the assertion.
-- **Model.** Inspect `models <owner> --structure`, `models <address>`, definitions, effective starts and [quantifiers](../../docs/reference/spock.md#reachability-across-starting-states). Challenge the [reduction](../../methods/abstraction.md) and the interpretation of the returned trace.
-- **Mathematics.** Inspect `evidence <address>` for the calculation or [Lean declaration](../../docs/how-to/prove.md). Review its premises, axiom basis and transfer to this use separately.
-- **Deployment.** [Trace measurements](../../methods/operational-reconstruction.md) into the initializer. Check `start.issues` and `start.compatibility`.
-
-Before relying on a decision read `catalog investigations/<id>`, its objective, alternatives, `groupIssues` and `conclusionStale`. Withhold withdrawn findings. Name the surviving answer and the smallest repair.
-
-## Renew only when requested
-
-Preserve earlier evidence. Correct the owner, preview writes and rerun only affected work. Use [Author](../author/SKILL.md) for new obligations. Refresh `models <owner> --capture` after native changes and `navigation --check` after ownership changes. Running `investigate <id>` also replaces referenced results.
-
-[Renew assessments](../../docs/how-to/review.md) for implementation, operation and reasoning independently with `assess <exact-check> --layer <layer> --basis "…"`. Never edit generated hashes. Recheck `impact`, `verify` and dependent findings.
+Keep report requests read-only. If asked to [sign](../../docs/reference/sign.md), declare author or reader. Check each subject in the preview. Answer objections in your reason. Confirm your own judgment with `--seen`.

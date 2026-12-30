@@ -1,0 +1,205 @@
+{
+  "searches": [
+    {
+      "id": "accounting",
+      "title": "The ledger fails to balance.",
+      "question": "Can the search reach this event?",
+      "looks_for": [
+        {
+          "id": "event",
+          "predicate": "Ledger::balanced",
+          "value": false,
+          "event": "The ledger fails to balance.",
+          "expect": "never"
+        }
+      ],
+      "spec": "dossiers/settlement/fees.spock",
+      "model": "accounting",
+      "bounds": "One batch, one fee and one or two units per payment.",
+      "start": {
+        "kind": "made-up",
+        "description": "One mature two-unit batch and no initial credit.",
+        "init": "Ledger::open"
+      },
+      "steps": [
+        {
+          "action": "Ledger::drip",
+          "kind": "call",
+          "does": "Accrue fees without retiring debt.",
+          "omits": [
+            "No fee rounding."
+          ],
+          "calls": [
+            {
+              "function": "Jug.drip",
+              "claim": "settlement/ledger/settle/claims/drip"
+            }
+          ]
+        },
+        {
+          "action": "Ledger::flog",
+          "kind": "call",
+          "does": "Release the mature batch.",
+          "omits": [
+            "No fee rounding."
+          ],
+          "calls": [
+            {
+              "function": "Vow.flog",
+              "claim": "settlement/ledger/settle/claims/flog"
+            }
+          ]
+        },
+        {
+          "action": "Ledger::heal",
+          "kind": "call",
+          "does": "Spend free credit to retire debt.",
+          "omits": [
+            "No fee rounding."
+          ],
+          "calls": [
+            {
+              "function": "Vow.heal",
+              "claim": "settlement/ledger/settle/claims/heal"
+            }
+          ]
+        }
+      ],
+      "replays": []
+    },
+    {
+      "id": "automatic",
+      "title": "A fee accrues while debt remains.",
+      "question": "Can the search reach this event?",
+      "looks_for": [
+        {
+          "id": "event",
+          "predicate": "Ledger::drip_settles",
+          "value": false,
+          "event": "A fee accrues while debt remains.",
+          "expect": "never"
+        }
+      ],
+      "spec": "dossiers/settlement/fees.spock",
+      "model": "automatic",
+      "bounds": "One batch, one fee and one or two units per payment.",
+      "start": {
+        "kind": "made-up",
+        "description": "One mature two-unit batch and no initial credit.",
+        "init": "Ledger::open"
+      },
+      "steps": [
+        {
+          "action": "Ledger::drip",
+          "kind": "call",
+          "does": "Accrue fees without retiring debt.",
+          "omits": [
+            "No fee rounding."
+          ],
+          "calls": [
+            {
+              "function": "Jug.drip",
+              "claim": "settlement/ledger/settle/claims/drip"
+            }
+          ]
+        },
+        {
+          "action": "Ledger::flog",
+          "kind": "call",
+          "does": "Release the mature batch.",
+          "omits": [
+            "No fee rounding."
+          ],
+          "calls": [
+            {
+              "function": "Vow.flog",
+              "claim": "settlement/ledger/settle/claims/flog"
+            }
+          ]
+        },
+        {
+          "action": "Ledger::heal",
+          "kind": "call",
+          "does": "Spend free credit to retire debt.",
+          "omits": [
+            "No fee rounding."
+          ],
+          "calls": [
+            {
+              "function": "Vow.heal",
+              "claim": "settlement/ledger/settle/claims/heal"
+            }
+          ]
+        }
+      ],
+      "replays": []
+    },
+    {
+      "id": "option",
+      "title": "All debt is retired.",
+      "question": "Can the search reach this event?",
+      "looks_for": [
+        {
+          "id": "event",
+          "predicate": "Ledger::settled",
+          "value": true,
+          "event": "All debt is retired.",
+          "expect": "possible"
+        }
+      ],
+      "spec": "dossiers/settlement/fees.spock",
+      "model": "option",
+      "bounds": "One batch, one fee and one or two units per payment.",
+      "start": {
+        "kind": "made-up",
+        "description": "One mature two-unit batch and no initial credit.",
+        "init": "Ledger::open"
+      },
+      "steps": [
+        {
+          "action": "Ledger::drip",
+          "kind": "call",
+          "does": "Accrue fees without retiring debt.",
+          "omits": [
+            "No fee rounding."
+          ],
+          "calls": [
+            {
+              "function": "Jug.drip",
+              "claim": "settlement/ledger/settle/claims/drip"
+            }
+          ]
+        },
+        {
+          "action": "Ledger::flog",
+          "kind": "call",
+          "does": "Release the mature batch.",
+          "omits": [
+            "No fee rounding."
+          ],
+          "calls": [
+            {
+              "function": "Vow.flog",
+              "claim": "settlement/ledger/settle/claims/flog"
+            }
+          ]
+        },
+        {
+          "action": "Ledger::heal",
+          "kind": "call",
+          "does": "Spend free credit to retire debt.",
+          "omits": [
+            "No fee rounding."
+          ],
+          "calls": [
+            {
+              "function": "Vow.heal",
+              "claim": "settlement/ledger/settle/claims/heal"
+            }
+          ]
+        }
+      ],
+      "replays": []
+    }
+  ]
+}

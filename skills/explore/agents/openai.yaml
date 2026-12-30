@@ -1,4 +1,0 @@
-interface:
-  display_name: "Explore Dossier"
-  short_description: "Explain a behavior and the evidence behind a statement"
-  default_prompt: "Use $explore to explain the selected behavior, what changes on refusal and which evidence supports the answer. Use the saved records only."

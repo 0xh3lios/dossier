@@ -1,19 +1,25 @@
 {
   "name": "dossier",
-  "version": "0.5.6",
-  "description": "Document system behavior, verify implementation claims with Certora, explore sequences with Spock and connect decisions to observations and Lean proofs.",
+  "version": "0.6.2",
+  "description": "Ask how smart contracts behave. Follow each answer to its evidence, see who can change it and check what people can rely on.",
   "license": "CC0-1.0",
   "private": true,
   "type": "module",
-  "bin": { "dossier": "./bin/dossier" },
-  "engines": { "node": "^22.18.0 || >=24.3.0" },
-  "scripts": {
-    "build:explorer": "node explorer/build.mjs",
-    "typecheck": "tsc -p tsconfig.json && node --check explorer/app.js",
-    "test": "node --test \"tests/*.test.ts\"",
-    "verify": "npm run typecheck && node explorer/build.mjs --check && npm test"
+  "bin": {
+    "dossier": "./bin/dossier"
   },
-  "dependencies": { "spock-cli": "0.18.0" },
+  "engines": {
+    "node": "^22.18.0 || >=24.3.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.ts\" tests/lean.test.mjs explorer/logic.test.ts explorer/render.test.mjs"
+  },
+  "dependencies": {
+    "@solidity-parser/parser": "0.20.2",
+    "ajv": "8.20.0",
+    "spock-cli": "0.21.0"
+  },
   "devDependencies": {
     "@types/node": "22.20.5",
     "@types/react": "19.3.4",

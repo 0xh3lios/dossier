@@ -1,0 +1,41 @@
+{
+  "title": "Pool balances",
+  "source": "dossiers/pool/spock/pool.spock",
+  "type": "Pool",
+  "purpose": "Follow funds through a release and a payment.",
+  "operations": [
+    {
+      "name": "release",
+      "title": "Move a locked unit to the free balance.",
+      "effect": "Move a locked unit to the free balance.",
+      "calls": [
+        "Pool.release"
+      ],
+      "claims": [
+        "pool/claims/payment/claims/calls"
+      ]
+    },
+    {
+      "name": "pay",
+      "title": "Reduce free funds and debt together.",
+      "effect": "Reduce free funds and debt together.",
+      "calls": [
+        "Pool.pay"
+      ],
+      "claims": [
+        "pool/claims/payment/claims/calls"
+      ]
+    },
+    {
+      "name": "contribute",
+      "title": "Add one free unit.",
+      "effect": "Add one free unit.",
+      "calls": [
+        "Pool.contribute"
+      ],
+      "claims": [
+        "pool/claims/payment/claims/calls"
+      ]
+    }
+  ]
+}

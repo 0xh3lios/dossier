@@ -1,0 +1,46 @@
+{
+  "id": "relay",
+  "title": "Sending a plan leaves delivery outstanding",
+  "behaviors": [
+    {
+      "id": "send",
+      "title": "Sending a plan leaves delivery outstanding",
+      "description": "A message can be in flight when the destination is observed.",
+      "sources": [
+        "dossiers/governance/relay.spock"
+      ],
+      "claims": [
+        {
+          "id": "outstanding",
+          "statement": "A message can be in flight when the destination is observed.",
+          "evidence": [
+            {
+              "from": "search/delivery",
+              "shows": "The model allows an observation before delivery.",
+              "role": "illustrates"
+            }
+          ],
+          "gap": "A model path needs a replay on the contracts."
+        },
+        {
+          "id": "deny",
+          "statement": "Revoke the proxy.",
+          "gap": "The model needs an independent contract test.",
+          "evidence": []
+        },
+        {
+          "id": "execute",
+          "statement": "Try to send.",
+          "gap": "The model needs an independent contract test.",
+          "evidence": []
+        },
+        {
+          "id": "relay",
+          "statement": "Try to deliver.",
+          "gap": "The model needs an independent contract test.",
+          "evidence": []
+        }
+      ]
+    }
+  ]
+}

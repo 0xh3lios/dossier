@@ -2,7 +2,7 @@
 
 At [Ethereum block 26,037,945](https://etherscan.io/block/26037945), its Buffer held **zero USDS**. A single full wipe of this urn required **1,662,286,988.113497 USDS** at the recorded rate. Even a permitted caller needed additional funding.
 
-This fixture runs a scratch inquiry against a [deployment](dossiers/allocator/dossier.json) with no pre-existing formal check. From the repository root, run `node tests/fixtures/allocator/study.ts` or `node --test tests/allocator.test.ts`.
+The [dossier](dossiers/allocator/dossier.json) separates a historical calculation from two possible futures. From the repository root, run `node tests/fixtures/allocator/study.ts` or `node --test tests/fixtures.test.ts`.
 
 ## Historical basis
 

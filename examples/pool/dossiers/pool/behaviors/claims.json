@@ -1,0 +1,86 @@
+{
+  "id": "claims",
+  "title": "Paying the saver",
+  "behaviors": [
+    {
+      "id": "payment",
+      "title": "Release alone leaves one unit unpaid",
+      "description": "Release moves funds into the free balance. Only a contribution adds assets.",
+      "sources": [
+        "pool.mjs#L7-L35"
+      ],
+      "refusal": "A payment above either the free balance or the debt leaves both unchanged.",
+      "claims": [
+        {
+          "id": "full",
+          "statement": "No order of releases and payments can clear the debt.",
+          "when": "One unit can be released, none is free and two are due.",
+          "evidence": [
+            {
+              "from": "proof/capacity",
+              "shows": "In the ledger, debt stays positive when total assets fall short.",
+              "role": "supports"
+            },
+            {
+              "from": "search/short",
+              "shows": "No path clears the two units in the bounded model.",
+              "role": "illustrates"
+            }
+          ]
+        },
+        {
+          "id": "balance",
+          "statement": "The reservation leaves one unit available for release.",
+          "evidence": [
+            {
+              "from": "calculation/balance",
+              "shows": "Subtracting the reservation leaves one locked unit.",
+              "role": "supports"
+            }
+          ]
+        },
+        {
+          "id": "calls",
+          "statement": "The pool refuses two units after release and pays two after a one-unit contribution.",
+          "evidence": [
+            {
+              "from": "run/exercise",
+              "shows": "The test checks the return values and balances after each call.",
+              "role": "supports"
+            },
+            {
+              "from": "search/funded",
+              "shows": "One additional unit makes settlement reachable in the model.",
+              "role": "illustrates"
+            }
+          ]
+        }
+      ],
+      "example": {
+        "kind": "comparison",
+        "title": "What the saver receives",
+        "origin": "exercise.mjs",
+        "columns": [
+          "After release",
+          "Paid",
+          "Still due"
+        ],
+        "rows": [
+          [
+            "No contribution",
+            "1",
+            "1"
+          ],
+          [
+            "One unit added",
+            "2",
+            "0"
+          ]
+        ],
+        "claims": [
+          "calls"
+        ]
+      }
+    }
+  ]
+}

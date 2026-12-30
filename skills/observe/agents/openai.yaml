@@ -1,4 +1,0 @@
-interface:
-  display_name: "Observe Operational State"
-  short_description: "Trace a measurement into the model’s starting state"
-  default_prompt: "Use $observe to reconstruct the conditions at this checkpoint. Trace the decisive value from the original reading to the model and identify what remains unknown."

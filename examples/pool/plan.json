@@ -1,0 +1,20 @@
+[
+  {
+    "hour": 0,
+    "call": {
+      "from": "pool:council",
+      "to": "pool:clock",
+      "data": "0x01",
+      "value": "0"
+    }
+  },
+  {
+    "hour": 48,
+    "call": {
+      "from": "pool:cam",
+      "to": "pool:clock",
+      "data": "0x02",
+      "value": "0"
+    }
+  }
+]

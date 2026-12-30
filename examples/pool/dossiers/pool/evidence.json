@@ -1,0 +1,68 @@
+{
+  "evidence": [
+    {
+      "kind": "calculation",
+      "id": "balance",
+      "title": "One unit remains after reservation",
+      "files": [
+        "calculate.mjs",
+        "observation.json"
+      ],
+      "output": "balance.json",
+      "command": [
+        "node",
+        "calculate.mjs"
+      ],
+      "shows": "Exact subtraction leaves one unit.",
+      "assumptions": [],
+      "limits": []
+    },
+    {
+      "kind": "run",
+      "id": "exercise",
+      "title": "The pool refuses an unfunded payment",
+      "files": [
+        "exercise.mjs",
+        "pool.mjs",
+        "observation.json"
+      ],
+      "output": "exercise.json",
+      "command": [
+        "node",
+        "exercise.mjs"
+      ],
+      "shows": "The two sequences end with one and zero units due.",
+      "assumptions": [],
+      "limits": [
+        "Only these call orders were tested."
+      ]
+    },
+    {
+      "kind": "proof",
+      "id": "capacity",
+      "title": "Payments cannot exceed available assets",
+      "files": [
+        "lean/Pool.lean",
+        "lean/lean-toolchain",
+        "lean/lakefile.toml",
+        "lean/lake-manifest.json"
+      ],
+      "output": "capacity.json",
+      "command": [
+        "lake",
+        "-d",
+        "lean",
+        "build",
+        "Pool"
+      ],
+      "shows": "Paid units plus remaining capacity equal the smaller of the claim and all assets received.",
+      "assumptions": [],
+      "limits": [
+        "The theorem describes the ledger. Check each implementation step separately."
+      ],
+      "project": "lean",
+      "module": "Pool",
+      "declaration": "Pool.capacity"
+    }
+  ]
+}

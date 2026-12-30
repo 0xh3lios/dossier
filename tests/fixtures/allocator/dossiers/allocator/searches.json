@@ -1,0 +1,192 @@
+{
+  "searches": [
+    {
+      "id": "alone",
+      "title": "Repayment occurs without a contribution.",
+      "question": "Can the search reach this event?",
+      "looks_for": [
+        {
+          "id": "event",
+          "predicate": "Buffer::settled",
+          "value": true,
+          "event": "Repayment occurs without a contribution.",
+          "expect": "possible"
+        }
+      ],
+      "spec": "repayment.spock",
+      "model": "alone",
+      "bounds": "One full wipe. One potential contribution and a competing spender.",
+      "start": {
+        "kind": "recorded",
+        "description": "The projected Buffer starts empty. The caller can wipe and another use is possible.",
+        "init": "Buffer::open",
+        "files": [
+          "projection.json",
+          "reads.json",
+          "study.ts"
+        ],
+        "bind": {
+          "FUNDED": "funded",
+          "WIPE_ACCESS": "access",
+          "WIPE_ALLOWANCES": "allowances",
+          "OTHER_ALLOWANCE": "other"
+        }
+      },
+      "steps": [
+        {
+          "action": "Buffer::request",
+          "kind": "setup",
+          "does": "Ask for the missing amount.",
+          "omits": [
+            "The model uses whole lots."
+          ]
+        },
+        {
+          "action": "Buffer::decline",
+          "kind": "setup",
+          "does": "Leave the request unfunded.",
+          "omits": [
+            "The model uses whole lots."
+          ]
+        },
+        {
+          "action": "Buffer::contribute",
+          "kind": "call",
+          "does": "Transfer one full wipe amount to the Buffer.",
+          "omits": [
+            "The model uses whole lots."
+          ],
+          "calls": [
+            {
+              "function": "Token.transfer",
+              "claim": "allocator/vault/settle/claims/contribute"
+            }
+          ]
+        },
+        {
+          "action": "Buffer::other_use",
+          "kind": "call",
+          "does": "Spend the balance elsewhere.",
+          "omits": [
+            "The model uses whole lots."
+          ],
+          "calls": [
+            {
+              "function": "Token.transferFrom",
+              "claim": "allocator/vault/settle/claims/other_use"
+            }
+          ]
+        },
+        {
+          "action": "Buffer::wipe",
+          "kind": "call",
+          "does": "Use the funds for a full wipe.",
+          "omits": [
+            "The model uses whole lots."
+          ],
+          "calls": [
+            {
+              "function": "AllocatorVault.wipe",
+              "claim": "allocator/vault/settle/claims/wipe"
+            }
+          ]
+        }
+      ],
+      "replays": []
+    },
+    {
+      "id": "possible",
+      "title": "The funded vault repays in full.",
+      "question": "Can the search reach this event?",
+      "looks_for": [
+        {
+          "id": "event",
+          "predicate": "Buffer::settled",
+          "value": true,
+          "event": "The funded vault repays in full.",
+          "expect": "possible"
+        }
+      ],
+      "spec": "repayment.spock",
+      "model": "possible",
+      "bounds": "One full wipe. One potential contribution and a competing spender.",
+      "start": {
+        "kind": "recorded",
+        "description": "The projected Buffer starts empty. The caller can wipe and another use is possible.",
+        "init": "Buffer::open",
+        "files": [
+          "projection.json",
+          "reads.json",
+          "study.ts"
+        ],
+        "bind": {
+          "FUNDED": "funded",
+          "WIPE_ACCESS": "access",
+          "WIPE_ALLOWANCES": "allowances",
+          "OTHER_ALLOWANCE": "other"
+        }
+      },
+      "steps": [
+        {
+          "action": "Buffer::request",
+          "kind": "setup",
+          "does": "Ask for the missing amount.",
+          "omits": [
+            "The model uses whole lots."
+          ]
+        },
+        {
+          "action": "Buffer::decline",
+          "kind": "setup",
+          "does": "Leave the request unfunded.",
+          "omits": [
+            "The model uses whole lots."
+          ]
+        },
+        {
+          "action": "Buffer::contribute",
+          "kind": "call",
+          "does": "Transfer one full wipe amount to the Buffer.",
+          "omits": [
+            "The model uses whole lots."
+          ],
+          "calls": [
+            {
+              "function": "Token.transfer",
+              "claim": "allocator/vault/settle/claims/contribute"
+            }
+          ]
+        },
+        {
+          "action": "Buffer::other_use",
+          "kind": "call",
+          "does": "Spend the balance elsewhere.",
+          "omits": [
+            "The model uses whole lots."
+          ],
+          "calls": [
+            {
+              "function": "Token.transferFrom",
+              "claim": "allocator/vault/settle/claims/other_use"
+            }
+          ]
+        },
+        {
+          "action": "Buffer::wipe",
+          "kind": "call",
+          "does": "Use the funds for a full wipe.",
+          "omits": [
+            "The model uses whole lots."
+          ],
+          "calls": [
+            {
+              "function": "AllocatorVault.wipe",
+              "claim": "allocator/vault/settle/claims/wipe"
+            }
+          ]
+        }
+      ],
+      "replays": []
+    }
+  ]
+}

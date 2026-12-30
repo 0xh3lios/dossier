@@ -1,4 +1,0 @@
-interface:
-  display_name: "Investigate with Dossier"
-  short_description: "Try a different premise using the existing operations"
-  default_prompt: "Use $investigate to compare these alternatives from the same starting point. Show where their effects diverge and who controls the outcome. Leave the standing work unchanged."

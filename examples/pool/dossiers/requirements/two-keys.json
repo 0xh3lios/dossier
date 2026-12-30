@@ -1,0 +1,8 @@
+{
+  "id": "two-keys",
+  "says": "Every pool has a freezer. Each freezer Safe needs two or more distinct keys.",
+  "protects": "Pool users when a key shared with the operator is stolen.",
+  "property": "properties/freeze",
+  "ask": "requirements.mjs#twoKeys",
+  "for": "The freezer list of each pool."
+}

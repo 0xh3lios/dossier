@@ -1,0 +1,16 @@
+{
+  "version": "0.6.2",
+  "collections": [
+    "dossiers"
+  ],
+  "groups": [
+    {
+      "title": "Sending a plan leaves delivery outstanding",
+      "dossiers": [
+        "governance"
+      ]
+    }
+  ],
+  "properties": [],
+  "assumptions": []
+}

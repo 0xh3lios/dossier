@@ -1,0 +1,34 @@
+{
+  "arguments": [
+    {
+      "id": "shortfall",
+      "conclusion": "properties/withdrawal-capacity",
+      "role": "challenges",
+      "result": "violated",
+      "reasoning": "Release preserves assets. Each payment reduces assets and debt equally. The initial one-unit deficit survives every call.",
+      "limit": "The claim excludes gifts.",
+      "evidence": [
+        "pool/claims/payment/claims/balance",
+        "pool/claims/payment/claims/full"
+      ],
+      "assumptions": [
+        {
+          "id": "alone",
+          "kind": "restriction",
+          "statement": "The saver uses only release and pay.",
+          "shared": "assumptions/no-gift"
+        }
+      ],
+      "scenario": {
+        "title": "The saver releases everything",
+        "outcome": "breaks",
+        "steps": [
+          "The saver releases one unit.",
+          "The saver collects one unit."
+        ],
+        "result": "One unit remains due and the pool is empty.",
+        "remedy": "Add one unit before paying."
+      }
+    }
+  ]
+}

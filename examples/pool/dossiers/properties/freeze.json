@@ -1,0 +1,11 @@
+{
+  "title": "Freezing takes two keys",
+  "standing": "expectation",
+  "scope": "The emergency Safe in the teaching pool.",
+  "statement": "One stolen operator key cannot authorize an emergency freeze by itself.",
+  "origin": {
+    "source": "Pool exercise",
+    "relation": "independent",
+    "basis": "A single key should never decide both actions."
+  }
+}

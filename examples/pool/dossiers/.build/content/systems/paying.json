@@ -1,0 +1,27 @@
+{
+  "basis": "14d52f4879-2e018eb5a2",
+  "summary": "The pool holds locked funds, pays from its free balance and records what it still owes. Release moves funds from locked to free and adds nothing. A saver who asks for more than the free balance gets nothing from that call and keeps the whole claim. Whether a saver can [collect everything without help](properties/withdrawal-capacity) is still open.",
+  "map": {
+    "nodes": [
+      { "id": "saver", "label": "Saver", "role": "Asks for a payment" },
+      { "id": "contributor", "label": "Contributor", "role": "May add units" },
+      { "id": "pool", "label": "Pool", "role": "Pays and owes" }
+    ],
+    "connections": [
+      {
+        "from": "saver",
+        "to": "pool",
+        "title": "releases locked units and asks for a payment.",
+        "when": "If the request is above the free balance, both balances stay as they were.",
+        "behavior": "pool/claims/payment"
+      },
+      {
+        "from": "contributor",
+        "to": "pool",
+        "title": "can add the unit that is missing.",
+        "when": "Nobody has promised to do so.",
+        "behavior": "pool/claims/payment"
+      }
+    ]
+  }
+}

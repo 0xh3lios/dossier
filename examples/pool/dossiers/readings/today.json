@@ -1,0 +1,114 @@
+{
+  "id": "today",
+  "kind": "observed",
+  "networks": {
+    "pool": {
+      "block": 1,
+      "hash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+      "time": "2026-01-01T00:00:00Z"
+    }
+  },
+  "files": [
+    "initial.json",
+    "controls.mjs"
+  ],
+  "contracts": {
+    "pool:pool": "controls/Pool",
+    "pool:clock": "controls/Clock"
+  },
+  "holders": [
+    {
+      "right": "controls/Clock.council",
+      "on": "pool:clock",
+      "who": "pool:council"
+    },
+    {
+      "right": "controls/Pool.clock",
+      "on": "pool:pool",
+      "who": "pool:clock"
+    },
+    {
+      "right": "controls/Pool.freezer",
+      "on": "pool:pool",
+      "who": "pool:freezer"
+    },
+    {
+      "right": "controls/Pool.operator",
+      "on": "pool:pool",
+      "who": "pool:operator"
+    }
+  ],
+  "complete": [
+    {
+      "right": "controls/Clock.council",
+      "on": "pool:clock",
+      "how": "The teaching chain stores one account in this slot."
+    },
+    {
+      "right": "controls/Pool.clock",
+      "on": "pool:pool",
+      "how": "The teaching chain stores one account in this slot."
+    },
+    {
+      "right": "controls/Pool.freezer",
+      "on": "pool:pool",
+      "how": "The teaching chain stores one account in this slot."
+    },
+    {
+      "right": "controls/Pool.operator",
+      "on": "pool:pool",
+      "how": "The teaching chain stores one account in this slot."
+    }
+  ],
+  "no": [],
+  "values": [
+    {
+      "setting": "controls/Clock.delay",
+      "on": "pool:clock",
+      "value": 48
+    },
+    {
+      "setting": "controls/Pool.limit",
+      "on": "pool:pool",
+      "value": 20
+    }
+  ],
+  "accounts": {
+    "pool:operator": {
+      "kind": "safe",
+      "modules": [],
+      "needs": 1,
+      "owners": [
+        "pool:alex",
+        "pool:cam"
+      ]
+    },
+    "pool:freezer": {
+      "kind": "safe",
+      "modules": [],
+      "needs": 2,
+      "owners": [
+        "pool:alex",
+        "pool:bea"
+      ]
+    },
+    "pool:alex": {
+      "kind": "key"
+    },
+    "pool:bea": {
+      "kind": "key"
+    },
+    "pool:cam": {
+      "kind": "key"
+    },
+    "pool:council": {
+      "kind": "key"
+    },
+    "pool:clock": {
+      "kind": "contract"
+    },
+    "pool:pool": {
+      "kind": "contract"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Vat accounting and settlement
 
-This fixture asks two separate questions. Run both from the repository root with `node --test tests/accounting.test.ts`. The tests work on a temporary copy of the settlement dossier.
+This fixture asks two separate questions. Run both from the repository root with `node --test tests/fixtures.test.ts`. The searches stage the selected model in a temporary directory.
 
 ## Does the historical ledger balance?
 
@@ -24,5 +24,3 @@ The [system dossier](dossiers/settlement/dossier.json) tests a small design mode
 - [Vow.flog and Vow.heal](https://github.com/sky-ecosystem/dss/blob/29ad8577ac9cb2c358ab36169d5930b13da79ac6/src/vow.sol#L117-L128) release a mature batch and request settlement in separate calls. [Vat.heal](https://github.com/sky-ecosystem/dss/blob/29ad8577ac9cb2c358ab36169d5930b13da79ac6/src/vat.sol#L245-L251) reduces both account balances and both debt totals.
 
 [Spock](dossiers/settlement/fees.spock) explores six states. Accrual and release can happen in either order. After both, the caller can settle in one or two calls. The `automatic` model deliberately asks a false question. Its counterexample stops immediately after accrual, with two units each of credit and outstanding debt. The `option` model supplies a path to settlement. That path establishes possibility under the stated assumptions. The model omits real balances, fee rounding, changing permissions and the choice to wait indefinitely.
-
-One test drops the Vow queue check in a temporary model. The Vat equation still balances after settlement, yet the queued amount exceeds the remaining obligation. Only the combined invariant catches this discrepancy.

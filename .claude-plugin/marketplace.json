@@ -1,12 +1,12 @@
 {
   "name": "dossier",
   "owner": { "name": "dossier" },
-  "description": "Maintain an executable account of a system and the evidence for its behavior.",
+  "description": "Ask how smart contracts behave. Follow each answer to its evidence, see who can change it and check what people can rely on.",
   "plugins": [
     {
       "name": "dossier",
       "source": "./",
-      "description": "Document system behavior, verify implementation claims with Certora, explore sequences with Spock and connect decisions to observations and Lean proofs."
+      "description": "Ask how smart contracts behave. Follow each answer to its evidence, see who can change it and check what people can rely on."
     }
   ]
 }

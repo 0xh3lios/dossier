@@ -1,0 +1,11 @@
+{
+  "call": {
+    "from": "pool:council",
+    "to": "pool:clock",
+    "data": "0x01",
+    "value": "0"
+  },
+  "hour": 0,
+  "threshold": 2,
+  "accepted": true
+}

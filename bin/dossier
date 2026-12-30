@@ -1,2 +1,14 @@
 #!/usr/bin/env node
-import "../src/cli.ts";
+// A first start can fail because Node.js is too old or because nobody installed the packages. Both get a sentence instead of a stack trace.
+const [major, minor] = process.versions.node.split(".").map(Number)
+const stop = text => { process.argv.includes("--json") ? console.log(JSON.stringify({ error: text })) : console.error(text); process.exit(1) }
+
+if (major < 22 || (major === 22 && minor < 18) || major === 23 || (major === 24 && minor < 3))
+  stop("Dossier needs Node.js 22.18 or a later 22, or 24.3 or later. This is " + process.version + ".")
+
+try {
+  await import("../src/cli.ts")
+} catch (error) {
+  if (error.code !== "ERR_MODULE_NOT_FOUND" || !error.message.startsWith("Cannot find package")) throw error
+  stop("The packages of Dossier are missing. Install them once with\n  npm ci --omit=dev --ignore-scripts --prefix \"" + (await import("node:path")).resolve(import.meta.dirname, "..") + "\"")
+}

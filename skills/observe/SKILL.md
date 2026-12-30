@@ -1,28 +1,17 @@
 ---
 name: observe
-description: Reconstruct or refresh conditions at a deployment and check how measurements constrain a model’s starting state. Use for checkpoint, provenance or binding questions.
+description: Establish who holds a right or what a setting contains at a block. Build a Dossier reading, test setup requirements or compare an observed state with a simulated plan.
 ---
 
-# Establish a starting state
+# Which Conditions Hold at This Block?
 
-Identify the proposition and the facts that must hold together. Distinguish reading an archived checkpoint from collecting a new one or making a change to a deployment. Use the host’s collection workflow only when requested.
+Read `dossiers/handbook/authority.md` first if the project has it. It names the networks, the nodes and the owner of the names.
 
-From the plugin root two levels above this skill, run `bin/dossier --root "$workspace" <command>` with the absolute host path. Read host instructions, relevant `guidance`, `catalog <address> --json` and the [original observation](../../docs/how-to/observe.md). Use `related file:<path>` to find consumers.
+Then fix the networks, deployments, contract versions and one block number, hash and time per network. Use `dossier read <address>` to find the right, setting or requirement. Open [Authority](../../methods/authority.md).
 
-## Reconstruct conditions
+1. List expected cases from authority and deployments before looking at answers. Use the project's collector. Keep raw replies, failures and units. Distinguish an explicit no, an exhaustive list and an unread case.
+2. Give the reading its own id. Bind each account to the right network and each instance to the right code. Follow delegated rights, waiting times and shared signers.
+3. For a plan, start from the observed base on a local copy. Keep the plan, calls, receipts and omissions. Read the result separately. Never send the plan to the chain.
+4. Use `dossier ask setup <reading>`. For two readings, run both `ask diff` and `ask setup` with the base first.
 
-Follow [operational reconstruction](../../methods/operational-reconstruction.md). For a specific uncertainty use `methods --skill observe --topic <topic>` and `methods <address>`. A [tactic](../../docs/how-to/methods.md) suggests a comparison. It cannot supply a measured value or authorize collection.
-
-Match the installation, active implementation, [source revision](../../docs/how-to/sources.md), grant and effective caller. Keep raw observations, provenance and decoders with the host. Reuse `deploymentFiles` for shared identities or inline `deployments` at the owner. Cite measurements in `evidence`, implementation in `sources` and tests in `implementationEvidence`. Preserve previous checkpoints. Mark constructed examples `illustrative`.
-
-For a chain retain network, block number and hash, time, caller, inputs and outputs. Include co-observed installations in `block.peers`. Keep each network’s checkpoint separate.
-
-## Verify the effective start
-
-Distinguish measured, derived, assumed, defaulted, unknown and deliberately free values. Preserve large integers as decimal strings. [Reconcile keys and totals](../../docs/explanation/reconciliation.md) exactly. Bind only booleans and safe integers. Read [wide trace integers](../../docs/reference/results.md#outcomes) with `integerPaths`.
-
-Use `models <owner> --structure` and `models <address>` to inspect the initializer. Reuse [mappings](../../docs/reference/records.md#shared-mappings) in `starts/`. Check independent starting fields with `startTrace`. Inspect `start.issues`, `start.compatibility` and actual values. A partial match admits at least one reconstruction. A trace with no bindings uses the snapshot for provenance only. Withhold operational conclusions on mismatch. Return missing semantics to [Author](../author/SKILL.md).
-
-## Report the consequence
-
-Follow the [evidence vocabulary](../../docs/how-to/write.md#voice-and-evidence). Give the checkpoint, derivation, unknowns and conditional consequence. Inspect `impact`. Changing a bound value or primary trace requires a new run. A changed `startTrace` requires new compatibility evidence even if the primary verdict survives. For authorized renewal use `assess <exact-check> --layer operation --basis "…"` only after checking identity, reproduction and correspondence.
+Report the block, cases that fail, missing cases and what remains possible. Say which effects are simulated. After execution, check again with a fresh observation.

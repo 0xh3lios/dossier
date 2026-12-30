@@ -1,6 +1,3 @@
-// A reader for the pinned compiler's "spock x ir" debug output. This is
-// optional navigation data. Don't evaluate expressions or infer a verdict.
-// Require the complete tree and keep numbers as text except for indices.
 export type Item = {tag: string; fields: Record<string, Item>; items: Item[]};
 
 export function program(text: string) {

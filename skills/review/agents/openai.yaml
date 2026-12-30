@@ -1,4 +1,0 @@
-interface:
-  display_name: "Review a Dossier"
-  short_description: "Review each conclusion against its evidence and limits"
-  default_prompt: "Use $review to review this dossier against the implementation. Find any conclusion a reader could mistake for a guarantee and tell me what the evidence still supports."

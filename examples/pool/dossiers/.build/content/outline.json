@@ -1,0 +1,27 @@
+{
+  "basis": "aead9d4831-4f53cda18c",
+  "systems": [
+    {
+      "id": "paying",
+      "title": "Paying the saver",
+      "topics": [
+        {
+          "id": "refusal",
+          "title": "What can I still collect after a refusal?",
+          "behaviors": ["pool/claims/payment"]
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "title": "Who controls withdrawals",
+      "topics": [
+        {
+          "id": "stop",
+          "title": "Can somebody stop the operator?",
+          "behaviors": ["controls/freeze/remove"]
+        }
+      ]
+    }
+  ]
+}

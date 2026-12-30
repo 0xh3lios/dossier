@@ -1,400 +1,331 @@
-# Records and addresses
+# Where Does Each Dossier Record Belong?
 
-A **logical address** identifies a record across the CLI, Explorer and MCP. A **file path** locates the material to edit. Moving a section from `dossier.json` to `behaviors/withdrawals.json` can preserve every address in the section.
+The workspace lists what to read. A dossier explains a contract or system. Each behavior owns its claims. A citation says what one result shows for one claim. An argument explains how the answers fit together. Commands keep separate records of what ran and what someone judged.
 
-[Documentation](../README.md) · [Spock](spock.md) · [Commands](cli.md) · [Results](results.md)
-
-Manifests are UTF-8 JSON objects. The [record types](../../src/types.ts) describe the shapes. The [reader](../../src/schema.ts) rejects unknown fields. Generated [receipts](results.md#receipts) live separately.
-
-[Owners](#record-ownership) · [Layout](#workspace-layout) · [Addresses](#addresses) · [File paths](#file-paths) · [Sources](#source-citations) · [Guidance](#guidance) · [Dossiers](#dossiers) · [Coverage goals](#coverage-goals) · [Conditions](#conditions) · [Checks](#checks) · [Deployments](#deployments) · [Snapshots](#snapshots) · [Investigations](#investigations) · [Comparison groups](#comparison-groups)
-
-## Record ownership
-
-A record has a logical identity, a location in the project and a representation in the catalog. An agent reading the catalog can follow the `manifest` field to the file that owns the claim. Only the authored fields in that file belong in a new manifest.
-
-| Information | Source of record | What the catalog adds |
+| Start here | Files | Location |
 | --- | --- | --- |
-| [Theorem, calculation or execution](evidence.md) | A dossier’s optional `facts` list and host-owned files | A separate `evidence` inventory with status, receipt and consumers |
-| [Proposition and its evidence](propositions.md) | The behavior’s optional `propositions` array | Statements under the owning behavior, links to checks, facts and saved verification |
-| Behavior and its standing checks | `dossier.json` or `behaviors/<section>.json` | Addresses, resolved deployments, observations, results and assessment status |
-| Decision and alternatives | `investigation.json` | Expanded references, new check results, comparison digest and the finding if still supported |
-| Convention or interpretation | `entry.json` | Review status, changed inputs and direct users |
-| Source, measurement or model | Cited workspace files or a source pin | The part relevant to the check, such as bound values or the saved model summary |
-| Outcome or assessment | Generated [receipt](results.md#receipts) beside the owner | Current freshness and applicability computed against the project files |
+| [Order and pinned code](#workspace-and-sources) | `workspace.json`, `sources.json` | Workspace |
+| [Scope](#dossier-and-deployments) | `dossier.json` | Dossier |
+| [What happens](#behaviors-and-claims) | `behaviors/<section>.json` | Dossier |
+| [Who can act](#authority) | `authority.json` | Dossier |
+| [Tests, calculations and proofs](#evidence) | `evidence.json` | Dossier |
+| [Prover projects](#prover-projects) | `certora/projects.json` | Dossier |
+| [Open choices](#searches) | `searches.json` | Dossier |
+| [Expectations](#properties-and-arguments) | `properties/<id>.json`, `assumptions/<id>.json` | Workspace |
+| [Reasoning from claims](#properties-and-arguments) | `arguments.json` | Dossier making the argument |
+| [Chain state](#readings) | `readings/<id>.json` | Workspace or selected directory |
+| [Names of accounts](#workspace-and-sources) | The `names` path in `workspace.json` | Workspace |
+| [Setup requirements](#setup-requirements) | `requirements/<id>.json`, `requirements.mjs` | Workspace |
+| [Shared definitions](#shared-operations-and-guidance) | `components/<id>.json`, `guidance/<id>.json` | Workspace |
+| [Program attempts](#receipts) | `receipts/<kind>-<id>.json` | Subject's owner |
+| [Judgments and independent tests](#reviews) | `reviews.json` | Subject's owner |
 
-For example, the [withdrawal investigation](../../examples/osm/dossiers/investigations/withdraw/investigation.json) contains a `baseline` address and one local `checks` entry. Its catalog view contains the baseline's full check under `references[0]`. An agent preserving a new investigation should copy the address into `baseline` or `uses`. The authored schema rejects `references`, `result`, `freshness` and other fields supplied by the reader.
-
-## Workspace layout
-
-| Path from the workspace root | Contents |
-| --- | --- |
-| `dossiers/workspace.json` | Configuration with `version` equal to 1 and `collections` an array of additional collection paths |
-| `dossiers/<id>/behaviors/<section>.json` | A section listed by ID in the manifest, including its behaviors, propositions and local checks |
-| `dossiers/<id>/certora/runs.json` | [Dossier-owned verification projects](certora.md), selections and references to retained outputs |
-| `dossiers/<id>/spock/models.json` | [Components, operations and execution environments](models.md) |
-| `dossiers/<id>/results/models.json` | Optional compiler inventory, regenerated with `models <id> --capture` |
-| `dossiers/<id>/results/certora/<run>/` | Retained native report and input inventory |
-| `dossiers/<id>/dossier.json` | Default location for a codebase or system dossier |
-| `dossiers/investigations/<id>/investigation.json` | Default location for an investigation |
-| `dossiers/guidance/foundations/<id>/entry.json` | Default location for a shared guidance entry. Its review goes in the adjacent `review.json`. |
-| `dossiers/navigation.json` | Optional [reading order](#dossier-outline) for discovered dossiers |
-| `dossiers/sources.json` | Optional registry of pinned sources across collections |
-| `dossiers/.scratch/` | Ignored SQLite index and verified source cache |
-
-A configured workspace always includes `dossiers/`. A configuration such as `{"version":1,"collections":["modules/*/dossiers"]}` adds one collection per matching module. Each `*` occupies a whole segment and matches one directory. Collection patterns must be disjoint, including possible matches and ancestor paths. The reader checks overlap case-insensitively.
-
-A dossier or investigation can sit under any group below a collection. Literal collection and group names exclude `*`, `?`, square brackets and braces. Each record occupies its own directory. Discovery stops at a manifest or nested workspace. It skips hidden directories, symlinks, `node_modules`, `guidance`, `results` and `assessments`. A collection root cannot itself hold a dossier or investigation.
-
-Without `dossiers/workspace.json`, standalone discovery reads dossiers and investigations only in immediate child directories of `dossiers/` and `investigations/` respectively. The standalone library lives at `guidance/` under the workspace root. See [workspace setup and migration](../how-to/workspace.md).
-
-In either layout, guidance discovery follows subject folders to any depth and stops at `entry.json` or a nested workspace. Each new entry requires at least one folder between the library root and its ID directory. Subject folders follow the same naming rules as collection groups. Reserve `entry.json` and `review.json` for files.
-
-New guidance IDs exclude `node_modules`, `guidance`, `results` and `assessments`. Existing entries directly under the library root remain readable. Leave any flat entries named `guidance`, `results` or `assessments` in place. Discovery skips those names below a subject folder.
-
-## Dossier outline
-
-The [outline](../how-to/workspace.md#curate-the-dossier-outline) has `version: 1` and optional arrays `dossiers` and `groups`. A group has a nonempty `title` and the same two optional arrays. Each level lists its direct dossier IDs in order, then its nested groups in order. Titles are unique among siblings ignoring case. **Unfiled** is reserved at the top level. A group needs content.
-
-Every discovered dossier ID belongs once. The first placement wins. Unknown IDs, repeated IDs, empty groups and unplaced dossiers appear in `issues`. The reader appends unplaced IDs under **Unfiled**. A malformed outline uses folder order and reports the error. Without a file, the reader uses the central and scattered collections, omits `dossiers` directory names and shortens common parent paths. Flat dossiers remain direct entries.
-
-Only dossier IDs participate. Group titles have no effect on record addresses, discovery, evidence, applicability or the organization of other readers.
+Workspace files start under `dossiers/` in the repository. Dossier files start beside their own `dossier.json`. Paths **inside** records start at the repository root, except file keys within a source pin. Keep the native projects in `certora/`, `evm/`, `spock/` and `lean/` beside the records they serve.
 
 ## Addresses
 
-| Record | Logical address |
+An address identifies a record regardless of its position in a list. Keep the exact case. Leave off file extensions, leading slashes and fragments. Here `D` is a dossier folder name, `S` a section stem, `B` a behavior id and `C` a claim id. A stem is the filename without `.json`.
+
+| Subject | Address |
 | --- | --- |
-| Dossier | `<dossier>` |
-| Evidence record | `evidence/<dossier>/<fact>` |
-| Section | `<dossier>/<section>` |
-| Behavior | `<dossier>/<section>/<behavior>` |
-| [Proposition](propositions.md) | `<dossier>/<section>/<behavior>/propositions/<id>` |
-| [Certora rule or invariant](propositions.md#saved-certora-results) | `<dossier>/verification/<run>/rules/<name>` |
-| Dossier check | `<dossier>/<section>/<behavior>/<check>` |
-| Investigation | `investigations/<id>` |
-| Investigation check | `investigations/<id>/<check>` |
-| Guidance entry | `guidance/<id>` |
+| Workspace, registry, pin | `workspace`, `sources`, `sources/<name>` |
+| Dossier, section, behavior | `D`, `D/S`, `D/S/B` |
+| Claim | `D/S/B/claims/C` |
+| Deployment | `D/deployments/<id>` |
+| Contract, right, setting or act | `D/authority/<id>` |
+| Evidence | `D/run/<id>`, `D/calculation/<id>`, `D/proof/<id>`, `D/search/<id>` |
+| Project and rule | `D/project/<id>`, `D/rule/<project>/<name>` |
+| Shared records | `properties/<stem>`, `assumptions/<stem>`, `requirements/<stem>`, `readings/<stem>`, `guidance/<stem>`, `components/<stem>` |
+| Operation | `components/<stem>/operations/<name>` |
+| Argument | `<conclusion>/arguments/<id>` |
+| Local assumption | `<argument>/assumptions/<id>` |
+| Receipt | `receipts/D/<kind>-<id>`, `receipts/requirement-<id>@<reading-id>` |
 
-A manifest's containing directory supplies its ID. Collection and group names never enter the address. Dossiers share one workspace-wide namespace across both kinds. `guidance`, `evidence` and `investigations` are reserved dossier IDs. Investigations and guidance each have their own workspace-wide namespace. Section, behavior and check IDs must be unique among siblings.
+For example, `pool/claims/payment/claims/full` is the claim `full` in the behavior `payment` of the section named `claims`. The argument `properties/withdrawal-capacity/arguments/shortfall` lives in the pool dossier. Its address starts with its conclusion. Keep argument ids unique under that conclusion across all dossiers.
 
-- **ID** matches `^[a-z][a-z0-9_-]*$`. A Spock identifier matches `^[A-Za-z_][A-Za-z0-9_]*$`.
-- **Text** is a nonblank string unless a draft allows an empty value. Titles and investigation objectives use one declarative line. The reader rejects question marks, line breaks and common question openings. See [writing conventions](../how-to/write.md).
-- **List** means a JSON array. **Map** means a JSON object with the specified keys and values. An optional field may be omitted. A list may be empty unless a rule requires an item.
+Reserve the first segments `workspace sources properties assumptions requirements readings guidance components receipts reviews`. Reserve `authority run calculation proof search rule project deployments` as section names. Steps, targets, citations, individual holders and trace hashes have no record address.
 
-Address selectors match complete segments. `ledger/settlement` selects the section and its descendants. `ledger/sett` cannot select that section. The catalog also accepts `investigations`, `evidence` or `guidance` for an entire group.
+## How to Read the Field Tables
 
-### Address forms in one comparison
+Use UTF-8 JSON. Match each file to its definition in `schema-0.6.json`. Reject duplicate keys, unknown fields, stray record files, duplicate identities and unresolved references. Omit unused fields. No value may be `null`. Native files keep their own formats.
 
-The same record can appear under several names depending on the field or command. These examples refer to the [oracle workspace](../../examples/osm/dossiers/workspace.json).
+In the tables a field without a type is nonblank text. Parentheses give a type or list the allowed values. Look up nested records in the first column. `[]` allows an empty list, `[+]` requires an item, `[*]` requires distinct items and `[!]` requires both. Braces describe a dictionary. Some choices make an entry in “Other fields” mandatory. Each section explains these cases.
 
-| Location | Value | Interpretation |
+- A `sentence` is a one-line heading without a question mark. A `slug` starts with a lowercase ASCII letter and uses lowercase letters, digits, hyphens and underscores. A `key` may start with a digit. An `owner` or `sectionName` is a slug subject to the reserved names.
+- A `symbol` uses ASCII letters, digits and underscores and cannot start with a digit. Join symbols with `::` for `spockName` and a dot for `leanName`. A part of a `spockName` can carry its type, as in `Election<Contract>::vote`. A `participant` joins slugs with slashes. It names a participant across the workspace.
+- A `path` is relative and slash-separated. No traversal, empty segments, backslashes or links escaping the root. A `source` is a path or `@pin/path`. A `citation` can add `#L23` or `#L23-L26`. A `lineRange` omits the hash sign. Lines start at one and include both ends.
+- An `address` or a type ending in `Address` names the indicated record. A `conclusion` names a claim or property. Only the local forms described below omit part of an address.
+- A `hash` is a lowercase SHA-256 digest with 64 hexadecimal digits. A `commit` has 40 lowercase hexadecimal digits. A `fileHash` maps one or more paths to hashes.
+- A `count` is an integer from zero through 9,007,199,254,740,991. A `positive` starts at one. A `scalar` is text, a boolean or a signed integer within that magnitude. Keep large quantities as decimal strings.
+- A `time` is UTC with seconds, optional three-digit milliseconds and a final `Z`. A `blockHash` has `0x` and 64 lowercase hexadecimal digits.
+- Keep list order. Lead with the most consequential item unless the order has another meaning, such as execution or chronology. Sort stated keys by ascending UTF-8 bytes, missing indexes first. Object key order has no meaning.
+
+## Workspace and Sources
+
+Both files are required. To start from nothing see [new](new.md).
+
+| Record | Required fields | Other fields |
 | --- | --- | --- |
-| Investigation manifest | `dossiers/investigations/withdraw/investigation.json` | Physical file under the project root |
-| `investigate` or `freeze` argument | `withdraw` | Bare investigation ID |
-| `catalog` selector | `investigations/withdraw` | Logical address of the investigation |
-| `baseline` and the first group alternative | `osm/operations/stop/validity` | Check owned by the oracle dossier |
-| Local group alternative | `clear` | ID in this investigation's `checks` list |
-| Full address of the local check | `investigations/withdraw/clear` | Selector for lookup, execution and assessment |
-| `conditions[].behaviors[]` on the oracle | `operations/stop` | Behavior relative to the dossier that defines the condition |
+| `workspace` | `version` (`version`), `collections` (`collection[*]`), `groups` (`group[]`), `properties` (`topic[]`), `assumptions` (`topic[]`) | `readings` (`path`), `names` (`path`) |
+| `group` | `title` | `groups` (`group[+]`), `dossiers` (`owner[!]`) |
+| `topic` | `id` (`slug`), `title`, `summary`, `children` (`slug[!]`) |  |
+| `sources` | `sources` (`{slug to pin}`) |  |
+| `pin` | `repository`, `commit` (`commit`), `files` (`fileHash`) | `checkout` (`path`) |
 
-Moving a record between collections preserves its logical address when its ID stays fixed. Move its result and assessment directories with it. If an input file moves too, update every workspace-relative reference to it. Renaming an ID changes the addresses of its descendants and the identity used to validate their receipts.
+Use `"version": "0.6.2"`. Each `collection` is a repository directory pattern. A whole segment `*` matches one directory name. Visit immediate child folders containing `dossier.json` in pattern order, then path order. Reject duplicate owners even across patterns.
 
-## File paths
+The outlines control reading order. Each group contains either subgroups or dossier names. Walk the groups depth first. Each dossier, property and shared assumption appears exactly once in its outline. A topic's children are file stems. Keep topic ids unique per outline. The `readings` path defaults to `dossiers/readings`.
 
-Inputs use slash-separated paths from the workspace root, regardless of the manifest location. Files must be regular UTF-8 text. Absolute paths, empty or hidden segments, traversal, symlinks, `node_modules`, backslashes, colons, control characters and embedded `#` are excluded.
+The `names` path leads to one object that gives accounts their agreed names, such as `{"ethereum:0x12…ab":"Night crew"}`. An address without a network counts on every network, and the entry with a network comes first. Name the keys and signing groups that decide something. An index can have a name too, such as a token or the key of a limit. Write `{"name":"USDC","unit":"USDC","decimals":6}` if it also gives the unit of the amounts behind it. A setting with a unit of its own keeps that one. The unit `per second` joins the two, as in “USDC per second”. A contract has the name of its deployment. Never list a key or a group as a deployment, because a deployment without a contract counts as an unknown version.
 
-Generated `results/` and `assessments/` files and guidance `entry.json` and `review.json` files cannot serve as inputs. Only source citations accept pinned references and line suffixes. Deployment files, evidence, snapshots, traces and specifications use ordinary workspace paths.
+In `sources.json`, look up the pin before the exact file key and line range. Look first in `checkout`, then in `dossiers/.scratch/sources/<sha256>`. A local file must match the pinned hash. A changed checkout takes precedence over a good cache copy and needs repair. If both copies are absent, reviews and receipts use the hash. The reader reports the absence. It checks line ranges when the file is available. Running evidence needs the file. Reading records never runs their commands.
 
-## Source citations
+## Dossier and Deployments
 
-Behavior and guidance `sources` accept a workspace path such as `src/feed.sol` or a pinned reference such as `@oracle/src/feed.sol`. Append `#L7` or `#L7-L11` to select one line or an inclusive range. Lines start at 1. A local range tracks only its selected text. A pin always requires the declared whole-file digest.
-
-The [source registry](../../src/sources.ts) at `dossiers/sources.json` contains `version` equal to 1 and `sources`, a map from ID to the following object.
-
-| Field | Required | Value |
+| Record | Required fields | Other fields |
 | --- | --- | --- |
-| `repository` | Yes | HTTPS repository URL with a path and no credentials, query or fragment |
-| `commit` | Yes | Full Git commit ID in 40 or 64 lowercase hexadecimal digits |
-| `files` | Yes | Nonempty map from repository-relative path to SHA-256 of the file bytes in 64 lowercase hexadecimal digits |
-| `checkout` | No | Workspace-relative directory containing the declared paths |
+| `dossier` | `kind` (`dossierKind`), `title` (`sentence`), `summary`, `scope`, `revision`, `sections` (`sectionName[!]`) | `terms` (`term[+]`), `limits` (`text[+]`), `open` (`text[+]`), `deployments` (`deployment[+]`), `guidance` (`guidanceAddress[!]`) |
+| `term` | `name`, `meaning` |  |
+| `deployment` | `id` (`slug`), `name`, `network` (`network`), `address` (`onChain`), `revision`, `description` | `contract` (`authorityContract`) |
 
-Resolution checks the checkout first. Only an absent checkout file permits lookup at `dossiers/.scratch/sources/<sha256>`. A changed checkout reports `mismatch` even with a matching cache entry. Pin identity includes ID, repository, commit, path and digest. Moving the checkout preserves that identity. Dossier reads locally and leaves repository provenance to the reviewer.
+Each folder needs `dossier.json`. Choose `codebase` for one implementation or `system` for interactions. Put the main answer in `summary`, the boundary in `scope`, definitions in first-use order and unfinished work in `open`. The explorer counts the evidence of a dossier, so `scope` need not name it. Use each section stem once with exactly one file.
 
-## Guidance
+A deployment has its own local id. Keep `network` separate from the native `address`. `contract` names the definition (`owner/Contract`) whose source is the code at this address. Another version of a contract gets a definition of its own. Leave the field out while the code is unknown. Questions that depend on it then stay unread.
 
-Every `entry.json` field is required. A draft may contain empty strings for `summary`, `owner` and `scope`, and empty lists.
+## Behaviors and Claims
 
-| Field | Value |
-| --- | --- |
-| `kind` | `term`, `unit`, `authority`, `time`, `evidence`, `modeling` or `convention` |
-| `title`, `summary`, `owner`, `scope` | Text naming the distinction, its meaning, maintainer and domain of use |
-| `guidance`, `limitations`, `reviewWhen` | Lists of instructions, limits and triggers for review |
-| `sources` | List of tracked source citations |
-| `references` | List of textual references. External content is never fetched. |
+A section's `id` matches its filename. Give each behavior a title that states what happens. List claims in reading order and source lines before supporting files.
 
-Review requires the descriptive fields and first three lists to be populated, at least one source or reference, and all cited sources to resolve. See [guidance status](results.md#guidance-status).
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `section` | `id` (`sectionName`), `title` (`sentence`), `behaviors` (`behavior[+]`) | `scope`, `open` (`text[+]`) |
+| `behavior` | `id` (`slug`), `title` (`sentence`), `description`, `claims` (`claim[+]`), `sources` (`citation[!]`) | `refusal`, `limits` (`text[+]`), `links` (`link[+]`), `example` (`example`), `guidance` (`guidanceAddress[!]`) |
+| `claim` | `id` (`slug`), `statement`, `evidence` (`use[]`) | `when`, `exception`, `consequence`, `gap` |
+| `use` | `from` (`localEvidence`), `role` (`supports` or `challenges` or `illustrates` or `assumes`), `shows` | `at` |
+| `link` | `from` (`participant`), `to` (`participant`), `kind` (`call` or `accounting` or `dependency` or `message`), `title` | `when` |
+| `example` | `kind` (`sequence` or `comparison` or `branches`), `title`, `origin`, `columns` (`text[!]`), `rows` (`text[+][+]`), `claims` (`slug[!]`) | `start` |
 
-On a dossier, behavior, check or investigation, optional `guidance` means a **list of distinct entry IDs**. Use the bare ID, as in `"guidance": ["authority-scope"]`, regardless of the entry's folder. A dossier check inherits entries from its dossier and behavior. An investigation check inherits entries from its investigation. Standing references retain their own dependencies.
+A link’s `title` and `when` are whole sentences. The reader shows them one below the other.
 
-## Dossiers
+Use a section’s `scope` only when its pages cover less than the dossier. For example, a payments section might cover only withdrawals after a refusal.
 
-The `modules` array gives the section order. Each item is a section object or the ID of one stored in `behaviors/<id>.json`. A section file contains one object with the matching `id`. Use an inline section for a small [pool](../../examples/pool/dossiers/pool/dossier.json). Give independently maintained mechanisms their own files as the account grows.
+A claim needs evidence or a specific `gap`. Keep `evidence` even when empty. A gap can also explain a partial answer. This claim from the pool example illustrates a calculation.
 
 ```json
 {
-  "kind": "codebase",
-  "title": "Withdrawal queue",
-  "revision": "release-3",
-  "summary": "A request creates a claim that can be paid once it matures.",
-  "modules": ["requests", "payments"]
+  "id": "balance",
+  "statement": "The reservation leaves one unit available for release.",
+  "evidence": [
+    {
+      "from": "calculation/balance",
+      "role": "supports",
+      "shows": "Subtracting the reservation leaves one locked unit."
+    }
+  ]
 }
 ```
 
-This manifest reads `behaviors/requests.json` first, then `behaviors/payments.json`. A missing file, mismatched ID or duplicate section is an error. The reader never loads unlisted files by guessing from their names. A search hit’s `manifest` leads to the file containing that section. Results and assessments stay under the dossier root.
+Write `from` without the dossier's name, as `run/id`, `calculation/id`, `proof/id`, `search/id` or `rule/project/name`. On the command line the same evidence is `pool/run/id`. The pair `from` and `at` must be unique within the claim. Use `at` to distinguish tests, assertions or rows. A citation has no id of its own. Keep challenges beside support. Connect another dossier's result through its claim and an argument.
 
-Each behavior owns its [propositions](propositions.md) and `checks`. A proposition can cite an execution, calculation, theorem, CVL declaration or Spock check. A direct source citation belongs on the behavior.
+A link goes from sender to receiver. Put rights in authority. In an example give each row exactly one cell per column. List the behavior's own claim ids in first-use order.
 
-A dossier can own [evidence records](evidence.md) even when it has no Spock checks. Use `modules: []` for an evidence-only owner. Place a `support` list on a behavior, an individual check or an investigation. A behavior’s links apply to each of its checks. The catalog resolves this inheritance. Keep the original links at their authored locations when editing.
+## Authority
 
-| Object | Required fields | Optional fields |
+| Record | Required fields | Other fields |
 | --- | --- | --- |
-| `dossier.json` | `kind` (`codebase` or `system`), `title`, `summary`, `revision` and `modules` (section list) | `scope`, `coverageGoal`, `actors`, `state`, `conditions`, `relationships`, `limitations`, `deployments`, `deploymentFiles`, `guidance`, [`facts`](evidence.md) |
-| Section | `id`, `title`, `behaviors` (behavior list) | `coverageGoal` |
-| Behavior | `id`, `title`, `description`, `checks` (check list) | [`propositions`, `example`](propositions.md), `participants`, [`relationships`](#directed-relationships), `sources`, `assumptions`, `unchanged`, `refusal`, `implications`, `limitations`, `guidance`, [`support`](evidence.md#support-links) |
+| `authority` | `contracts` (`contract[]`), `rights` (`right[]`), `settings` (`setting[]`), `acts` (`act[]`) |  |
+| `contract` | `id` (`symbol`), `title`, `source` (`citation`) |  |
+| `right` | `id` (`member`), `title`, `allows`, `asked` (`citation`) | `read`, `per`, `same_as` (`delegation`), `outside`, `decider` (`decider`), `given` (`change[]`), `taken` (`change[]`) |
+| `delegation` | `at` | `right` (`rightName`) |
+| `decider` | `who`, `people` |  |
+| `change` | `by` (`caller[!]`), `with`, `at` (`citation`) | `effect`, `needs`, `while` (`condition[!]`), `waits` (`wait`) |
+| `setter` | `by` (`caller[!]`), `with`, `at` (`citation`), `effect` | `needs`, `while` (`condition[!]`), `waits` (`wait`), `after` (`rightName`), `to` (`count` or `top`) |
+| `wait` | `setting` (`rightName`), `for` |  |
+| `setting` | `id` (`member`), `kind` (`limit` or `rate` or `price` or `delay` or `stop` or `address` or `list` or `code` or `record`), `title`, `meaning`, `if_wrong`, `read`, `set` (`setter[]`), `used_by` (`consumer[]`) | `per`, `default`, `unit`, `decimals` (`count`), `fields` (`text[!]`), `words` (`text[!]`), `top` |
+| `consumer` | `by` (`rightName`), `at` (`citation`), `for` |  |
+| `act` | `id` (`member`), `title`, `by` (`caller[!]`), `at` (`citation`) | `covers` (`text[!]`), `sets` (`write[+]`), `effect`, `needs`, `while` (`condition[!]`), `waits` (`wait`), `after` (`rightName`), `carries` (`contractName`), `only` |
+| `write` | `setting` (`rightName`), `with`, `effect` | `needs`, `to` (`count` or `top`) |
 
-`scope` and `refusal` are text. `actors` and `state` map names to descriptions. `participants` lists distinct actor names with exact spelling and case. Dossier-level `relationships` and behavior-level `assumptions`, `unchanged`, `implications` and `limitations` are text lists. Behavior `sources` apply to all its checks. Use `checks: []` for a behavior with no Spock search. It may already have substantial implementation evidence.
+Use one set of ids for all four lists. Distinguish versions by contract id. A `member` starts with a local contract symbol and a dotted name. Preserve any final index or signature, such as `Vat.ilks.line` or `End.cage(bytes32)`. A `rightName` or `contractName` may include an owner prefix. An `authorityMember` or `authorityContract` must include it. Within a field `vat/Vat.ward` resolves to `vat/authority/Vat.ward`. Use the full address for lookup.
 
-### A behavior and its check
+- Give each right at least one of `read`, `same_as` and `outside`. A delegated right names the other right and how to find its instance. In a read template `{who}` is the candidate, `{per}` the index and `{this}` the deployed contract. Templates describe questions. Never execute them as code.
+- `decider` ends the search where the chain cannot tell who decides. Say who does, such as `Voters`, and what it takes, such as `a vote`. `outside` explains in words what else can change the holder, and the answer repeats it. A delegation without a `right` hands the decision to the account stored at `at`, as a messenger does for its sender on another network.
+- Include `given` and `taken` together for direct changes. Include inherited calls and exclude construction. Two empty lists assert no direct changes. Omitting both makes no assertion.
+- A `caller` is a right, `anybody` or `self`. One entry in `by` suffices. Additional conditions still apply. `waits` names a delay setting and what it limits. With `after` it is the time from the preparing act to this one. Without `after` it is the time between two uses. Begin `for` with a short name such as `a raise` if the wait limits only part of the call.
+- `needs` tells a reader every condition. `while` repeats those that a reading can settle, so that a closed way is not offered as an open one. Write `X` for a setting that must not be zero, `not X` for one that must be, and `X >= Y` for two amounts. `Y` can also be a level such as `3`, or `top` for the largest number. A right of the same contract must have a holder. A right of another contract must belong to this one. The answer to “who can stop this account” also counts whoever can throw such a switch, if it closes every use. For that the setting has the kind `stop`, or the condition names a level or `top`. Add `to` where a call can write one value only, such as `"to":1` for a halt that cannot lift itself or `"to":"top"` for a wait without end.
+- A reference can pick one index in square brackets, as in `Roles.member[0x07da68f5]`. Use it where a call always writes or asks for the same entry.
+- `unit` and `decimals` turn a raw number into an amount. Use `seconds`, `blocks`, `days`, `%`, a token or `time` for a date. `growth per second` shows as a rate for one year. `text`, `account` and `yes or no` read a word as letters, an address or a mark. `fields` names several numbers in one raw answer, and a unit in round brackets counts for that number alone. `words` says what 0, 1 and so on stand for, and `top` what the largest number stands for, such as `no limit`. `default` names the index whose value counts where this one is zero.
+- Start `allows`, `effect` and an act’s `title` with a verb. The answers build sentences from them. Put who may do how much into the first sentence, and leave conditions to the second. Name an amount as `{Dial.step}` or `{Dial.bounds lowest}`, and the answer shows its value at the reading.
+- A setting lists direct setters and consumers. A fixed value can have no setter. A consumer names a code function that reads the value. It need not be an act.
+- List downstream writes on the act that causes them. `carries` names whose rights a forwarded call uses. The reading has to show that the calling contract holds a right there. `only` restricts the calls. Derive [who can act](../../methods/authority.md) from the selected reading. Never store the computed routes.
 
-This abbreviated design example is a complete `dossier.json` shape. It selects the [access model](../../examples/osm/dossiers/osm/spock/osm.spock#L358-L361) from the oracle workspace. It omits deployments, operational evidence and the other behaviors in the [full dossier](../../examples/osm/dossiers/osm/dossier.json).
+## Evidence
 
-```json
-{
-  "kind": "codebase",
-  "title": "Oracle quote access",
-  "summary": "A reader needs permission to inspect the quote buffers.",
-  "revision": "ec26fd0e081dc815ca50064130fba5cdfde0cddb",
-  "actors": { "Reader": "The caller inspecting a quote." },
-  "modules": [{
-    "id": "quotes",
-    "title": "Quote access",
-    "behaviors": [{
-      "id": "read",
-      "title": "The current quote remains readable while updates are stopped",
-      "description": "A permitted caller can read a valid current quote while the oracle is stopped.",
-      "participants": ["Reader"],
-      "refusal": "Without reader permission the call reverts.",
-      "sources": ["src/osm.sol#L77-L88", "src/osm.sol#L142-L153"],
-      "checks": [{
-        "id": "access",
-        "title": "Reader permission and current validity determine whether read() succeeds",
-        "scope": "design",
-        "intent": "safety",
-        "spec": "dossiers/osm/spock/osm.spock",
-        "model": "access"
-      }]
-    }]
-  }]
-}
-```
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `evidence` | `evidence` (`evidenceItem[+]`) |  |
+| `evidenceItem` | `id` (`slug`), `kind` (`run` or `calculation` or `proof`), `title` (`sentence`), `shows`, `assumptions` (`text[]`), `limits` (`text[]`), `files` (`source[!]`), `command` (`text[+]`), `output` (`path`) | `tools` (`source[!]`), `readings` (`readingAddress[!]`), `project` (`path`), `module` (`leanName`), `declaration` (`leanName`) |
 
-The enclosing directory supplies the dossier ID. With ID `oracle`, the check address is `oracle/quotes/read/access`. The source citations make implementation review applicable. The check itself selects one named model. Dossier never derives a property from the behavior's description.
+Use one id per kind in the dossier. List the entry point first in `files`. Put shared programs used only to run or compile the test in `tools`. The receipt pins both lists. A review compares only the bytes in `files`. Keep fixtures and code that computes the answer in `files`. Give the executable and each literal argument separately in `command`. Keep the output distinct from inputs. List used readings in chronological order. Record the actual result in `shows`. A citation explains its particular use.
 
-### Coverage goals
+Only a proof takes `project`, `module` and `declaration`. It needs all three. Use `lake -d <project> build <module>` from the repository root. Keep the Lean configuration, toolchain, imports and source among the inputs. Inspect the full type and permitted axioms.
 
-A dossier or section can have one `coverageGoal` object. Both fields are required when the object is present.
+## Prover Projects
 
-| Field | Meaning |
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `projects` | `projects` (`project[+]`) |  |
+| `project` | `id` (`slug`), `title` (`sentence`), `provenance`, `version`, `compiler`, `source` (`source`), `spec` (`path`), `config` (`path`), `assumptions` (`text[]`), `limits` (`text[]`), `rules` (`rule[+]`), `sanity` (`text[!]`) | `dependencies` (`source[!]`), `places` (`{pin or folder to path}`), `origin` (`projectOrigin`) |
+| `rule` | `name` (`symbol`), `title` (`sentence`), `kind` (`rule` or `invariant`), `lines` (`lineRange`) | `methods` (`text[!]`), `requires` (`symbol[!]`), `origin` (`ruleOrigin`) |
+| `projectOrigin` | `file`, `blob` (`commit`) |  |
+| `ruleOrigin` | `name`, `kind`, `line` (`positive`) | `file`, `blob` (`commit`), `use_line` (`positive`), `note` |
+
+Name the exact build, compiler settings, specification and configuration. `source` is the contract under discussion, or a contract of your own that inherits it and only makes its internals visible. List the original file among the `dependencies` then. The prover finds a pinned file under its path in the pin. If the imports expect it elsewhere, name the folder in `places`. For example `{"@tokens/contracts": "lib/tokens/contracts"}` moves every file below `contracts` of that pin. List declarations in specification order, preserving case and line ranges. Inherit the project origin or identify the originating file and Git blob together. Use `use_line` for an import or use in the parent.
+
+Require every selected method, prerequisite and configured sanity check in one build. For an invariant require construction and preservation. Reject repeated names, cyclic prerequisites and mixed or partial results. A declaration without selected methods has an empty method result list. Preserve violations and inconclusive outcomes. See [One step](../../methods/one-step.md).
+
+## Searches
+
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `searches` | `searches` (`search[+]`) |  |
+| `search` | `id` (`slug`), `title` (`sentence`), `question`, `looks_for` (`target[+]`), `spec` (`path`), `model` (`symbol`), `bounds`, `start` (`start`), `steps` (`step[+]`), `replays` (`replay[]`) | `extension` (`path`), `maximum_states` (`positive`) |
+| `target` | `id` (`slug`), `predicate` (`spockName`), `event`, `value` (`boolean`), `expect` (`never` or `possible`) |  |
+| `start` | `kind` (`made-up`, `recorded` or `reading`), `description` | `reading` (`readingAddress`), `files` (`source[!]`), `init` (`spockName`), `bind` (`{symbol to text}`), `trace` (`path`), `assumptions` (`text[+]`), `unknowns` (`text[+]`), `requirements` (`requirementAddress[!]`) |
+| `step` | `action` (`spockName`), `kind` (`call` or `setup` or `time`), `does`, `omits` (`text[]`) | `calls` (`call[+]`), `operation` (`operationAddress`) |
+| `call` | `function`, `claim` (`claimAddress`) |  |
+| `replay` | `path` (`hash`), `run` (`runAddress`), `test`, `calls` (`text[+]`), `outcome` |  |
+
+Keep search ids unique across the dossier. Identify the native specification, an optional distinct extension and the model. State bounds on values, actors, scheduling and omitted choices. Each target has a unique id and describes one of three events.
+
+- A failed invariant or step property is a harm with `value` set to `false`.
+- A goal uses `possibly(P)` with `value` set to `true`. Some path reaches a state where `P` holds.
+- A dead end is a harm. It uses `always(possibly(P))` with `value` set to `false`. The path ends at the first state from which no path can reach `P`. A model in which a state can have no next action needs `deadlock = false`.
+
+Both formulas take one state predicate `P` and no step bound. The `predicate` field can name the property or `P`. The `value` field applies to the whole formula. An imported name can leave out the path of its file if it stays unique. `expect` describes what the author expects to find. Report the actual result separately.
+
+- A `recorded` start requires `files` with measured values, network and block. Keep the checkpoint files in their native form. Omit `reading`. Only the program that measures who holds what makes a reading.
+- A `reading` start requires its address and either bindings or a trace. Bind each model symbol to an input key or exact JSON Pointer. Use `path#/pointer` for ambiguity. Compare initializer, bindings and trace when supplied. Record synthetic changes, assumptions and unknowns. List any setup tests the search depends on in `requirements`. Before relying on the search, check that each has a current receipt saying `holds` for that reading. A `made-up` start forbids `reading` and `requirements`.
+- List each reachable action once. A step also covers the actions that it calls. `call` requires its ordered calls. Each function needs an independently supported claim. `time` and `setup` forbid calls. Describe omissions even when a shared operation supplies the step.
+- Match `replays[].path` to the retained trace hash. Give the contract run, test, callers in order and matching assertion. Record independent tests in [reviews.json](#reviews). See [Open search](../../methods/open-search.md).
+
+## Properties and Arguments
+
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `property` | `title` (`sentence`), `statement`, `standing` (`description` or `conjecture` or `expectation` or `proposal` or `requirement`), `scope`, `origin` (`origin`) | `adopted` (`adoption`), `see` (`linkTo[+]`) |
+| `origin` | `source`, `relation` (`independent` or `implementation` or `unknown`), `basis` |  |
+| `adoption` | `name`, `source` |  |
+| `linkTo` | `address` (`address`), `label` |  |
+| `assumption` | `title` (`sentence`), `statement` |  |
+| `arguments` | `arguments` (`argument[+]`) |  |
+| `argument` | `id` (`slug`), `conclusion` (`conclusion`), `role` (`supports` or `challenges` or `qualifies`), `evidence` (`claimOrEvidence[!]`), `assumptions` (`localAssumption[]`), `reasoning`, `limit` | `result` (`holds` or `violated` or `open`), `scenario` (`scenario`) |
+| `localAssumption` | `id` (`slug`), `kind` (`restriction` or `external` or `provider` or `measurement` or `open`), `statement` | `shared` (`assumptionAddress`), `source` (`conditionAddress`), `basis` |
+| `scenario` | `title`, `outcome` (`breaks` or `blocked` or `conditional`), `steps` (`text[+]`), `result` | `remedy` |
+
+A property's stem names it. Record whose expectation it is, its full scope and the origin's relation to the implementation. A property with standing `requirement` needs `adopted` with the deciding body and source. `see` helps navigation.
+
+For a claim conclusion, cite claims by full address, including claims from other dossiers. Direct evidence addresses must belong to the dossier making the case. Omit `result` and `scenario`. For a property conclusion, cite **claims only** and supply **both** fields when supporting or challenging it. A qualifying argument may omit both and never decides a property. The scenario's `result` tells how a case ends. The argument's `result` proposes an answer for the whole property.
+
+Keep the precise assumption local even if `shared` names a common statement. A `provider` or `measurement` needs a source. A requirement as `provider` has to hold. As `measurement` it can also fail, because the statement then says what was found, and another count asks for a new judgment. A `conditionAddress` can name a claim, run, proof, calculation, reading or requirement. Keep evidence in reasoning order. Reject circular support. Only a current, reviewed argument covering the entire statement can decide it. Unanswered objections and needed open assumptions block `holds`. See [Properties](../../methods/properties.md).
+
+## Readings
+
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `reading` | `id` (`key`), `kind` (`observed` or `simulated`), `networks` (`readingBlocks`), `files` (`source[!]`), `contracts` (`{account to authorityContract}`), `holders` (`holding[]`), `complete` (`completeness[]`), `no` (`holding[]`), `values` (`value[]`), `accounts` (`{account to accountDetail}`) | `base` (`readingAddress`), `plan` (`path`), `calls` (`plannedCall[+]`), `receipts` (`path[!]`), `omissions` (`text[]`) |
+| `block` | `block` (`count`), `hash` (`blockHash`), `time` (`time`) |  |
+| `holding` | `right` (`authorityMember`), `on` (`account`), `who` (`account`) | `per` |
+| `completeness` | `right` (`authorityMember`), `on` (`account`), `how` | `per` |
+| `value` | `setting` (`authorityMember`), `on` (`account`), `value` (`scalar`) | `per` |
+| `accountDetail` | `kind` (`key` or `safe` or `contract` or `outside`) | `needs` (`positive`), `owners` (`account[!]`), `modules` (`account[*]`), `guard` (`account`) |
+| `plannedCall` | `from` (`account`), `to` (`account`), `data` (`rawBytes`), `value` (`money`) |  |
+
+Match `id` to the filename. `readingBlocks` maps each included network to one block. A network starts with a lowercase letter and uses lowercase letters, digits and hyphens. An `onChain` identifier keeps native case, except Ethereum-style addresses use `0x` and 40 lowercase hex digits. An `account` adds the network, as in `ethereum:0x35d1b3f3d7966a1dfe207aa4514c12a259a0492b`. Every account's network must be present.
+
+Keep raw answers and derivations in acquisition order. Bind `on` to the right contract version. Sort by right or setting, instance and index, then holder if present. Supply `per` exactly when the definition has an index. Qualify single account indexes and address values by network. Keep a compound index together, as in `TYPE/account`. Its final part may name an account. Keep zero and false. Reject duplicate values, repeated holders and contradictory answers.
+
+Some contracts give a right to everybody, often by naming the zero address. Write that holder as `<network>:anybody`. Answers then say “Anybody”. Check in the code that zero really means everybody.
+
+`no` records explicit negatives. `complete` explains how all holders were covered for that exact key. Only absence from a complete list or an explicit negative establishes a no. Omit unknown classifications.
+
+Only a Safe has `owners`, `needs`, `modules` or `guard`. It needs both the owners and the threshold. Preserve distinct owners in returned order. The threshold cannot exceed their count. List every enabled module. Use `[]` if the check found none. Omit `modules` if nobody checked. A module can act without owner signatures. Record a guard by account only. Keep both modules and guard on the Safe's network.
+
+A reading that comes from no plan is `observed`, also for an invented deployment as in the pool. Give an invented network a name that nobody takes for a real one. Only a simulated reading takes the five other fields. All five are required. Keep the observed base's checkpoints, the exact plan and one native receipt per ordered call. `data` is `0x` followed by pairs of lowercase hex digits. `value` is an unsigned decimal string of raw native units without redundant leading zeros. State all omissions. Confirm execution later with a separate observed reading.
+
+## Setup Requirements
+
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `requirement` | `id` (`slug`), `says`, `protects`, `property` (`propertyAddress`), `ask` (`callable`), `for` |  |
+
+Match `id` to the filename. `property` identifies the expectation protected. `for` names the expected population. `ask` names a file directly in `dossiers/` and an object that it exports, for example `requirements.mjs#twoKeys` in the teaching pool. The object supplies two functions.
+
+1. `cases({authority, deployments})` gets the owner-indexed inventories without holders. Return `{expected, complete, missing}`. Give distinct keys in case order. Sort missing descriptions by network and case.
+2. `test(key, reading, ask)` returns `{result, note}` once per expected key. `ask("who", "controls/Pool.limit", {on, per})` gives the answer of [dossier ask](ask.md) with its rows and with what stays `unknown`. So a test can say that only the agreed people decide. Keep missing answers as `not read`. Reject duplicate and extra keys. Check completeness and owners separately from the function's answer. The reading is locked. A test that tries to change it fails.
+
+A receipt covers the file that `ask` names with every local file that it imports. Most projects need one file. Give a requirement a file of its own if its data changes often, such as numbers from a rule book. Then a new version leaves the other receipts current. Import the data that a test needs, for example `import agreed from "./agreed.json" with {type:"json"}`. A file that the code opens in another way goes unnoticed when it changes.
+
+Use the [case key](#receipts) even when a join fails. Any known failure wins. Otherwise zero cases, missing networks, incomplete lists, unknown owners or unread cases give `not read`. Only complete coverage with every case passing gives `holds`. Compare the union of both expected populations across a change.
+
+## Shared Operations and Guidance
+
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `component` | `title` (`sentence`), `source` (`path`), `purpose`, `operations` (`operation[+]`) | `type` (`spockName`), `state` (`{symbol to text}`), `omits` (`omission[+]`) |
+| `operation` | `name` (`symbol`), `title`, `effect` | `condition`, `refusal`, `calls` (`text[!]`), `claims` (`claimAddress[!]`), `steps` (`substep[+]`) |
+| `substep` | `title` | `detail`, `via` (`operationAddress`) |
+| `omission` | `calls` (`text[!]`), `reason` |  |
+| `guidance` | `kind` (`term` or `unit` or `authority` or `time` or `evidence` or `modeling` or `convention`), `title` (`sentence`), `summary`, `owner`, `scope`, `guidance` (`text[+]`), `limits` (`text[]`), `review_when` (`text[+]`), `sources` (`citation[*]`), `references` (`address[*]`) |  |
+
+The stem names each file. Match an operation to its native receiver and declaration. Give `calls` and `claims` together. One claim can cover several functions. Pair them precisely on each search step. Order substeps by execution. Reject loops through `via`. Give each group of omitted calls its reason.
+
+Guidance records a convention, its owner, scope, exceptions and when to revisit it. It can affect the interpretation of a claim. It cannot establish the claim by itself.
+
+## Receipts
+
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `receipt` | `subject` (`receiptSubject`), `time` (`time`), `tools` (`tool[+]`), `options` (`text[]`), `inputs` (`dependency[+]`), `outputs` (`artifact[]`), `outcome` (`finished` or `unfinished` or `failed` or `unavailable`), `note` | `proof` (`proofResult`), `targets` (`targetResult[+]`), `rules` (`ruleResult[+]`), `sanity` (`testResult[+]`), `setup` (`setupResult`) |
+| `tool` | `name`, `version` |  |
+| `dependency` | `kind` (`record` or `file`), `name` (`address or source`), `hash` (`hash`) |  |
+| `artifact` | `path` (`path`), `hash` (`hash`) |  |
+| `proofResult` | `module` (`leanName`), `declaration` (`leanName`), `type`, `axioms` (`text[*]`) |  |
+| `targetResult` | `id` (`slug`), `states` (`count`), `complete` (`boolean`), `reached` (`boolean`), `paths` (`witness[]`) |  |
+| `witness` | `trace` (`artifact`), `steps` (`count`) |  |
+| `ruleResult` | `name` (`symbol`), `result` (`verified` or `violated` or `inconclusive` or `missing`), `methods` (`testResult[]`) |  |
+| `testResult` | `name`, `result` (`passed` or `failed` or `inconclusive` or `missing`) |  |
+| `setupResult` | `reading` (`readingAddress`), `complete` (`boolean`), `missing` (`text[]`), `cases` (`caseResult[]`) |  |
+| `caseResult` | `key` (`caseKey`), `result` (`holds` or `fails` or `not read`), `note` |  |
+| `caseKey` | `on` (`account`), `item` (`authorityMember`) | `per`, `subject` |
+
+The owner keeps one file per operation, such as `receipts/run-exercise.json` or `receipts/search-funded.json`. A requirement keeps one per reading, such as `dossiers/receipts/requirement-two-keys@today.json`. Each save replaces the file even on failure. Git keeps the history. Only search paths and prover reports with their inputs need `receipts/data/<stem>/`.
+
+A `receiptSubject` names a run, calculation, proof, search, prover **project** or requirement. Execution outcome and findings are separate. A run or calculation pins the bytes at its declared `output`. A proof adds `proof`, a search `targets`, a project `rules` and `sanity`, and a requirement `setup`. Omit result fields of other kinds. Partial attempts may keep partial detail.
+
+Keep targets and declarations in their listed order. A reached target keeps only its shortest path. An unreached target has none. Count steps after the initial state. A witness can establish possibility before completion. Exclusion needs exhaustion. For setup, sort distinct `(on, item, per, subject)` keys by network, deployment, member, index and subject. Missing optional fields have distinct markers.
+
+List the subject first, then every transitive input sorted by kind and name. A requirement, and a command that starts `dossier`, can rest on any authority record. Their receipts name all of them as one input, `authority`, together with the deployments and the cited code. A record dependency names an address. A file dependency names a source. Hash exact file bytes and RFC 8785 canonical JSON for the addressed record. For search execution exclude `replays`. Include used pins, imports, helpers, settings, tool versions and options. Check output bytes too. A missing unpinned input or a changed dependency withdraws the affected answer.
+
+## Reviews
+
+Each dossier keeps one `reviews.json`. The workspace uses `dossiers/reviews.json` for shared subjects. An argument belongs to the dossier that makes it. Each map has one entry per address in ascending order. Omit unused maps. Git keeps the history.
+
+| Record | Required fields | Other fields |
+| --- | --- | --- |
+| `reviews` | At least one map | `read` (subject to review), `attacked` (search to attack) |
+| `review` | `judgment` (`accept` or `object`), `as` (`author` or `reader`), `time`, `words` (hash), `below` (name to hash) | `because` can be omitted only for an accepted claim without an objection |
+| `attack` | `time`, `prior`, `runs` (`runAddress[!]`), `found`, `words` (hash) | |
+
+A review hashes the subject record in `words`. For a run, calculation or proof, this omits the `tools` list. Only the receipt pins that list and the bytes of those programs. Each entry of `below` hashes one direct input. For evidence, compare its files with the latest receipt. For a claim, compare the cited words. For an argument, compare its citations, assumptions and conclusion. The subject includes any local assumptions. A property is never signed.
+
+| Cited subject | Words the reader compares |
 | --- | --- |
-| `target` | Nonempty text stating what a reader should be able to establish within this scope |
-| `remaining` | List of distinct, nonempty text items describing work that would close known gaps |
+| Run, calculation or proof | `title`, `shows`, `assumptions`, `limits` |
+| Search | `title`, `question`, `looks_for`, `bounds`, `start.description` |
+| Rule | Its title and the project's assumptions and limits |
+| Claim | `statement`, `when`, `exception`, `gap` |
+| Shared assumption, requirement or property | `statement`, `says`, or `statement` and `scope`, respectively |
+| Reading | The hash of the reading file |
 
-An absent goal leaves the target unspecified. An empty list records no remaining work known to the author. The inventory and its checks provide the evidence. A goal edit alone leaves results, assessments, findings and verification status unchanged.
-
-The full catalog includes goals. Selecting a dossier includes its sections’ goals. Selecting a section shows only that section’s goal. Narrower selections, participant filters and frozen investigations omit goals. See [maintaining a coverage goal](../how-to/author.md#maintain-a-coverage-goal).
-
-### Directed relationships
-
-A behavior may include a `relationships` array. Each entry describes one directed relationship in that behavior. The owning behavior supplies its meaning in context, sources, supporting records and revision. For example, the [withdrawal pool](../../examples/pool/dossiers/pool/dossier.json) records a request separately from its accounting effect.
-
-```json
-{
-  "id": "debit",
-  "from": "pool/vault",
-  "to": "pool/claim",
-  "kind": "accounting",
-  "title": "Payment reduces the outstanding claim",
-  "when": "The amount must be positive and within both free funds and the amount due.",
-  "check": "short"
-}
-```
-
-| Field | Meaning |
-| --- | --- |
-| `id` | Stable ID unique within this behavior. The example address is `pool/claims/payment/relationships/debit`. |
-| `from`, `to` | Stable workspace participant keys, each one or more slash-separated IDs. Exact, lower case. Reuse the same key only for the same participant. |
-| `kind` | One of the meanings below. |
-| `title` | Declarative sentence naming the effect or dependency. |
-| `when` | Optional text naming material preconditions or limits. |
-| `check` | Optional ID of a **Spock check** on this behavior. Here `short` links the relationship to the check’s scope, checkpoint, outcome and applicability. The derived `proposition` field in a relationship response describes that check. Authored propositions have [separate addresses](propositions.md#files-and-addresses). |
-
-| Kind | From | To |
-| --- | --- | --- |
-| `call` | Actual caller | Callee |
-| `authority` | Participant requiring or holding permission | Target of the permission |
-| `configuration` | Participant setting a value | Component configured |
-| `accounting` | Component changing a balance | Account or quantity affected |
-| `dependency` | Consumer | Provider |
-| `message` | Sender | Intended recipient |
-
-Cite sources or supporting evidence on the behavior, or evidence on the specified check. A citation enables inspection. It cannot establish that the interpretation is correct. The host owns its participant keys, identities and measured configuration. Dossier validates the shape of the keys and the local check reference. A participant can have no dossier. Neither a repeated actor label nor a model import creates a link. The dossier's optional prose list remains useful for background.
-
-Editing an entry changes the implementation context of its named check or, without `check`, all checks of the behavior. Reassess affected interpretations and dependent decisions. The executable result can remain current. A focused check view or frozen comparison omits links specific to other checks. Find directions through [lookup](cli.md#lookup-commands).
-
-## Conditions
-
-A dossier’s optional `conditions` list names distinctions that affect one or more behaviors. For example, [a readable quote](../../examples/osm/dossiers/osm/dossier.json) requires both permission and a valid current value. Stopping updates preserves the current value. Its age remains a separate concern.
-
-| Field | Required | Value |
-| --- | --- | --- |
-| `id`, `title` | Yes | ID unique within the dossier’s conditions and a declarative name |
-| `meaning` | Yes | Text describing the condition and what it enables or changes |
-| `behaviors` | Yes | One or more distinct local `section/behavior` addresses, such as `quotes/read`. Each must exist in the dossier. |
-| `predicates` | No | Distinct Spock names, such as `Oracle::reads_agree`. Each segment separated by `::` must be a Spock identifier. |
-| `limits` | No | Text list of distinctions or consequences the condition leaves open |
-
-Predicate names point to the model. Dossier validates their spelling only. A condition can describe unchecked behavior. Its presence cannot establish that a deployment met it or that an action is reachable.
-
-A change to the meaning or limits reopens implementation review for the linked behaviors’ assessed checks. Model runs stay current if their executable inputs are unchanged. A scoped catalog or frozen investigation retains only the links to included behaviors.
-
-## Checks
-
-A check selects a native Spock model and its inputs. The initializer determines the admitted starts. A snapshot can supply values or identify the origin of a trace. An investigation assigns roles such as baseline and alternative. Those roles can change without changing the model. `scope`, `intent`, `boundary` and written `assumptions` are descriptions. Spock enforces the executable specification.
-
-| Field | Required | Value |
-| --- | --- | --- |
-| `id`, `title` | Yes | ID unique among sibling checks and a title describing what the selected properties test |
-| `scope` | No | Defaults to `operational` with a snapshot or `design` without one. An investigation check can instead carry the label `counterfactual`. |
-| `spec`, `model` | Yes | Native `.spock` path and Spock model identifier |
-| `intent` | No | `safety`, `possibility`, `preservation`, `progress`, `policy` or `conformance` |
-| `boundary`, `assumptions` | No | Scope description and list of premises, respectively |
-| `guidance` | No | Shared entry IDs |
-| `extension` | No | Separate `.spock` file appended to the staged spec. The base import tree must exclude it. |
-| `mode` | No | `check` by default, `trace` or `prove` |
-| `trace` | Trace mode only | Required native Spock JSON Lines file, distinct from all specifications |
-| `maxStates` | No | Positive safe integer for `check` or `trace`. See [execution limits](results.md#execution). |
-| `snapshot` | No | Workspace-relative path to a [snapshot](#snapshots). Required with an explicit `operational` label, forbidden with `design`, optional with `counterfactual`. |
-| `mapping` | No | Workspace-relative path to a [shared mapping](#shared-mappings). Requires a snapshot. |
-| `bind` | No | Nonempty inline map from Spock constant names to snapshot keys. Requires a snapshot. Names must be distinct from any shared bindings. |
-| `startTrace` | No | Path to a one-state Spock JSON Lines file for a separate [initial observation replay](#initial-observation-replay). Requires a bound snapshot and a mode other than `trace`. |
-| `implementationEvidence` | No | List of whole-file inputs for implementation review |
-| `support` | No | [Links to facts](evidence.md#support-links) needed for this check in addition to the behavior’s links |
-| `evidence` | No | List of whole-file inputs for operational review with a snapshot, or implementation review without one |
-
-### Scope and file combinations
-
-A snapshot requires bindings from `mapping`, `bind` or both, except in `trace` mode. These examples assume a check with `id`, `title`, `spec` and `model`.
-
-| Purpose | Additional fields | Effect |
-| --- | --- | --- |
-| Search representative cases | None | The model supplies its configured starts. |
-| Test a rule at a checkpoint | `snapshot`, `mapping`, `startTrace` | The mapping binds constants and names the expected initializer. Spock separately tests the start against an observation. |
-| Supply one illustrative input | `snapshot`, `bind` | The selected value overrides a model constant. Check its use in the specification. |
-| Reconstruct observations | `mode: "trace"`, `trace`, `snapshot` | Without bindings the snapshot supplies provenance only. The native trace supplies the observations. |
-| Compare two interventions | Each check selects its own inputs. An investigation identifies the alternatives. | Both can use one mapping. A baseline reference alone supplies no snapshot, bindings, mode or bound. |
-
-### Shared mappings
-
-A mapping is a JSON object. Put it in the dossier’s `starts/` folder. Keep the original measurements with the project that collected them. The [oracle mapping](../../examples/osm/dossiers/osm/starts/checkpoint.json) connects four checks to the same ten constants. Each check names its own snapshot, so a later checkpoint can reuse the mapping.
-
-| Field | Required | Value |
-| --- | --- | --- |
-| `init` | Yes | Expected Spock initializer, such as `Oracle::checkpoint`. Dossier compares it with the initializer reported by Spock. |
-| `bind` | Yes | Nonempty map. Each key names a Spock constant. Its value names a key in the snapshot's `values`. |
-| `assumptions` | No | List of premises required to interpret the selected values. |
-| `unknowns` | No | List of unresolved facts that may affect the interpretation. |
-
-A check can add inline bindings for constants unique to that question. Repeating a shared name is an error even when the selected field agrees. The check view shows the resolved `bind` map. Edit the authored files separately.
-
-The mapping cannot select or rewrite the initializer. An unavailable or different initializer leaves operational correspondence unresolved. The prose lists explain the projection. To vary an unknown, explicitly admit its possible values in Spock.
-
-### Initial observation replay
-
-`startTrace` points to a separate file containing one JSON line with a single nonempty `state` object and no action. Use the model's state field names. For example, [the bundled input](../../examples/osm/observations/peek.jsonl) supplies prices, validity flags, two permissions and the stopped flag.
-
-```json
-{"state":{"current":714999886,"next":720800000,"currentValid":true,"nextValid":true,"stopped":false,"reader":true,"ward":true}}
-```
-
-Spock replays that observation against the selected model with its bindings. The replay checks **compatibility**. A match establishes that at least one start fits the supplied fields. Other starts may also be possible. The replay leaves the primary search unchanged. For an observed sequence use `mode: "trace"` and `trace` instead. See [the starting evidence](results.md#starting-evidence) and [the observation guide](../how-to/observe.md).
-
-## Deployments
-
-`deployments` maps IDs to inline objects. `deploymentFiles` maps IDs to paths containing one such object each. An ID may appear once per dossier across the two maps. Every object requires five text fields, `name`, `network`, `address`, `revision` and `description`.
-
-A dossier check resolves installations within its dossier. An investigation resolves them among dossiers owning its references, or across all dossiers when it has no references. Identical definitions may be shared. Conflicting, missing or unreadable selected definitions block execution. The catalog includes resolved `deployments` and any `deploymentIssues` by ID.
-
-## Snapshots
-
-| Field | Required | Value |
-| --- | --- | --- |
-| `kind` | Yes | `recorded` or `illustrative` |
-| `asOf`, `source` | Yes | Text describing the checkpoint and provenance |
-| `values` | Yes | Map from nonempty names to booleans, safe integer literals or strings |
-| `deployment` | With a block | Primary deployment ID. Also permitted without a block. |
-| `block` | No | For recorded snapshots only. Requires `network`, `hash`, `address` as text and `number` as a nonnegative safe integer. |
-| `block.peers` | No | Map of additional deployment IDs to observed addresses at the same block. Excludes the primary ID. |
-
-Snapshot numbers require integer literals between −9,007,199,254,740,991 and 9,007,199,254,740,991. Large raw amounts can remain strings. Bindings accept only booleans and safe integers. With bindings, the observation view retains only selected values. An unbound trace snapshot provides provenance for the trace.
-
-The network and addresses must agree with each selected installation. Addresses compare exactly, with case-insensitive comparison for `0x` plus 40 hexadecimal digits. The loader checks consistency against the records. Authenticity of the block and measurements requires independent evidence.
-
-## Investigations
-
-| Field | Required | Value |
-| --- | --- | --- |
-| `title`, `objective` | Yes | Subject and declarative decision or comparison objective |
-| `checks` | Yes | List of new checks. A saved investigation can rely on references alone. A trial needs a new check. |
-| `question` | No | Original wording as provenance |
-| `baseline`, `uses` | No | One exact dossier check address and a list of additional dossier check addresses, respectively. Each reference must exist and appear only once. |
-| `assumptions`, `limitations`, `guidance` | No | Lists of premises, limits and shared entry IDs |
-| `support` | No | [Links to facts](evidence.md#support-links) needed for the comparison as a whole |
-| `groups` | No | List of [comparison groups](#comparison-groups) within this investigation |
-| `conclusion` | No | Object with `text` and `comparison`. The latter is the [comparison digest](results.md#comparisons) in 64 lowercase hexadecimal digits. |
-
-References provide context and inherited behavior citations for new checks. Each check selects its own model and inputs. A property spanning participants requires a model of their interaction.
-
-### References without a local check
-
-A saved investigation can compare two existing results directly. This example asks what evidence supports an access rule at one historical checkpoint. Both references resolve in the oracle workspace.
-
-```json
-{
-  "title": "Reader access at the recorded checkpoint",
-  "objective": "Identify which parts of the access rule the historical trace exercises.",
-  "baseline": "osm/quotes/read/access",
-  "uses": ["osm/quotes/read/observed"],
-  "checks": []
-}
-```
-
-The first result covers the modeled access cases. The second matches one observation. The comparison does not turn that observation into a test of every case. A [trial](cli.md#evidence-commands) with this exact input would fail because it has no new check to execute.
-
-### Comparison groups
-
-A group identifies the checks that address one comparison. In the [oracle investigation](../../examples/osm/dossiers/investigations/withdraw/investigation.json), the starting checkpoint and reader stay fixed. The ward calls `stop()` in the standing check `osm/operations/stop/validity` and `void()` in the local check `clear`.
-
-| Field | Value |
-| --- | --- |
-| `id`, `title` | ID unique within the investigation’s groups and a declarative name |
-| `premises` | One or more distinct statements of what all alternatives share |
-| `outcomes` | One or more distinct quantities or effects to compare, such as quote validity |
-| `sameBindings` | Optional Boolean. Set to `true` to require matching selected inputs across all alternatives. |
-| `alternatives` | At least two objects with `check` and `change`. Each `check` must be unique within its group. |
-| `alternatives[].check` | Exact standing address from `baseline` or `uses`, or the bare `id` of a new check in this investigation |
-| `alternatives[].change` | Text identifying the intervention or proposition in this case |
-
-With `sameBindings: true`, the checks need the same snapshot path and selected values, identical nonempty resolved binding maps and the same expected initializer. A mismatch appears in `groupIssues` and withholds the comparison digest and finding. Matching inputs alone cannot establish equivalent initial states. Compare the native initializers, inherited defaults, constraints, actions and properties separately.
-
-A check can appear in more than one group or in none. Only common premises belong in a group. Inspect the model variants, bindings and evidence to establish what actually stayed fixed. Groups do not constrain Spock.
-
-Changing the groups withdraws a saved finding until the author reviews the new [comparison](results.md#comparisons). The finding covers the full investigation, including checks outside the selected group. A scoped catalog omits groups with missing alternatives.
+An independent test uses the search record without `replays` for its `words`. Give the material seen beforehand, contract runs and findings. [Sign](sign.md) shows what the code covers. The code stays out of the file. A new judgment must answer any objection in `because`. Never edit a receipt, review or digest by hand.

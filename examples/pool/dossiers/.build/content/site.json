@@ -1,0 +1,5 @@
+{
+  "basis": "8a3cf71207-da886d8761",
+  "title": "The withdrawal pool",
+  "intro": "A saver puts whole units of one asset into a pool and takes them out again. The pool keeps a part in reserve, so it can owe more than it has free. Start with [what a saver can still collect after a refusal](paying/refusal). To see who can hold up a payment, read [who controls withdrawals](control)."
+}

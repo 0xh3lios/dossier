@@ -10,7 +10,9 @@ const { outputFiles, metafile } = await build({
   entryPoints: ["explorer/main.tsx"],
   outfile,
   bundle: true,
-  format: "esm",
+  preserveSymlinks: true,
+  // A classic script also runs from a folder on disk, where a browser refuses modules.
+  format: "iife",
   target: "es2022",
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"production"' },
@@ -42,7 +44,7 @@ const credits = [...licenses].map(([terms, names]) => `${names.join(", ")}\n\n${
 const bundle = outputFiles[0].text + `/*! Bundled and minified by explorer/build.mjs\n\n${credits.replaceAll("*/", "* /")}\n*/\n`;
 const path = join(root, outfile);
 if (process.argv.includes("--check")) {
-  if (readFileSync(path, "utf8") !== bundle) throw new Error("Explorer is out of date. Run npm run build:explorer.");
+  if (readFileSync(path, "utf8") !== bundle) throw new Error("Explorer is out of date. Run node explorer/build.mjs.");
 } else {
   writeFileSync(path, bundle);
 }

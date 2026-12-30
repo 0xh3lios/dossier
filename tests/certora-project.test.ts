@@ -1,176 +1,152 @@
-import assert from "node:assert/strict";
-import {spawnSync} from "node:child_process";
-import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
-import {tmpdir} from "node:os";
-import {dirname, join} from "node:path";
-import {test, type TestContext} from "node:test";
-import {certoraProject} from "../src/certoraProject.ts";
-import {pretty, read, replace} from "../src/files.ts";
-import {passageState} from "../src/propositions.ts";
-import {readCatalog} from "../src/query.ts";
-import {load} from "../src/workspace.ts";
+import { projects } from "../src/records/projects.ts"
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { checkLinks } from "../src/certoraProject.ts"
+import { inspectOutcome } from "../src/certora.ts"
+import { fieldSlot } from "../src/slots.ts"
+import { pool, edit, judge, state } from "./helpers.ts"
+import { rmSync } from "node:fs"
+import { bytes, pretty, read, write } from "../src/files.ts"
+import { run } from "../src/receipts.ts"
+import { Judgments } from "../src/reviews.ts"
+import { load } from "../src/workspace.ts"
 
-const project = "dossiers/osm/certora/runs.json";
-const output = "dossiers/osm/results/certora/pause/output.json";
-const nativeSources = "inputs/.certora_sources/";
-const prior = nativeSources + ".pre_autofinders.0/";
-const spec = "certora/Pause.spec";
-const engine = {gitLastTag:"8.22.0",certoraVersionString:"Synthetic fixture"};
-const config = "certora/pause.conf";
-
-// Manufacture only the native directory shape. No Certora installation or
-// run is involved. Use actual authored files to keep the procedure realistic.
-function fixture(t:TestContext) {
-  const tmp=mkdtempSync(join(tmpdir(),"dossier verification "));
-  t.after(()=>rmSync(tmp,{recursive:true,force:true}));
-  const root=join(tmp,"workspace"), from=join(tmp,"run"), out=join(tmp,"input");
-  cpSync(join(import.meta.dirname,"../examples/osm"),root,{recursive:true});
-  const set=(file:string,data:unknown)=>{
-    const path=join(from,file);
-    mkdirSync(dirname(path),{recursive:true});
-    writeFileSync(path,typeof data==="string"?data:pretty(data));
-  };
-  const get=(file:string)=>readFileSync(join(from,file),"utf8");
-  for (const file of [spec,config,"certora/value.sol","src/osm.sol"]) {
-    const content=read(root,file.startsWith("src/")?file:"dossiers/osm/"+file);
-    set(prior+file,content);
-    set(nativeSources+file,content);
-  }
-  set(nativeSources+".0_Pause.spec.spec",get(prior+spec));
-  set("inputs/.certora_verify.json",{type:"spec",primary_contract:"OSM",specfile:spec,
-    specfileOrigRelpath:spec,importFilesToOrigRelpaths:{},specfilesToImportDecls:{}});
-  const settings=(extra:object)=>{
-    const conf={...JSON.parse(get(prior+config)),jar:"/private/session.jar",...extra};
-    set("inputs/.certora_metadata.json",{CLI_version:"8.22.0",conf});
-    set(nativeSources+"run.conf",conf);
-  };
-  settings({});
-  const build={OSM:{primary_contract:"OSM",contracts:[{name:"OSM",file:"src/osm.sol",lang:"Solidity",
-      compilerVersion:"0.5.12",compilerName:"solc",compilerVersionFull:"0.5.12+fixture",bytecode:"6020",
-      compilerParameters:{optimizerOn:false,optimizerRuns:null,viaIR:false}}]}};
-  set("inputs/.certora_build.json",build);
-  set("inputs/cvt_version.json",engine);
-  set("Reports/cvt_version.json",engine);
-  set("Reports/output.json",read(root,output));
-  const dossier=()=>load(root,undefined,"osm").catalog.dossiers[0];
-  const capture=()=>certoraProject(root,dossier(),"pause",{from});
-  const run=()=>dossier().certora![0];
-  return {root,from,out,set,get,settings,build,dossier,capture,run};
+const inputs = new Map([["X.sol",{path:"X.sol",contents:`
+contract Peer {}
+contract X {
+  uint constant VERSION = 3;
+  mapping(address => bool) users;
+  uint128 a;
+  uint128 b;
+  address first;
+  function call() public { address other; }
+  Peer second;
+}`}]])
+function links(state:Record<string,string>, version = "0.5.12") {
+  const build = new Map([
+    ["X",{scene:{state},target:{file:"X.sol",compilerVersion:version,storageLayout:null}}],
+    ["A",{scene:{primary_contract_address:"aa"},target:{}}],
+    ["B",{scene:{primary_contract_address:"bb"},target:{}}]
+  ])
+  return checkLinks(build,["first","second"].map((field,i) => ({source:"X",field,destination:i ? "B" : "A",link:"X:"+field})),inputs)
 }
-
-test("a new project can be inspected, staged and retained without installing the Prover",t=>{
-  const {root,from,out,dossier,run}=fixture(t);
-  const raw=JSON.parse(read(root,project));
-  for (const field of ["inputs","report","inputsHash","reportHash","recorded"]) delete raw.runs[0][field];
-  replace(root,project,pretty(raw));
-  rmSync(dirname(join(root,output)),{recursive:true});
-  assert.equal(run().rules[0].outcome,"missing");
-  const plannedInputs = load(root,undefined,"osm").sources;
-  for (const own of [spec, config, "certora/value.sol"]) assert.ok(plannedInputs.has("dossiers/osm/"+own));
-  assert(!plannedInputs.has(output));
-  assert.equal(certoraProject(root,dossier(),"pause").files.length,4);
-  certoraProject(root,dossier(),"pause",{out,dryRun:true});
-  assert(!existsSync(out));
-  certoraProject(root,dossier(),"pause",{out});
-  assert.equal(read(out,"src/osm.sol"),read(root,"src/osm.sol"));
-  assert.equal(read(out,spec),read(root,"dossiers/osm/"+spec));
-  assert(!existsSync(join(out,"certora/runs.json")));
-  assert.throws(()=>certoraProject(root,dossier(),"pause",{out}),/new output directory/);
-  const invoke=(...args:string[])=>spawnSync(process.execPath,[join(import.meta.dirname,"../bin/dossier"),
-    "certora","osm/pause","--root",root,"--from",from,"--json",...args],{env:{...process.env,PATH:""},encoding:"utf8"});
-  const preview=invoke("--dry-run");
-  assert.equal(preview.status,0,preview.stdout);
-  const planned=JSON.parse(preview.stdout);
-  assert.equal(planned.outcomes.length,3);
-  assert.equal(planned.comparison,undefined);
-  assert(!existsSync(join(root,output)));
-  assert.equal(read(root,project),pretty(raw));
-  const done=invoke();
-  assert.equal(done.status,0,done.stdout);
-  const recorded=run();
-  assert.deepEqual(recorded.changed,[]);
-  assert.equal(recorded.build?.compiler,"0.5.12+fixture");
-  assert.equal(recorded.rules[2].outcome,"verified");
-  assert(!read(root,recorded.inputs).includes("/private/"));
-  assert.equal(read(root,output),readFileSync(join(from,"Reports/output.json"),"utf8"));
-});
-
-test("a new selection cannot substitute a dossier test contract for the implementation",t=>{
-  const {root,dossier}=fixture(t);
-  const raw=JSON.parse(read(root,project));
-  for (const field of ["inputs","report","inputsHash","reportHash","recorded"]) delete raw.runs[0][field];
-  raw.runs[0].source="dossiers/osm/evm/OSM.t.sol";
-  replace(root,project,pretty(raw));
-  assert.throws(dossier,/implementation outside this dossier/);
-});
-
-test("repeated outcomes and a reproducible compilation are independent",t=>{
-  const {root,from,build,capture,dossier,set}=fixture(t);
-  const first=capture();
-  const preview=()=>certoraProject(root,dossier(),"pause",{from,dryRun:true}).comparison;
-  const equal={previousRuntimeHash:first.build!.runtimeHash,settingsMatch:true,runtimeMatches:true,reportMatches:true};
-  assert.deepEqual(preview(),equal);
-  build.OSM.contracts[0].bytecode+="00";
-  set("inputs/.certora_build.json",build);
-  assert.deepEqual(preview(),{...equal,runtimeMatches:false});
-  set("Reports/output.json",{rules:{quotesAfterStop:"FAIL"}});
-  assert.deepEqual(preview(),{...equal,runtimeMatches:false,reportMatches:false});
-  assert.equal(dossier().certora![0].build?.runtimeHash,first.build!.runtimeHash);
-});
-
-test("mismatched, incomplete or expanded verification inputs cannot replace retained evidence",t=>{
-  const {root,from,set,get,settings,build,capture}=fixture(t);
-  const before=[project,output].map(f=>read(root,f));
-  for(const file of [prior+spec,prior+"src/osm.sol",prior+"certora/value.sol",nativeSources+".0_Pause.spec.spec"]) {
-    const original=get(file);
-    set(file,original+"\n");
-    assert.throws(capture,/different bytes|effective CVL/);
-    set(file,original);
+test("State variable order distinguishes two links even when both peers occur",() => {
+  assert.equal(fieldSlot(inputs,"X.sol","X","first"),2)
+  assert.deepEqual(links({2:"aa",3:"bb"})["X:second"],{slot:"3",offset:0})
+  assert.throws(() => links({2:"bb",3:"aa"}),/different link/)
+  assert.throws(() => links({2:"aa",3:"bb",4:"aa"}),/Unexpected link/)
+  assert.throws(() => links({2:"aa",3:"bb"},"0.5.13"),/No storage layout/)
+  // A parent without variables moves nothing. Two interfaces of one name are both addresses.
+  const parent = "contract Note {event Told(); uint constant ONE = 1;} contract X is Note {mapping(uint=>uint) m; Peer a;} contract Peer {}"
+  assert.equal(fieldSlot(new Map([["X.sol",{contents:parent}],["Y.sol",{contents:"contract Peer {}"}]]),"X.sol","X","a"),1)
+  // The variables of one parent come first. Two such parents or a name used twice stay open.
+  assert.equal(fieldSlot(new Map([["X.sol",{contents:parent.replace("event Told();","uint own;")}]]),"X.sol","X","a"),2)
+  assert.equal(fieldSlot(new Map([["X.sol",{contents:"contract X is Y {}"}],["Y.sol",{contents:"contract Y {uint m; address a;}"}]]),"X.sol","X","a"),1)
+  for (const contents of ["contract X is Base {address a;}","contract X is Y, Z {address a;} contract Y {uint y;} contract Z {uint z;}","contract X is Y {address a;} contract Y {address a;}","contract X {bool b; address a;}","contract X {S s; address a;}"])
+    assert.throws(() => fieldSlot(new Map([["X.sol",{contents}]]),"X.sol","X","a"),/storage slot/)
+})
+test("A project needs every selected method and both invariant branches",() => {
+  const rule = {name:"x",kind:"invariant" as const,title:"All calls",lines:"L1",methods:["a()","b()"]}
+  const native = (names:string[]) => ({
+    "Induction base: After the constructor":"SUCCESS",
+    "Induction step: after external (non-view) methods":{"Using general requirements":{SUCCESS:names}}})
+  assert.equal(inspectOutcome(native(rule.methods),rule).outcome,"verified")
+  for (const names of [["a()"],["a()","b()","b()"],["a()","c()"]])
+    assert.equal(inspectOutcome(native(names),rule).outcome,"inconclusive")
+  assert.equal(inspectOutcome("SUCCESS",rule).outcome,"inconclusive")
+})
+test("Invariants may be proven together, but nothing else may rest on itself",() => {
+  const project = (kind:string) => ({projects:[{id:"list",title:"The list keeps its order",provenance:"Synthetic project.",version:"8.22.0",
+    compiler:"Solidity 0.5.12",source:"X.sol",spec:"X.spec",config:"run.json",assumptions:[],limits:[],sanity:["basic"],
+    rules:[{name:"entry",kind:"invariant",lines:"L1",title:"Entry",methods:["a()"],requires:["place"]},
+      {name:"place",kind,lines:"L2",title:"Place",...kind === "invariant" && {methods:["a()"]},requires:["entry"]}]}]})
+  assert.equal(projects(project("invariant"),"projects.json").projects.length,1)
+  assert.throws(() => projects(project("rule"),"projects.json"),/Only invariants may rest on each other/)
+  const absent = project("invariant")
+  absent.projects[0].rules[1].requires = ["order"]
+  assert.throws(() => projects(absent,"projects.json"),/instead of order/)
+})
+test("One native build supplies every declaration and sanity result",t => {
+  const root = pool(t), dir = "dossiers/pool/", scene = "native/inputs/.certora_sources/"
+  const config = {files:["X.sol"],verify:"X:certora/X.spec",solc:"solc-0.5.12",rule_sanity:"basic",multi_assert_check:true}
+  const p = {id:"pool",title:"The call succeeds",provenance:"Synthetic project.",version:"8.22.0",
+    compiler:"Solidity 0.5.12",source:"X.sol",spec:dir+"certora/X.spec",config:dir+"certora/run.json",
+    assumptions:[],limits:[],rules:[{name:"pay",kind:"rule",lines:"L1",title:"Payment succeeds"}],sanity:["basic"]}
+  write(root,dir+"certora/projects.json",pretty({projects:[p]}))
+  for (const [file,text] of [["X.sol","contract X {}"],["certora/X.spec","rule pay() { assert true; }"],["certora/run.json",pretty(config)]]) {
+    write(root,file.startsWith("certora/") ? dir+file : file,text)
+    write(root,scene+file,text)
   }
-  set(prior+"references/other.spec","rule nope() {}");
-  assert.throws(capture,/Native files differ/);
-  rmSync(join(from,prior+"references"),{recursive:true});
-  settings({rule:["quotesAfterStop"]});
-  assert.throws(capture,/Unexpected field/);
-  settings({solc_optimize:200});
-  assert.throws(capture,/overrides/);
-  settings({});
-  build.OSM.contracts[0].compilerVersion="0.5.11";
-  set("inputs/.certora_build.json",build);
-  assert.throws(capture,/Compiler/);
-  build.OSM.contracts[0].compilerVersion="0.5.12";
-  set("inputs/.certora_build.json",build);
-  set("Reports/cvt_version.json",{...engine,gitLastTag:"9"});
-  assert.throws(capture,/version differs/);
-  set("Reports/cvt_version.json",engine);
-  set("Reports/output.json","truncated");
-  assert.throws(capture,/invalid JSON/);
-  rmSync(join(from,"Reports/output.json"));
-  symlinkSync(join(root,output),join(from,"Reports/output.json"));
-  assert.throws(capture,/link/);
-  assert.deepEqual([project,output].map(f=>read(root,f)),before);
-});
-
-test("a changed premise reopens the CVL uses and leaves the independent model result current",t=>{
-  const {root,run,dossier}=fixture(t);
-  const before=readCatalog(root,"osm/operations/stop/controls");
-  const decl=JSON.parse(read(root,project));
-  decl.runs[0].title="Oracle controls";
-  replace(root,project,pretty(decl));
-  assert.deepEqual(run().changed,[]);
-  decl.runs[0].assumptions.push("All callers are readers.");
-  replace(root,project,pretty(decl));
-  assert.match(run().changed.join(),/selection or its assumptions changed/);
-  const d=dossier();
-  const b=d.modules.flatMap(m=>m.behaviors).find(b=>b.id==="stop")!;
-  assert.equal(passageState(d,b,[],b.propositions!.find(p=>p.id==="quotes")!),"review");
-  assert.equal(passageState(d,b,[],b.propositions!.find(p=>p.id==="controls")!),"documented");
-  assert.deepEqual(readCatalog(root,"osm/operations/stop/controls"),before);
-});
-
-test("partial output leaves omitted declarations open and preserves a named refutation",t=>{
-  const {set,capture,run}=fixture(t);
-  set("Reports/output.json",{rules:{quotesAfterVoid:{FAIL:["void()"]},stopAuthority:"TIMEOUT"}});
-  assert.deepEqual(capture().outcomes?.map(r=>r.outcome),["inconclusive","missing","violated"]);
-  assert.deepEqual(run().rules.map(r=>r.outcome),["inconclusive","missing","violated"]);
-});
+  write(root,scene+".0_X.spec.spec",read(root,p.spec))
+  const home = "/home/someone", ran = home+"/work/run", conf = {...config,jar:home+"/tools/local.jar",solc:home+"/tools/solc-0.5.12"}
+  const version = {gitLastTag:p.version,certoraVersionString:"Fixture"}
+  for (const [file,value] of Object.entries({
+    "inputs/.certora_metadata.json":{CLI_version:p.version,conf,conf_path:ran+"/certora/run.json",cwd_relative:ran,
+      raw_args:[home+"/bin/certoraRun","certora/run.json","--jar",conf.jar]},
+    "inputs/.certora_sources/run.conf":conf,"inputs/cvt_version.json":version,"Reports/cvt_version.json":version,
+    "inputs/.certora_verify.json":{type:"spec",primary_contract:"X",specfile:"certora/X.spec",specfileOrigRelpath:"certora/X.spec",importFilesToOrigRelpaths:{},specfilesToImportDecls:{}},
+    "inputs/.certora_build.json":{X:{primary_contract:"X",origSourceDir:".",contracts:[{name:"X",file:ran+"/X.sol",original_file:"X.sol",lang:"Solidity",
+      compilerVersion:"0.5.12",compilerName:"solc",compilerVersionFull:"0.5.12+fixture",bytecode:"6020",
+      compilerParameters:{optimizerOn:false,optimizerRuns:null,viaIR:false},
+      storageLayout:{storage:[{contract:ran+"/.certora_internal/certora/X.spec:X"}]}}]}},
+    "Reports/output.json":{rules:{pay:"SUCCESS"}}
+  })) write(root,"native/"+file,pretty(value))
+  const attempt = () => run(load(root),"pool/project/pool",{from:"native",save:true})
+  const result = attempt()
+  assert.equal(result.record.outcome,"finished",result.record.note)
+  assert.equal(new Judgments(load(root)).get("pool/rule/pool/pay").is,"stands")
+  // The saved build no longer names the folders of whoever ran it.
+  const saved = result.record.outputs.map(o => read(root,o.path)).join("\n")
+  assert.doesNotMatch(saved,/someone/)
+  for (const kept of ["certoraRun","local.jar","certora/run.json","certora/X.spec:X"].map(s => '"'+s+'"')) assert.ok(saved.includes(kept),kept)
+  // A copy for readers can leave a large build file out and keep its hash.
+  const big = result.record.outputs.find(o => o.path.endsWith(".certora_build.json"))!, kept = read(root,big.path)
+  const standing = () => new Judgments(load(root)).get("pool/rule/pool/pay").is
+  rmSync(root+"/"+big.path)
+  assert.equal(standing(),"open")
+  write(root,"left-out.json",JSON.stringify({[big.path]:{hash:big.hash,size:kept.length}}))
+  assert.equal(standing(),"stands")
+  rmSync(root+"/left-out.json")
+  write(root,big.path,kept)
+  // A file that another dossier supplies stands beside the specification.
+  const shared = "dossiers/controls/certora/Peer.sol"
+  write(root,shared,"contract Peer {}")
+  edit(root,dir+"certora/projects.json",s => s.projects[0].dependencies = [shared])
+  assert.equal(attempt().record.outcome,"failed")
+  write(root,scene+"certora/Peer.sol","contract Peer {}")
+  assert.equal(attempt().record.outcome,"finished")
+  const claim = "pool/claims/payment/claims/calls"
+  edit(root,dir+"behaviors/claims.json",s => s.behaviors[0].claims[2].evidence =
+    [{from:"rule/pool/pay",role:"supports",shows:"Payment succeeds."}])
+  judge(root,claim)
+  edit(root,dir+"certora/projects.json",s => s.projects[0].title = "The project has a new title")
+  attempt()
+  assert.equal(state(root,claim).is,"read")
+  edit(root,dir+"certora/projects.json",s => s.projects[0].limits.push("A single call."))
+  attempt()
+  assert.equal(state(root,claim).is,"stands")
+  const checkout = "vendor/X.sol", id = "pool/project/pool"
+  write(root,checkout,read(root,"X.sol"))
+  edit(root,"dossiers/sources.json",s => s.sources.x = {repository:"Example",commit:"b".repeat(40),
+    checkout:"vendor",files:{"X.sol":bytes(read(root,checkout))}})
+  edit(root,dir+"certora/projects.json",s => s.projects[0].source = "@x/X.sol")
+  assert.equal(attempt().record.outcome,"finished")
+  // A pinned library stands in the folder where the imports expect it.
+  write(root,"vendor/contracts/Math.sol","library Math {}")
+  write(root,scene+"lib/x/Math.sol","library Math {}")
+  edit(root,"dossiers/sources.json",s => s.sources.x.files["contracts/Math.sol"] = bytes("library Math {}"))
+  edit(root,dir+"certora/projects.json",s => s.projects[0].dependencies.push("@x/contracts/Math.sol"))
+  assert.match(attempt().record.note,/does not list lib\/x\/Math.sol/)
+  edit(root,dir+"certora/projects.json",s => s.projects[0].places = {"@x/contracts":"lib/x"})
+  assert.equal(attempt().record.outcome,"finished")
+  judge(root,id)
+  rmSync(root+"/"+checkout)
+  assert.equal(state(root,id).is,"read")
+  assert.equal(run(load(root),id,{from:"native"}).record.outcome,"unavailable")
+  write(root,checkout,read(root,"X.sol"))
+  edit(root,"native/Reports/output.json",r => delete r.rules.pay)
+  assert.equal(attempt().record.rules?.[0].result,"missing")
+  assert.equal(new Judgments(load(root)).get("pool/rule/pool/pay").is,"open")
+  edit(root,"native/inputs/.certora_build.json",r => r.X.contracts[0].compilerVersion="0.8.1")
+  assert.equal(attempt().record.outcome,"failed")
+})

@@ -1,0 +1,91 @@
+{
+  "id": "ledger",
+  "title": "The ledger balances at the recorded block",
+  "behaviors": [
+    {
+      "id": "amount",
+      "title": "The ledger balances at the recorded block",
+      "description": "Summing each normalized debt times its rate and adding vice accounts for all debt.",
+      "sources": [
+        "reconcile.ts"
+      ],
+      "claims": [
+        {
+          "id": "balance",
+          "statement": "Summing each normalized debt times its rate and adding vice accounts for all debt.",
+          "evidence": [
+            {
+              "from": "calculation/balance",
+              "shows": "Summing each normalized debt times its rate and adding vice accounts for all debt.",
+              "role": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settle",
+      "title": "Accrual does not retire debt",
+      "description": "The order of calls matters when funds become available.",
+      "sources": [
+        "dossiers/settlement/fees.spock"
+      ],
+      "claims": [
+        {
+          "id": "drip",
+          "statement": "Accrue fees without retiring debt.",
+          "gap": "The contract call needs an independent test.",
+          "evidence": []
+        },
+        {
+          "id": "flog",
+          "statement": "Release the mature batch.",
+          "gap": "The contract call needs an independent test.",
+          "evidence": []
+        },
+        {
+          "id": "heal",
+          "statement": "Spend free credit to retire debt.",
+          "gap": "The contract call needs an independent test.",
+          "evidence": []
+        },
+        {
+          "id": "accounting",
+          "statement": "The search asks whether the following event is reachable. The ledger fails to balance.",
+          "evidence": [
+            {
+              "from": "search/accounting",
+              "role": "illustrates",
+              "shows": "The search covers only the listed choices."
+            }
+          ],
+          "gap": "The projection still needs contract tests."
+        },
+        {
+          "id": "automatic",
+          "statement": "The search asks whether the following event is reachable. A fee accrues while debt remains.",
+          "evidence": [
+            {
+              "from": "search/automatic",
+              "role": "illustrates",
+              "shows": "The search covers only the listed choices."
+            }
+          ],
+          "gap": "The projection still needs contract tests."
+        },
+        {
+          "id": "option",
+          "statement": "The search asks whether the following event is reachable. All debt is retired.",
+          "evidence": [
+            {
+              "from": "search/option",
+              "role": "illustrates",
+              "shows": "The search covers only the listed choices."
+            }
+          ],
+          "gap": "The projection still needs contract tests."
+        }
+      ]
+    }
+  ]
+}

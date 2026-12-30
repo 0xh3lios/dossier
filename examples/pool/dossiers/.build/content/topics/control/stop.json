@@ -1,0 +1,4 @@
+{
+  "basis": "8566d3d19d-86c2c3453e",
+  "summary": "Yes. Both signers of [the freezer](controls/authority/Pool.freezer) together can remove the operator at once, and the council keeps its slower way. It is still open whether the operator [cannot set the limit afterwards](controls/freeze/remove/claims/limit), because nobody has tried every order of calls."
+}

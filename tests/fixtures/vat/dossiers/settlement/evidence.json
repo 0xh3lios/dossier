@@ -1,0 +1,21 @@
+{
+  "evidence": [
+    {
+      "kind": "calculation",
+      "id": "balance",
+      "title": "The ledger balances at the recorded block",
+      "files": [
+        "reconcile.ts",
+        "checkpoint.json"
+      ],
+      "output": "balance.txt",
+      "command": [
+        "node",
+        "reconcile.ts"
+      ],
+      "shows": "Summing each normalized debt times its rate and adding vice accounts for all debt.",
+      "assumptions": [],
+      "limits": []
+    }
+  ]
+}

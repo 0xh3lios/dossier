@@ -1,4 +1,49 @@
 {
-  "version": 1,
-  "collections": []
+  "version": "0.6.2",
+  "names": "dossiers/names.json",
+  "collections": [
+    "dossiers"
+  ],
+  "groups": [
+    {
+      "title": "Withdrawals",
+      "dossiers": [
+        "pool"
+      ]
+    },
+    {
+      "title": "Pool",
+      "dossiers": [
+        "controls"
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "withdrawals",
+      "title": "Can a saver collect the full amount",
+      "summary": "Separate the funds available from the order of calls.",
+      "children": [
+        "withdrawal-capacity"
+      ]
+    },
+    {
+      "id": "emergencies",
+      "title": "Emergency decisions",
+      "summary": "Who can stop an operator.",
+      "children": [
+        "freeze"
+      ]
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "assets",
+      "title": "Available funds",
+      "summary": "Where a payment can come from.",
+      "children": [
+        "no-gift"
+      ]
+    }
+  ]
 }

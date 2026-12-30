@@ -1,537 +1,629 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { digest, json, pretty, read, readOnce, replace, resolveFile, write } from "./files.ts";
-import { forCheck, relationshipPath } from "./relationships.ts";
-import { conditionsByBehavior, selectModules } from "./conditions.ts";
-import { discover } from "./layout.ts";
-import type { Layout } from "./layout.ts";
-import { installationIds, prepare } from "./inputs.ts";
-import { guidanceInputs, library, noteUses, withGuidance } from "./guidance.ts";
-import type { Library } from "./guidance.ts";
-import type { Plan } from "./inputs.ts";
-import { deployment, investigation, sourceRef } from "./schema.ts";
-import { applicability, complete, differences, outcome, recordPath } from "./assessment.ts";
-import { describeSpock, lintSpock, runSpock, validIntegers, version } from "./spock.ts";
-import { bindingIssues, checkInputs } from "./starts.ts";
-import { forScope, prepareEvidence, supported, useEvidence } from "./evidence.ts";
-import type { EvidencePlan } from "./evidence.ts";
-import { modelPath, modelSelection, scopedModels, localKey } from "./structure.ts";
-import { readModels } from "./modelFiles.ts";
-import { readDossier } from "./owner.ts";
-import { readPassages } from "./passages.ts";
-import { propositionPath, rulePath, citedRule, selectedStatements, selectedVerification } from "./propositions.ts";
-import { validNative } from "./native.ts";
-import type { Catalog, CheckView, Deployment, Investigation, InvestigationView, Result } from "./types.ts";
+import { catalog as authorityIndex, type Index } from "./authority.ts"
+import { connectReading } from "./readings.ts"
+import type { Reading } from "./records/reading.ts"
+import { realpathSync } from "node:fs"
+import { basename, dirname, join } from "node:path"
+import type { Attack, Review, Reviews } from "./records/review.ts"
+import { receiptName } from "./records/receipt.ts"
+import * as records from "./records.ts"
+import { check, requireThat } from "./schema.ts"
+import { digest, order, read } from "./files.ts"
+import { Inputs } from "./inputs.ts"
+import type { Pin } from "./records/sources.ts"
+import type { Authority } from "./records/authority.ts"
+import type { Unit } from "./records/workspace.ts"
 
-export type Workspace = {
-  root: string;
-  locations: Map<string, string>;
-  guidance: Library;
-  evidence: Map<string,EvidencePlan>;
-  catalog: Catalog;
-  plans: Map<string, Plan>;
-  views: Map<string, CheckView>;
-  sources: Set<string>;
-};
+export type Entry = {
+  address: string, kind: string, record: any, file: string, dir: string, owner: string,
+  rests: Set<string>, usedBy: Set<string>, files: Set<string>, problems: string[]
+}
 
-function entries<T>(root: string, layout: Layout, file: string, parse: (v: unknown) => T) {
-  return [...layout.locations].flatMap(([key, path]) => {
-    if (!path.endsWith("/" + file)) return [];
+type Issue = {file:string, address:string, owner:string, reasons:string[]}
+const message = (error:unknown) => error instanceof Error ? error.message : String(error)
+
+export class Workspace {
+  mistakes:Issue[] = []
+  // A broken file can keep many addresses open. Report its repair only once.
+  affected = new Map<string,Set<Issue>>()
+  skipped = new Map<string,Issue>()
+  brokenFiles = new Map<string,Issue>()
+  report(file:string, address:string, owner:string, reason:string) {
+    const issue = {file,address,owner:owner || "workspace",reasons:[reason]}
+    this.mistakes.push(issue)
+    return issue
+  }
+  affect(e:Entry, cause:Issue, reason = cause.file + ". " + cause.reasons[0]) {
+    if (!e.problems.includes(reason)) e.problems.push(reason)
+    let causes = this.affected.get(e.address)
+    if (!causes) this.affected.set(e.address,causes = new Set())
+    causes.add(cause)
+  }
+  problem(e:Entry, reason:string) {
+    if (e.problems.includes(reason)) return
+    const previous = this.affected.get(e.address)
+    const issue = previous && [...previous].find(i => i.file === e.file && i.address === e.address)
+    if (issue) issue.reasons.push(reason)
+    this.affect(e,issue ?? this.report(e.file,e.address,e.owner,reason),reason)
+  }
+  missing(id:string) {
+    for (let key = id; key; key = key.slice(0,Math.max(0,key.lastIndexOf("/")))) {
+      const issue = this.skipped.get(key)
+      if (issue) return issue
+    }
+    // Without the outline the collection paths and reading directory are unknown.
+    if (!/^(sources|properties|assumptions|components|guidance|requirements)(\/|$)/.test(id))
+      return this.skipped.get("workspace")
+  }
+  missingSources = new Set<string>()
+  root: string
+  entries = new Map<string, Entry>()
+  authority: Record<string, Authority> = Object.create(null)
+  index!:Index
+  readings = new Map<string,Reading>()
+  names:Record<string,string> = Object.create(null)
+  units = new Map<string,Unit>()
+  pins: Record<string, Pin> = Object.create(null)
+  hashes = new Map<string, string>()
+  checked = new Map<string, string>()
+  // Large native files are hashed when a receipt or review selects them.
+  // Check availability once per load, including missing source checkouts.
+  sourceProblem(name:string, lines:boolean) {
+    const problem = this.checked.get(name)
+    if (problem !== undefined && (problem || !lines || this.lines.has(name) || this.missingSources.has(name))) return problem
     try {
-      return [{ id: key.split("/").at(-1)!, manifest: path, data: parse(json(read(root, path), path)) }];
-    } catch (error) {
-      throw new Error(path + ": " + (error instanceof Error ? error.message : String(error)));
-    }
-  });
-}
-
-export { complete };
-export const receiptPath = (address: string, manifest?: string) => recordPath(address, "results", manifest);
-
-function resultFor(root: string, address: string, manifest: string): Result | undefined {
-  const path = receiptPath(address, manifest);
-  if (!existsSync(resolveFile(root, path))) return;
-  const record = json(read(root, path), path) as { result?: Result; checksum?: string };
-  if (!record?.result || !validIntegers(record.result) || (record.result.startReplay && !validIntegers(record.result.startReplay)) ||
-      record.checksum !== digest({ address, result: record.result }) ||
-      record.result.digest !== digest({ address, inputs: record.result.inputs })) {
-    throw new Error("Damaged or misplaced result: " + path);
-  }
-  if (record.result.native !== undefined && !validNative(record.result.native, record.result.report?.model)) {
-    delete record.result.native;
-  }
-  return record.result;
-}
-
-function register(ws: Workspace, plan: Plan, manifest: string): CheckView {
-  plan.manifest = manifest;
-  const { address, check, observation, problem, inputs } = plan;
-  const changed = problem ? [problem] : [];
-  let result: Result | undefined;
-  try { result = resultFor(ws.root, address, manifest); }
-  catch (error) { changed.push(String(error)); }
-  if (result) {
-    if (result.engine !== version) changed.push("Spock version");
-    changed.push(...differences(result.inputs, inputs));
-  }
-  if (check.support?.length) {
-    const use = useEvidence(ws.evidence, address, check.support);
-    plan.reasoning = { ...use.inputs, "@support":digest(check.support), "@claim":plan.implementation["@claim"], "@context":plan.implementation["@context"] };
-    // A mapping can change its assumptions without changing bound constants.
-    for (const [key,value] of Object.entries(plan.operation)) {
-      if (key.startsWith("@mapping:") || key.startsWith("@snapshot:")) plan.reasoning[key] = value;
-    }
-    plan.reasoningProblems = use.problems;
-  }
-  const resolved = checkInputs(plan, changed.length ? undefined : result);
-  if (resolved.start.compatibility && result?.startReplay) {
-    const { seconds, ...report } = result.startReplay.report;
-    plan.operation["@replay"] = digest({ status:result.startReplay.status, report, integerPaths:result.startReplay.integerPaths });
-  }
-  plan.operationProblems.push(...resolved.start.issues);
-  const view: CheckView = {
-    ...resolved, address, observation, result, changed, applicability: applicability(ws.root, plan, result),
-    freshness: changed.length ? "stale" : result ? "current" : "unrun",
-  };
-  ws.plans.set(address, plan);
-  ws.views.set(address, view);
-  for (const path of plan.files.keys()) ws.sources.add(path);
-  for (const file of [...check.evidence ?? [], ...check.implementationEvidence ?? []]) ws.sources.add(file);
-  if (check.snapshot) ws.sources.add(check.snapshot);
-  if (check.mapping) ws.sources.add(check.mapping);
-  if (check.startTrace) ws.sources.add(check.startTrace);
-  return view;
-}
-
-export function grounded(c: CheckView) {
-  return complete(c) && c.applicability.status === "linked";
-}
-
-function studyView(ws: Workspace, data: Investigation, id: string, references: CheckView[], checks: CheckView[]): InvestigationView {
-  const { conclusion, ...study } = data;
-  // A standalone inquiry can use a dossier's installation without borrowing
-  // any standing checks. Expose the actual owners, including same-block peers.
-  const owners = new Set(references.map(ref => ref.address.split("/")[0]));
-  for (const c of checks) {
-    if (!c.snapshot) continue;
-    const ids = c.observation ? installationIds(c.observation) : ws.plans.get(c.address)?.deploymentIds;
-    if (!ids?.length) continue;
-    c.deploymentOwners = ws.catalog.dossiers.flatMap(d => {
-      if (owners.size && !owners.has(d.id)) return [];
-      return ids.filter(name => Object.hasOwn(d.deployments ?? {}, name) || Object.hasOwn(d.deploymentFiles ?? {}, name)).map(name => ({
-        id: name, dossier: d.id, manifest: ws.locations.get(d.id)!, revision: d.deployments?.[name]?.revision,
-      }));
-    });
-  }
-  const rows = [...references, ...checks];
-  // An investigation can rely solely on references, with no new check of its own.
-  const guidance = guidanceInputs(ws.guidance, data.guidance);
-  // The objective carries the decision. A display title or verbatim question
-  // may change without altering the checks or supporting a different finding.
-  // A model-only comparison can be saved, but changing its basis withdraws the finding.
-  const support = useEvidence(ws.evidence, "investigations/" + id, data.support);
-  const groupIssues = [...bindingIssues(data.groups, references, checks), ...support.problems];
-  for (const c of checks) if (id === "scratch") groupIssues.push(...useEvidence(ws.evidence, c.address, c.support).problems);
-  const comparison = !guidance.problem && !groupIssues.length && rows.length &&
-    rows.every(c => complete(c) && !c.start?.issues.length &&
-      (c.applicability.status === "linked" || c.applicability.status === "model-only"))
-    ? digest({ objective: study.objective, assumptions: study.assumptions, limitations: study.limitations,
-        guidance: study.guidance?.length ? guidance.inputs : undefined,
-        groups: study.groups?.length ? study.groups : undefined,
-        support: data.support?.length ? [data.support, support.inputs] : undefined,
-        baseline: study.baseline, rows: rows.map(c => {
-          const plan = ws.plans.get(c.address);
-          return [c.address, c.result!.digest, outcome(c.result!), plan?.implementation, plan?.operation,
-            c.applicability.implementation?.basis, c.applicability.operation?.basis,
-            ...(plan?.reasoning ? [plan.reasoning, c.applicability.reasoning?.basis] : [])];
-        }) })
-    : undefined;
-  const finding = !conclusion ? {} : comparison === conclusion.comparison
-    ? { conclusion: conclusion.text } : { conclusionStale: true };
-  return { ...study, id, references, checks, comparison, ...(groupIssues.length ? {groupIssues} : {}), ...finding };
-}
-
-function dependencies(ws: Workspace, data: Investigation, owner = "trial") {
-  return [data.baseline, ...data.uses ?? []].flatMap((address, index) => {
-    if (!address) return [];
-    const row = ws.views.get(address);
-    if (!row || address.startsWith("investigations/")) {
-      const field = index === 0 ? "baseline" : "uses[" + (index - 1) + "]";
-      throw new Error(owner + " " + field + ": Unknown dossier check: " + address);
-    }
-    return [row];
-  });
-}
-
-function inquiryPlans(ws: Workspace, id: string, data: Investigation, references: CheckView[]) {
-  if (!data.checks.length) return [];
-  const bases = references.map(ref => ws.plans.get(ref.address)!);
-  const context = { objective: data.objective, assumptions: data.assumptions,
-    limitations: data.limitations, baseline: data.baseline, dependencies: bases.map(p => [p.digest, p.implementation]) };
-  const sources = [...new Set(bases.flatMap(p => p.sources))];
-  const owners = new Set(references.map(c => c.address.split("/")[0]));
-  const deployments: Record<string, Deployment> = Object.create(null);
-  const ambiguous = new Set<string>();
-  const missing: Record<string, string> = Object.create(null);
-  const candidates = data.checks.some(c => c.snapshot) ? ws.catalog.dossiers : [];
-  for (const d of candidates) {
-    if (owners.size && !owners.has(d.id)) continue;
-    Object.assign(missing, d.deploymentIssues);
-    for (const [name, installation] of Object.entries(d.deployments ?? {})) {
-      if (deployments[name] && digest(deployments[name]) !== digest(installation)) ambiguous.add(name);
-      deployments[name] = installation;
+      if (lines || name.startsWith("@")) this.hash(name,lines)
+      else requireThat(this.inputs.isFile(name),"Supply the file " + name)
+      this.checked.set(name,"")
+      return ""
+    } catch (err) {
+      const reason = message(err)
+      this.checked.set(name,reason)
+      return reason
     }
   }
-  return data.checks.map(c => {
-    const plan = prepare(ws.root, "investigations/" + id + "/" + c.id, c, context, sources, deployments,
-      guidanceInputs(ws.guidance, data.guidance, c.guidance), ambiguous, missing);
-    const unavailable = bases.find(p => p.problem);
-    if (unavailable) {
-      plan.blocked = "Unavailable reference: " + unavailable.problem;
-      plan.implementationProblems.push(plan.blocked);
+  // One fingerprint of all deployments and authority records with the code that
+  // they cite. An answer about authority can rest on any of them.
+  private setup = ""
+  authorityHash() {
+    if (!this.setup) {
+      const rows = [...this.entries.values()].filter(e => ["deployment","contract","right","setting","act"].includes(e.kind))
+        .map(e => [e.address,digest(e.record),...[...e.files].sort(order).map(name => name+" "+this.hash(name))])
+      // An answer calls accounts by their agreed names.
+      this.setup = digest([...rows.sort((a,b) => order(a[0],b[0])),["names",digest([this.names,[...this.units]])]])
     }
-    return plan;
-  });
+    return this.setup
+  }
+  // A program with every file of the repository that it imports.
+  private imported = new Map<string,string[]>()
+  imports(program:string) {
+    const known = this.imported.get(program)
+    if (known) return known
+    const files = new Set<string>()
+    const follow = (file:string) => {
+      if (files.has(file)) return
+      files.add(file)
+      if (!/\.[cm]?[jt]s$/.test(file) || !this.inputs.has(file)) return
+      for (const [,path] of read(this.root,file).matchAll(/\b(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g))
+        follow(join(dirname(file),path))
+    }
+    follow(program)
+    this.imported.set(program,[...files])
+    return [...files]
+  }
+  lines = new Map<string, number>()
+  receipts = new Map<string, Entry[]>()
+  reviews = new Map<string, Review>()
+  attacks = new Map<string, Attack>()
+  reviewFiles = new Map<string, Reviews>()
+  participants = new Map<string, Set<string>>()
+  // Hosts can supply the builder's tool identities without probing the runtime.
+  tool(_name:string,probe:() => string) { return probe() }
+  inputs:Inputs
+  constructor(root: string, previous?:Inputs) {
+    this.root = realpathSync(root)
+    this.inputs = new Inputs(this.root,previous)
+  }
+  get(address: string) {
+    const entry = this.entries.get(address)
+    if (!entry) {
+      const issue = this.missing(address)
+      throw Error(issue ? issue.file+". "+issue.reasons[0] : "Choose an existing address. Cannot find " + address)
+    }
+    return entry
+  }
+  private pinned(ref:string) {
+    const slash = ref.indexOf("/")
+    const pin = this.pins[ref.slice(1,slash)], file = ref.slice(slash+1)
+    requireThat(pin && Object.hasOwn(pin.files,file), "Add the missing source pin for " + ref)
+    const hash = pin.files[file], checkout = pin.checkout && pin.checkout + "/" + file
+    const cache = "dossiers/.scratch/sources/" + hash
+    const path = checkout && this.inputs.has(checkout) ? checkout : this.inputs.has(cache) ? cache : undefined
+    return {hash,path}
+  }
+  path(ref:string) {
+    if (!ref.startsWith("@")) return ref
+    const {path} = this.pinned(ref)
+    requireThat(path,"The code for "+ref+" is not on this computer. Supply the pinned file.")
+    return path
+  }
+  hash(ref: string, countLines = false) {
+    const cached = this.hashes.get(ref)
+    if (cached && (!countLines || this.lines.has(ref) || this.missingSources.has(ref))) return cached
+    const pin = ref.startsWith("@") ? this.pinned(ref) : undefined
+    if (pin && !pin.path) {
+      this.missingSources.add(ref)
+      this.hashes.set(ref,pin.hash)
+      return pin.hash
+    }
+    const {hash,lines} = this.inputs.digest(pin?.path ?? ref,countLines)
+    if (pin) requireThat(pin.hash === hash, "Restore the pinned bytes of " + ref)
+    if (lines !== undefined) this.lines.set(ref,lines)
+    this.hashes.set(ref, hash)
+    return hash
+  }
 }
 
-export function load(root: string, layout?: Layout, focus?: string): Workspace {
-  return readOnce(root, () => {
-    const found = layout ?? discover(root);
-    if (!focus) return assemble(root, found);
-    const path = found.locations.get(focus);
-    if (!path || focus.includes("/")) throw new Error("Unknown dossier: " + focus);
-    const owner = readDossier(root,path);
-    const keys = new Set([focus]);
-    const records = new Set<string>();
-    // A single-dossier reader still needs the exact guidance and evidence
-    // its checks consume. Do not parse other owners or local investigations.
-    function collect(item: { guidance?: string[]; support?: {record:string}[] }) {
-      for (const id of item.guidance ?? []) keys.add("guidance/" + id);
-      for (const {record} of item.support ?? []) {
-        keys.add(record.split("/")[1]);
-        records.add(record);
+export function load(root: string, previous?:Inputs) {
+  const w = new Workspace(root,previous)
+  const wf = "dossiers/workspace.json", sf = "dossiers/sources.json"
+  let owner = "", dir = "dossiers"
+  function fail(file:string, ids:string[], err:unknown) {
+    const detail = message(err)
+    const why = detail.startsWith(file) ? detail.slice(file.length).replace(/^\s*\.?\s*/,"") : detail
+    const issue = w.report(file,ids.length === 1 ? ids[0] : owner || "workspace",owner,
+      why.replace(/^has invalid JSON\. (?:Syntax)?Error: /,"Fix the invalid JSON. "))
+    w.brokenFiles.set(file,issue)
+    for (const id of ids) w.skipped.set(id,issue)
+    const parent = w.entries.get(owner || "workspace")
+    if (parent) w.affect(parent,issue)
+    return issue
+  }
+  function data<T>(file:string, parse:(v:unknown,file:string) => T, ids:string[], optional=false) {
+    try {
+      if (optional && !w.inputs.has(file)) return
+      return w.inputs.record(file,parse)
+    } catch (err) { fail(file,ids,err) }
+  }
+  function list(path:string) {
+    try { return w.inputs.list(path) }
+    catch (err) { fail(path,[],err); return [] }
+  }
+  const containsRecords = (path:string):boolean => list(path).some(item =>
+    item.isDirectory() ? containsRecords(path+"/"+item.name) : /\.(json|ya?ml|jsonl)$/.test(item.name))
+  const files = (path:string, receipts=false) => list(path).flatMap(item => {
+    if (receipts && item.name === "data" && item.isDirectory()) return []
+    if (item.isDirectory() && !containsRecords(path+"/"+item.name)) return []
+    if (item.isFile() && /\.(md|mjs|ts|js)$/.test(item.name)) return []
+    if (item.isFile() && item.name.endsWith(".json")) return [item.name.slice(0,-5)]
+    fail(path+"/"+item.name,[],"Keep only JSON records here.")
+    return []
+  })
+  function add(address:string, kind:string, record:any, file:string, parent?:string) {
+    try { check("address",address,file+" "+address) }
+    catch (err) { fail(file,[address],err); return }
+    const other = w.entries.get(address)
+    if (other) {
+      const issue = w.report(file,address,owner,"Rename the duplicate "+address+" also in "+other.file)
+      w.affect(other,issue)
+      return
+    }
+    const e:Entry = {address,kind,record,file,dir,owner,rests:new Set(),usedBy:new Set(),files:new Set(),problems:[]}
+    w.entries.set(address,e)
+    if (parent) w.entries.get(parent)?.rests.add(address)
+    return e
+  }
+  function attempts() {
+    const path = dir+"/receipts"
+    for (const id of files(path,true)) {
+      const file = path+"/"+id+".json", address = "receipts/"+(owner ? owner+"/" : "")+id
+      const record = data(file,records.receipt,[address])
+      if (record) {
+        try {
+          const reading = record.setup?.reading ?? record.options[1]
+          requireThat(id === receiptName(record.subject,reading),"Match the receipt name to "+record.subject+".")
+          add(address,"receipt",record,file)
+        } catch (err) { fail(file,[address],err) }
+      }
+      const issue = w.brokenFiles.get(file)
+      if (issue) {
+        const subject = owner ? owner+"/"+id.replace("-","/") : id.replace(/^requirement-/,"requirements/").split("@")[0]
+        const e = w.entries.get(subject)
+        if (e) w.affect(e,issue)
       }
     }
-    collect(owner);
-    for (const m of owner.modules) for (const b of m.behaviors) {
-      collect(b);
-      b.checks.forEach(collect);
-    }
-    const locations = new Map([...found.locations].filter(([id]) => keys.has(id)));
-    return assemble(root, {...found, locations}, {id:focus, records});
-  }).value;
-}
-
-function assemble(root: string, layout: Layout, focus?: {id:string; records:Set<string>}): Workspace {
-  const ws: Workspace = {
-    root, locations: layout.locations, guidance: library(root, layout),
-    catalog: { dossiers: [], investigations: [] }, evidence: new Map(), plans: new Map(), views: new Map(), sources: new Set(),
-  };
-  const all = [...layout.locations].flatMap(([id,manifest]) => {
-    if (!manifest.endsWith("/dossier.json")) return [];
-    const paths = new Map<string,string>();
-    try { return [{id,manifest,paths,data:readDossier(root,manifest,paths)}]; }
-    catch (error) { throw new Error(manifest + ": " + (error instanceof Error ? error.message : String(error))); }
-  });
-  for (const {id, manifest, data} of all) for (const fact of data.facts ?? []) {
-    if (focus && id !== focus.id && !focus.records.has("evidence/" + id + "/" + fact.id)) continue;
-    const plan = prepareEvidence(root, id, manifest, fact);
-    ws.evidence.set(plan.view.address, plan);
-    for (const file of plan.files.keys()) ws.sources.add(file);
+    const file = dir+"/reviews.json", book = data(file,records.reviews,[],true)
+    if (book) w.reviewFiles.set(file,book)
+    const folder = dir+"/reviews"
+    try { if (w.inputs.has(folder)) fail(folder,[],"Keep judgments in reviews.json.") }
+    catch (err) { fail(folder,[],err) }
   }
-  if (ws.evidence.size) ws.catalog.evidence = [...ws.evidence.values()].map(p => p.view);
-  for (const { id, manifest, paths, data } of all) {
-    if (focus && id !== focus.id) continue;
-    delete data.facts;
-    const deploymentIssues: Record<string, string> = Object.create(null);
-    if (data.deploymentFiles) {
-      const resolved: Record<string, Deployment> = Object.assign(Object.create(null), data.deployments);
-      for (const [key, path] of Object.entries(data.deploymentFiles)) {
-        ws.sources.add(path);
-        try { resolved[key] = deployment(json(read(root, path), path)); }
-        catch (error) { deploymentIssues[key] = String(error); }
+  function outlined(ids:string[] | undefined, found:string[], parent:string, prefix:string) {
+    if (!ids) return found
+    const wanted = new Set<string>(), got = new Set(found)
+    const entry = w.get(parent)
+    for (const key of ids) {
+      if (wanted.has(key)) w.problem(entry,"Remove the duplicate entry "+key)
+      wanted.add(key)
+      if (!got.has(key)) {
+        const id = prefix+key, issue = w.report(entry.file,id,entry.owner,"Add the missing record for "+id)
+        w.skipped.set(id,issue)
+        w.affect(entry,issue)
       }
-      data.deployments = resolved;
     }
-    noteUses(ws.guidance, id, data.guidance);
-    const conditions = conditionsByBehavior(data.conditions);
-    const modules = data.modules.map(m => ({
-      ...m, ...(paths.has(m.id) ? {manifest:paths.get(m.id)} : {}), behaviors: m.behaviors.map(b => {
-        const address = [id, m.id, b.id].join("/");
-        const { checks, support, relationships, propositions: _claims, example: _example, ...statement } = b;
-        useEvidence(ws.evidence, address, support);
-        noteUses(ws.guidance, address, b.guidance);
-        for (const c of checks) noteUses(ws.guidance, address + "/" + c.id, c.guidance);
-        for (const ref of b.sources ?? []) ws.sources.add(sourceRef(ref).path);
-        const actors = b.participants?.map(name => [name, data.actors?.[name]]);
-        const context = { revision: data.revision, kind: data.kind, scope: data.scope, state: data.state,
-          conditions: conditions.get(m.id + "/" + b.id),
-          limitations: data.limitations, relationships: data.relationships, actors, statement };
-        return { ...b, address, checks: checks.map(raw => support?.length ? {...raw, support:[...support,...raw.support ?? []]} : raw).map(c => register(ws,
-          prepare(root, address + "/" + c.id, c, { ...context, links: forCheck(relationships, c.id) }, b.sources ?? [], data.deployments ?? {},
-            guidanceInputs(ws.guidance, data.guidance, b.guidance, c.guidance), undefined, deploymentIssues), manifest)) };
-      }),
-    }));
-    const view = { ...data, id, manifest, modules,
-      ...(Object.keys(deploymentIssues).length ? { deploymentIssues } : {}) };
-    readPassages(root, view, ws.catalog.evidence ?? [], ws.sources);
-    readModels(root,view,ws.plans,ws.evidence);
-    ws.catalog.dossiers.push(view);
-  }
-  for (const { id, manifest, data } of entries(root, layout, "investigation.json", investigation)) {
-    noteUses(ws.guidance, "investigations/" + id, data.guidance);
-    for (const c of data.checks) noteUses(ws.guidance, "investigations/" + id + "/" + c.id, c.guidance);
-    const references = dependencies(ws, data, manifest);
-    const checks = inquiryPlans(ws, id, data, references).map(plan => register(ws, plan, manifest));
-    ws.catalog.investigations.push({ ...studyView(ws, data, id, references, checks), manifest });
-  }
-  if (ws.guidance.size) {
-    ws.catalog.guidance = [...ws.guidance.values()].map(item => item.view);
-    for (const g of ws.catalog.guidance) for (const ref of g.sources) ws.sources.add(sourceRef(ref).path);
-  }
-  return ws;
-}
-
-export function at(path: string, selector?: string) {
-  return !selector || path === selector || path.startsWith(selector + "/");
-}
-
-export function catalogAt(ws: Pick<Workspace, "catalog">, selector?: string): Catalog {
-  if (!selector) return ws.catalog;
-  const target = modelPath(selector);
-  if (target) {
-    const source = ws.catalog.dossiers.find(d=>d.id === target.owner);
-    const models = source?.models && modelSelection(source.models,target);
-    if (!source || !models) throw new Error("Unknown address: " + selector);
-    const keys = new Set([...models.environments.flatMap(e=>Object.keys(e.checks)), ...Object.keys(models.program?.uses ?? {})]);
-    const modules = source.modules.flatMap(m=>{
-      const behaviors = m.behaviors.flatMap(b=>{
-        const checks = b.checks.filter(c=>keys.has(localKey(c)));
-        if (!checks.length) return [];
-        const {propositions:_,example:__,...context} = b;
-        return [{...context,checks}];
-      });
-      return behaviors.length ? [{...m,behaviors}] : [];
-    });
-    const d = {...selectedVerification(selectModules(source,modules)),models};
-    return forScope(ws.catalog,withGuidance({dossiers:[d],investigations:[]},ws.catalog.guidance),selector);
-  }
-  const rule = rulePath(selector);
-  if (rule) {
-    const source = ws.catalog.dossiers.find(d => d.id === rule.owner);
-    const selected = citedRule(source?.certora, rule.run + "/" + rule.name);
-    if (!source || !selected) throw new Error("Unknown address: " + selector);
-    const selectedKey = rule.run + "/" + rule.name;
-    const modules = source.modules.flatMap(m => {
-      const behaviors = m.behaviors.flatMap(b => {
-        const uses = b.propositions?.filter(p => p.uses.some(u => "rule" in u && u.rule === selectedKey));
-        return uses?.length ? [selectedStatements(b,uses)] : [];
-      });
-      return behaviors.length ? [{...m,behaviors}] : [];
-    });
-    const d = scopedModels(selectedVerification(selectModules(source,modules),selectedKey));
-    return forScope(ws.catalog, withGuidance({dossiers:[d],investigations:[]},ws.catalog.guidance),selector);
-  }
-  const passage = propositionPath(selector);
-  if (passage) {
-    const context = catalogAt(ws, passage.behavior);
-    const b = context.dossiers[0].modules[0].behaviors[0];
-    const p = b.propositions?.find(p => p.id === passage.id);
-    if (!p) throw new Error("Unknown address: " + selector);
-    const owner = context.dossiers[0];
-    const section = {...owner.modules[0], behaviors: [selectedStatements(b,[p])]};
-    const d = scopedModels(selectedVerification(selectModules(owner,[section])));
-    return forScope(ws.catalog, withGuidance({dossiers:[d],investigations:[]},ws.catalog.guidance),selector);
-  }
-  const selected = relationshipPath(selector);
-  if (selected) {
-    const source = catalogAt(ws, selected.behavior);
-    const b = source.dossiers[0]?.modules[0]?.behaviors[0];
-    const link = b?.relationships?.find(r => r.id === selected.id);
-    if (!link) throw new Error("Unknown address: " + selector);
-    const scoped = link.check ? catalogAt(ws, selected.behavior + "/" + link.check) : source;
-    scoped.dossiers[0].modules[0].behaviors[0].relationships = [link];
-    return scoped;
-  }
-  if (selector === "evidence" || selector.startsWith("evidence/")) {
-    const evidence = ws.catalog.evidence?.filter(v => at(v.address, selector));
-    if (!evidence?.length) throw new Error("Unknown address: " + selector);
-    return {dossiers:[], investigations:[], evidence};
-  }
-  const investigations = ws.catalog.investigations.flatMap((i): InvestigationView[] => {
-    if (at("investigations/" + i.id, selector)) return [i];
-    const checks = i.checks.filter(c => at(c.address, selector));
-    if (!checks.length) return [];
-    if (checks.length === i.checks.length) return [i];
-    // A single new check cannot carry the finding for a larger comparison.
-    const { conclusion, comparison, groups, groupIssues, ...context } = i;
-    // Never display a partial group as though the author chose that comparison.
-    const members = new Set([...i.references.map(c => c.address), ...checks.map(c => c.id)]);
-    const completeGroups = groups?.filter(g => g.alternatives.every(a => members.has(a.check)));
-    const issues = bindingIssues(completeGroups, i.references, checks);
-    for (const link of context.support ?? []) {
-      const item = ws.catalog.evidence?.find(v => v.address === link.record);
-      if (!item || !supported(item)) issues.push(link.record + " · " + (item?.status ?? "missing"));
+    for (const key of found) if (!wanted.has(key)) {
+      w.problem(entry,"Add "+prefix+key+" to the reading order")
+      wanted.add(key)
     }
-    return [{ ...context, checks, ...(completeGroups?.length ? { groups: completeGroups } : {}),
-      ...(issues.length ? {groupIssues: issues} : {}) }];
-  });
-  const references = new Set(investigations.flatMap(i => i.references.map(c => c.address)));
-  const dossiers = ws.catalog.dossiers.flatMap(d => {
-    const modules = d.modules.flatMap(m => {
-      const behaviors = m.behaviors.flatMap(b => {
-        const checks = b.checks.filter(c => at(c.address, selector) || references.has(c.address));
-        if (!checks.length && !at(b.address, selector)) return [];
-        if (checks.length === b.checks.length) return [{...b, checks}];
-        const {propositions, example, ...context} = b;
-        return [{...context, checks}];
-      });
-      return behaviors.length || at(d.id + "/" + m.id, selector) ? [{ ...m, behaviors }] : [];
-    });
-    if (!modules.length && !at(d.id, selector)) return [];
-    const whole = selector === d.id ? "dossier" : modules.some(m => selector === d.id + "/" + m.id) ? "section" : undefined;
-    const view = selectModules(d, modules, whole);
-    return [whole === "dossier" ? view : scopedModels(selectedVerification(view),whole === "section")];
-  });
-  if (!dossiers.length && !investigations.length) throw new Error("Unknown address: " + selector);
-  return forScope(ws.catalog, withGuidance({ dossiers, investigations }, ws.catalog.guidance), selector);
-}
-
-export function select(ws: Workspace, selector?: string): CheckView[] {
-  if (selector && (rulePath(selector) || propositionPath(selector) || modelPath(selector)))
-    throw new Error("This is a reader address. Use catalog, related, verify or impact to inspect it. Select a native check to run it.");
-  if (relationshipPath(selector)) {
-    const selected = catalogAt(ws, selector).dossiers[0].modules[0].behaviors[0];
-    return selected.checks;
+    return [...wanted].filter(key => got.has(key))
   }
-  const picked = new Set([...ws.views.values()].filter(c => at(c.address, selector)));
-  for (const study of ws.catalog.investigations) {
-    if (at("investigations/" + study.id, selector) || study.checks.some(row => picked.has(row))) {
-      for (const ref of study.references) picked.add(ref);
+
+  if (!w.inputs.has(wf)) fail(wf,["workspace"],"This folder has no such file. Go to the root of your project, name it with --root, or start one with dossier new.")
+  const config = data(wf,records.workspace,["workspace"],true)
+  if (config) add("workspace","workspace",config,wf)
+  for (const [id,called] of Object.entries(config?.names && data(config.names,records.names,["workspace"]) || {})) {
+    w.names[id] = typeof called === "string" ? called : called.name
+    if (typeof called !== "string") w.units.set(id,{unit:called.unit,decimals:called.decimals})
+  }
+  const sources = data(sf,records.sources,["sources"])
+  if (sources) {
+    add("sources","sources",sources,sf,"workspace")
+    Object.assign(w.pins,sources.sources)
+    for (const [name,pin] of Object.entries(w.pins)) add("sources/"+name,"pin",pin,sf,"sources")
+  }
+  for (const kind of ["property","assumption","guidance","component","requirement","reading"] as const) {
+    const group = kind === "property" ? "properties" : kind === "guidance" ? kind : kind+"s"
+    const folder = kind === "reading" && config?.readings || "dossiers/"+group
+    let keys = files(folder)
+    if (kind === "property" || kind === "assumption")
+      keys = outlined(config?.[kind === "property" ? "properties" : "assumptions"].flatMap(t => t.children),keys,"workspace",group+"/")
+    for (const key of keys) {
+      const file = folder+"/"+key+".json", address = group+"/"+key
+      const record = data<ReturnType<typeof records[typeof kind]>>(file,records[kind],[address])
+      if (!record || !add(address,kind,record,file,"workspace")) continue
+      if ("operations" in record) for (const op of record.operations) add(address+"/operations/"+op.name,"operation",op,file,address)
     }
   }
-  return [...ws.views.values()].filter(row => picked.has(row));
+  attempts()
+
+  const locations = new Map<string,string>()
+  for (const pattern of config?.collections ?? []) {
+    let dirs = [""]
+    for (const part of pattern.split("/")) dirs = dirs.flatMap(dir => {
+      const prefix = dir ? dir+"/" : ""
+      return part === "*" ? list(dir).filter(d => d.isDirectory()).map(d => prefix+d.name) : [prefix+part]
+    })
+    for (const folder of dirs) for (const item of list(folder)) {
+      if (!item.isDirectory()) continue
+      const path = folder+"/"+item.name, file = path+"/dossier.json"
+      try {
+        if (!w.inputs.has(file)) continue
+        check("owner",item.name,path)
+        requireThat(!locations.has(item.name),"Choose a unique dossier name or remove the overlap with "+locations.get(item.name))
+        locations.set(item.name,path)
+      } catch (err) { fail(file,[],err) }
+    }
+  }
+  function names(groups:NonNullable<typeof config>["groups"]):string[] {
+    return groups.flatMap(g => g.dossiers ?? names(g.groups!))
+  }
+  for (owner of outlined(config && names(config.groups),[...locations.keys()],"workspace","")) {
+    dir = locations.get(owner)!
+    const file = dir+"/dossier.json", d = data(file,records.dossier,[owner])
+    if (d) add(owner,"dossier",d,file,"workspace")
+    for (const deployment of d?.deployments ?? []) add(owner+"/deployments/"+deployment.id,"deployment",deployment,file,owner)
+    for (const id of outlined(d?.sections,files(dir+"/behaviors"),owner,owner+"/")) {
+      const f = dir+"/behaviors/"+id+".json", addr = owner+"/"+id, section = data(f,records.section,[addr])
+      if (!section || !add(addr,"section",section,f,owner)) continue
+      for (const b of section.behaviors) {
+        const a = addr+"/"+b.id
+        if (add(a,"behavior",b,f,addr)) for (const c of b.claims) add(a+"/claims/"+c.id,"claim",c,f,a)
+      }
+    }
+    const authority = dir+"/authority.json", evidence = dir+"/evidence.json", searches = dir+"/searches.json"
+    const projects = dir+"/certora/projects.json", args = dir+"/arguments.json"
+    const doc = data(authority,records.authority,[owner+"/authority"],true)
+    if (doc) {
+      w.authority[owner] = doc
+      for (const key of ["contracts","rights","settings","acts"] as const)
+        for (const v of doc[key]) add(owner+"/authority/"+v.id,key.slice(0,-1),v,authority,owner)
+    }
+    const items = data(evidence,records.evidence,["run","calculation","proof"].map(kind => owner+"/"+kind),true)
+    for (const e of items?.evidence ?? []) add(owner+"/"+e.kind+"/"+e.id,e.kind,e,evidence,owner)
+    for (const s of data(searches,records.searches,[owner+"/search"],true)?.searches ?? [])
+      add(owner+"/search/"+s.id,"search",s,searches,owner)
+    for (const p of data(projects,records.projects,[owner+"/project",owner+"/rule"],true)?.projects ?? []) {
+      const a = owner+"/project/"+p.id
+      if (add(a,"project",p,projects,owner))
+        for (const r of p.rules) add(owner+"/rule/"+p.id+"/"+r.name,"rule",r,projects,owner)?.rests.add(a)
+    }
+    for (const a of data(args,records.arguments,[],true)?.arguments ?? []) {
+      const addr = a.conclusion+"/arguments/"+a.id
+      if (add(addr,"argument",a,args,owner))
+        for (const s of a.assumptions) add(addr+"/assumptions/"+s.id,"localAssumption",s,args,addr)
+    }
+    attempts()
+  }
+  for (const [file,book] of w.reviewFiles) {
+    const dir = dirname(file), owner = dir === "dossiers" ? "" : basename(dir)
+    function belongs(id:string) {
+      const e = w.entries.get(id)
+      if (e?.dir === dir) return true
+      if (!e && (w.missing(id) || id.includes("/arguments/") && w.brokenFiles.has(dir+"/arguments.json"))) return false
+      const issue = w.report(file,id,owner,e ? "Store the judgment beside "+id : "Correct the judgment address or restore "+id)
+      if (e) w.affect(e,issue)
+      return false
+    }
+    for (const [id,row] of Object.entries(book.read ?? {})) if (belongs(id)) w.reviews.set(id,row)
+    for (const [id,row] of Object.entries(book.attacked ?? {})) if (belongs(id)) {
+      let valid = true
+      for (const run of row.runs) if (w.entries.get(run)?.kind !== "run") {
+        valid = false
+        const cause = w.missing(run) ?? w.report(file,id,owner,"Name the independent test. Check "+run)
+        w.affect(w.get(id),cause)
+      }
+      if (valid) w.attacks.set(id,row)
+    }
+  }
+  connect(w)
+  for (const list of w.receipts.values())
+    list.sort((a,b) => Date.parse(b.record.time)-Date.parse(a.record.time) || order(b.address,a.address))
+  indexReadings(w)
+  // These inputs contribute to the answer even without a saved comparison.
+  for (const [id,causes] of w.affected) {
+    const e = w.get(id)
+    if (!["reading","operation","localAssumption"].includes(e.kind)) continue
+    for (const user of e.usedBy) {
+      const next = w.get(user)
+      if (["operation","search","argument","run","calculation","proof","receipt"].includes(next.kind))
+        for (const cause of causes) w.affect(next,cause)
+    }
+  }
+  w.inputs.prior = undefined
+  return w
 }
 
-function staged<T>(plan: Plan, use: (root: string) => T): T {
-  if (plan.problem || plan.blocked) throw new Error(plan.address + ": " + (plan.problem ?? plan.blocked));
-  const stage = mkdtempSync(join(tmpdir(), "dossier-"));
-  try {
-    for (const [path, contents] of plan.files) write(stage, path, contents);
-    return use(stage);
-  } finally {
-    rmSync(stage, { recursive: true, force: true });
+function connect(w: Workspace) {
+  const pinProblems = new Map<string,Issue>()
+  for (const e of w.entries.values()) {
+    const r = e.record
+    const problem = (reason:string) => w.problem(e,reason)
+    const link = (id?:string, kind?:string) => {
+      if (!id) return
+      const target = w.entries.get(id)
+      if (!target || kind && kind !== target.kind) {
+        const cause = !target && w.missing(id)
+        if (cause) w.affect(e,cause)
+        else problem("Supply the referenced "+(kind ?? "record")+" "+id)
+        return
+      }
+      e.rests.add(id)
+      return target
+    }
+    function checkLines(name:string, range:string) {
+      const lines = w.lines.get(name)
+      if (lines === undefined) return
+      const [lo,hi=lo] = range.slice(1).split("-L").map(Number)
+      if (lo > hi || hi > lines) problem("Correct the line range in "+name+"#"+range)
+    }
+    function source(ref?:string) {
+      if (!ref) return
+      const [name,range] = ref.split("#")
+      e.files.add(name)
+      if (name.startsWith("@")) {
+        const pin = link("sources/"+name.slice(1,name.indexOf("/")),"pin")
+        if (!pin) return
+        if (!Object.hasOwn(pin.record.files,name.slice(name.indexOf("/")+1))) return problem("Pin the file "+name)
+        const cause = pinProblems.get(name)
+        if (cause) return w.affect(e,cause)
+      }
+      const why = w.sourceProblem(name,!!range || e.kind === "project" && ref === r.spec)
+      if (why) return problem(why)
+      if (range) checkLines(name,range)
+    }
+    const auth = (id: string | undefined, kind: string) => {
+      if (id && !["anybody","self"].includes(id)) link((id.includes("/") ? id : e.owner+"/"+id).replace(/\[[^[\]\s]+\]$/,"").replace("/","/authority/"),kind)
+    }
+    for (const g of r.guidance && ["behavior","dossier"].includes(e.kind) ? r.guidance : []) link(g,"guidance")
+    switch (e.kind) {
+      case "pin":
+        for (const file of Object.keys(r.files)) {
+          const ref = "@"+basename(e.address)+"/"+file
+          const why = w.sourceProblem(ref,true)
+          if (why) {
+            const issue = w.report(e.file,e.address,e.owner,why)
+            pinProblems.set(ref,issue)
+            w.affect(e,issue)
+          }
+        }
+        break
+      case "behavior":
+        r.sources.forEach(source)
+        for (const relation of r.links ?? []) for (const p of [relation.from,relation.to]) {
+          if (!w.participants.has(p)) w.participants.set(p,new Set())
+          w.participants.get(p)!.add(e.address)
+        }
+        break
+      case "claim":
+        for (const use of r.evidence) link(e.owner + "/" + use.from)
+        break
+      case "argument": {
+        const conclusion = link(r.conclusion)
+        e.rests.delete(r.conclusion)
+        conclusion?.rests.add(e.address)
+        for (const id of r.evidence) {
+          const target = link(id)
+          if (target && target.kind !== "claim" && (target.owner !== e.owner ||
+            !["proof","run","calculation","rule","search"].includes(target.kind))) problem("Cite a claim or local evidence for "+id)
+        }
+        break
+      }
+      case "localAssumption": link(r.shared,"assumption"); link(r.source); break
+      case "property": for (const ref of r.see ?? []) link(ref.address); break
+      case "guidance": r.sources.forEach(source); for (const id of r.references) link(id); break
+      case "component": source(r.source); break
+      case "operation":
+        for (const id of r.claims ?? []) link(id,"claim")
+        for (const step of r.steps ?? []) link(step.via,"operation")
+        source(w.get(e.address.split("/operations/")[0]).record.source)
+        break
+      case "search":
+        source(r.spec); source(r.extension); source(r.start.trace)
+        r.start.files?.forEach(source)
+        link(r.start.reading,"reading")
+        for (const id of r.start.requirements ?? []) link(id,"requirement")
+        for (const s of r.steps) {
+          const op = link(s.operation,"operation")
+          for (const c of s.calls ?? []) {
+            link(c.claim,"claim")
+            if (op?.record.calls && !op.record.calls.includes(c.function))
+              problem("Name " + c.function + " in the calls of " + s.operation)
+          }
+        }
+        for (const p of r.replays) link(p.run,"run")
+        for (const id of w.attacks.get(e.address)?.runs ?? []) link(id,"run")
+        break
+      case "run": case "proof": case "calculation":
+        r.files.forEach(source)
+        r.tools?.forEach(source)
+        for (const id of r.readings ?? []) link(id,"reading")
+        break
+      case "project":
+        source(r.config); source(r.spec); source(r.source); r.dependencies?.forEach(source)
+        break
+      case "rule":
+        checkLines(w.get(e.owner+"/project/"+e.address.split("/")[2]).record.spec,r.lines)
+        for (const id of r.requires ?? []) link(dirname(e.address)+"/"+id,"rule")
+        break
+      case "requirement": link(r.property,"property"); w.imports("dossiers/"+r.ask.split("#")[0]).forEach(source); break
+      case "deployment": {
+        auth(r.contract,"contract")
+        if (r.contract) {
+          const owner = r.contract.split("/")[0]
+          if (!w.entries.has(owner) && w.missing(owner)) w.affect(e,w.missing(owner)!)
+        }
+        break
+      }
+      case "contract": source(r.source); break
+      case "act": case "right": case "setting":
+        auth(r.id.split(".")[0],"contract")
+        source(r.asked)
+        auth(r.same_as?.right,"right")
+        for (const change of [r,...r.given ?? [],...r.taken ?? [],...r.set ?? []]) {
+          source(change.at)
+          for (const id of change.by ?? []) auth(id,"right")
+          auth(change.after,"act"); auth(change.waits?.setting,"setting"); auth(change.carries,"contract")
+        }
+        for (const c of r.used_by ?? []) source(c.at)
+        for (const s of r.sets ?? []) auth(s.setting,"setting")
+        break
+      case "reading":
+        r.files.forEach(source); source(r.plan); r.receipts?.forEach(source)
+        link(r.base,"reading")
+        for (const id of Object.values(r.contracts)) auth(String(id),"contract")
+        for (const row of [...r.holders,...r.complete,...r.no,...r.values]) {
+          auth(row.right ?? row.setting,row.right ? "right" : "setting")
+          if (r.contracts[row.on] !== (row.right ?? row.setting).split(".")[0]) problem("Bind "+row.on+" to its contract")
+        }
+        break
+      case "receipt": {
+        const subject = link(r.subject)
+        for (const out of r.outputs) {
+          try { w.inputs.has(out.path) }
+          catch (err) { problem(message(err)) }
+        }
+        if (r.setup) link(r.setup.reading,"reading")
+        if (subject) {
+          if (subject.owner !== e.owner) {
+            const issue = w.report(e.file,e.address,e.owner,"Store this file beside "+r.subject)
+            w.affect(e,issue)
+            w.affect(subject,issue)
+          }
+          else {
+            const list = w.receipts.get(r.subject) ?? []
+            list.push(e)
+            w.receipts.set(r.subject,list)
+          }
+        }
+        for (const i of r.inputs) {
+          if (i.kind === "record" && w.entries.has(i.name)) e.rests.add(i.name)
+          if (i.kind === "file") e.files.add(i.name)
+        }
+        break
+      }
+    }
+  }
+  const done = new Set<string>(), visiting = new Set<string>()
+  function visit(e: Entry) {
+    if (done.has(e.address)) return
+    if (visiting.has(e.address)) {
+      const issue = w.report(e.file,e.address,e.owner,"Break circular support at "+e.address)
+      let inside = false
+      for (const id of visiting) {
+        if (id === e.address) inside = true
+        if (inside) w.affect(w.get(id),issue)
+      }
+      return
+    }
+    visiting.add(e.address)
+    for (const id of e.rests) {
+      const other = w.get(id)
+      if (["claim","argument","localAssumption","operation","reading"].includes(other.kind)) visit(other)
+    }
+    visiting.delete(e.address)
+    done.add(e.address)
+  }
+  for (const e of w.entries.values()) {
+    for (const id of e.rests) w.get(id).usedBy.add(e.address)
+    if (["claim","operation","reading"].includes(e.kind)) visit(e)
+    const book = w.brokenFiles.get(e.dir+"/reviews.json")
+    if (book && ["argument","claim","search","calculation","proof","run","project","requirement"].includes(e.kind))
+      w.affect(e,book)
   }
 }
 
-export function lint(ws: Workspace, rows: CheckView[], noSearch = false) {
-  if (!rows.length) throw new Error("No Spock checks in this selection");
-  return rows.map(({ address }) => {
-    const plan = ws.plans.get(address)!;
-    const { spec, maxStates = 100_000 } = plan.check;
-    const base = { address, spec, model:plan.model, search:!noSearch,
-      maxDistinct:noSearch ? undefined : maxStates };
-    try {
-      const report = staged(plan, root => lintSpock({ root, spec, model:plan.model }, maxStates, noSearch));
-      return { ...base, report, error:undefined };
-    } catch (e) {
-      return { ...base, report:undefined, error:e instanceof Error ? e.message : String(e) };
+// Keep an incomplete definition out of authority answers, including routes
+// through it. A reading can still use independent definitions.
+function indexReadings(w:Workspace) {
+  const unavailable = new Map<string,Issue>()
+  const groups = ["contracts","rights","settings","acts"] as const
+  // The records were checked against the schema when they were loaded.
+  w.index = authorityIndex(w.authority,(id,err) => {
+    if (!id.includes("/")) {
+      const file = [...w.entries.values()].find(e => e.owner === id && e.file.endsWith("/authority.json"))!.file
+      const issue = w.report(file,id+"/authority",id,"Correct the authority record. "+message(err))
+      for (const group of groups) for (const row of w.authority[id][group])
+        unavailable.set(id+"/authority/"+row.id,issue)
+    } else {
+      const e = w.get(id)
+      const issue = w.affected.get(id)?.values().next().value ??
+        w.report(e.file,id,e.owner,"Correct the definition. "+message(err))
+      unavailable.set(id,issue)
     }
-  });
-}
-
-export function inspectModel(plan?: Plan) {
-  if (!plan || plan.blocked || plan.problem) return;
-  return staged(plan, root => describeSpock({ root, spec: plan.check.spec, model: plan.model, appended:plan.appended }));
-}
-
-function run(plan: Plan): Result {
-  return staged(plan, root => {
-    const { check, model, inputs } = plan;
-    const verdict = runSpock({ root, spec: check.spec, model, mode: check.mode ?? "check",
-      trace: check.trace, maxStates: check.maxStates, includeNative: true });
-    let startReplay: Result["startReplay"];
-    if (plan.startDigest && plan.startSpec && check.startTrace) {
-      replace(root, check.spec, plan.startSpec);
-      startReplay = { digest: plan.startDigest,
-        ...runSpock({ root, spec: check.spec, model:"dossier_start", mode:"trace", trace:check.startTrace, maxStates:check.maxStates }) };
+  },true)
+  for (const [id,issue] of unavailable) {
+    const e = w.get(id)
+    w.affect(e,issue)
+    for (const user of e.usedBy) {
+      const next = w.get(user)
+      if (["act","setting","right"].includes(next.kind) && !unavailable.has(user)) unavailable.set(user,issue)
+      if (next.kind === "reading" || next.kind === "deployment") w.affect(next,issue)
     }
-    return { engine: version, checkedAt: new Date().toISOString(), inputs, digest: plan.digest, ...verdict, startReplay };
-  });
-}
-
-function readyPlans(ws: Workspace, rows: CheckView[]) {
-  const plans = rows.map(row => ws.plans.get(row.address)!);
-  for (const plan of plans) if (plan.problem || plan.blocked) throw new Error(plan.address + ": " + (plan.problem ?? plan.blocked));
-  return plans;
-}
-
-export function preview(ws: Workspace, rows: CheckView[], selector?: string) {
-  return readyPlans(ws, rows).map(plan => {
-    const path = receiptPath(plan.address, plan.manifest);
-    return { address: plan.address, mode: plan.check.mode ?? "check", model: plan.model, path,
-      action: existsSync(resolveFile(ws.root, path)) ? "replace" : "create",
-      referenced: !at(plan.address, selector) };
-  });
-}
-
-// Reproduce native receipts without writing into the workspace. An identical
-// refutation is a successful reproduction. Applicability remains independent.
-export function replay(ws: Workspace, rows: CheckView[]) {
-  if (!rows.length) throw new Error("No saved Spock checks in this selection");
-  function start(result: Result) {
-    if (!result.startReplay) return undefined;
-    const { digest: input, status, report: {seconds, ...report} } = result.startReplay;
-    const { integerPaths } = result.startReplay;
-    return { input, status, outcome: digest(integerPaths ? {report, integerPaths} : report) };
   }
-  function summary(result: Result) {
-    return { status: result.status, inputs: result.digest, outcome: outcome(result),
-      start: start(result), property: result.report.outcome, distinct: result.report.distinct };
+  if (unavailable.size) {
+    const usable = Object.fromEntries(Object.entries(w.authority).map(([name,doc]) => [name,
+      Object.fromEntries(groups.map(group => [group,doc[group].filter(row => !unavailable.has(name+"/authority/"+row.id))]))]))
+    w.index = authorityIndex(usable,undefined,true)
   }
-  return rows.map(row => {
-    const plan = ws.plans.get(row.address)!;
-    const base = { address:row.address, applicability:row.applicability.status };
-    if (!complete(row) || !row.result || plan.blocked || plan.problem ||
-        row.result.startReplay?.digest !== plan.startDigest) {
-      const reason = plan.blocked ?? plan.problem ?? (row.changed.length ? row.changed.join(", ") :
-        row.freshness !== "current" ? row.freshness :
-        row.result?.startReplay?.digest !== plan.startDigest ? "Changed initial trace" : "No conclusive saved outcome");
-      return { ...base, status:"unavailable", reason, actual:undefined, saved:undefined };
+  w.index.units = w.units
+  const readings = [...w.entries.values()].filter(e => e.kind === "reading")
+  for (const kind of ["observed","simulated"]) for (const e of readings) {
+    if (e.record.kind !== kind || e.problems.length) continue
+    const id = e.record.base, base = id && w.readings.get(id)
+    if (id && !base && w.affected.has(id)) {
+      for (const issue of w.affected.get(id)!) w.affect(e,issue)
+      continue
     }
-    const saved = summary(row.result);
-    const result = run(plan);
-    const actual = summary(result);
-    if (["error","inconclusive"].includes(result.status) ||
-        (result.startReplay && ["error","inconclusive"].includes(result.startReplay.status))) {
-      return { ...base, status:"unavailable", saved, actual, reason:["error","inconclusive"].includes(result.status) ? result.detail : result.startReplay!.detail };
-    }
-    const changed = [];
-    if (saved.inputs !== actual.inputs) changed.push("inputs");
-    if (saved.outcome !== actual.outcome) changed.push("native report");
-    if (digest(saved.start ?? null) !== digest(actual.start ?? null)) changed.push("initial replay");
-    return { ...base, status:changed.length ? "different" : "reproduced", saved, actual,
-      reason:changed.length ? changed.join(", ") : undefined };
-  });
-}
-
-export function execute(ws: Workspace, rows: CheckView[]): void {
-  for (const plan of readyPlans(ws, rows)) {
-    const result = run(plan);
-    replace(ws.root, receiptPath(plan.address, plan.manifest), pretty({ result, checksum: digest({ address: plan.address, result }) }));
+    try { w.readings.set(e.address,connectReading(w.index,e.record,base)) }
+    catch (err) { w.problem(e,"Correct the reading. "+message(err)) }
   }
-}
-
-// No saved check is required. No previous result or assessment is overwritten.
-export function trial(ws: Workspace, data: Investigation): InvestigationView {
-  investigation(data);
-  const references = dependencies(ws, data);
-  const checks = inquiryPlans(ws, "scratch", data, references).map((p): CheckView => {
-    const result = run(p);
-    return { ...checkInputs(p, result), address:p.address, observation:p.observation, result,
-      freshness:"current", changed:[], applicability:{ status:"model-only", changed:[] } };
-  });
-  if (!checks.length) throw new Error("A trial needs at least one new check");
-  return studyView(ws, data, "scratch", references, checks);
 }

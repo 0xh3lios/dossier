@@ -1,0 +1,5 @@
+{
+  "basis": "86d3811fe5-2e018eb5a2",
+  "summary": "Whatever is free. In the example one unit can be released and two are due, so a request for both fails and a request for one succeeds. The records add that [no order of calls](pool/claims/payment/claims/full) pays the second unit unless [somebody adds it](pool/claims/payment/claims/calls), but both claims are open until their evidence has run.",
+  "related": ["control/stop"]
+}

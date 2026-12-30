@@ -1,0 +1,25 @@
+{
+  "hour": 0,
+  "delay": 48,
+  "limit": 20,
+  "operator": "pool:operator",
+  "freezer": {
+    "kind": "safe",
+    "modules": [],
+    "needs": 2,
+    "owners": [
+      "pool:alex",
+      "pool:bea"
+    ]
+  },
+  "council": "pool:council",
+  "operatorSafe": {
+    "kind": "safe",
+    "modules": [],
+    "needs": 1,
+    "owners": [
+      "pool:alex",
+      "pool:cam"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+# The written part of this example is shared. The site and the list are made again by every build.
+site/
+site-*/
+parts.json

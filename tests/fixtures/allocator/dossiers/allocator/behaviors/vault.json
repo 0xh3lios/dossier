@@ -1,0 +1,79 @@
+{
+  "id": "vault",
+  "title": "The Buffer cannot fund the full wipe",
+  "behaviors": [
+    {
+      "id": "amount",
+      "title": "The Buffer cannot fund the full wipe",
+      "description": "At the recorded rate the wipe needs more USDS than the Buffer holds.",
+      "sources": [
+        "study.ts"
+      ],
+      "claims": [
+        {
+          "id": "balance",
+          "statement": "At the recorded rate the wipe needs more USDS than the Buffer holds.",
+          "evidence": [
+            {
+              "from": "calculation/balance",
+              "shows": "At the recorded rate the wipe needs more USDS than the Buffer holds.",
+              "role": "supports"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settle",
+      "title": "A contribution makes repayment possible",
+      "description": "The order of calls matters when funds become available.",
+      "sources": [
+        "repayment.spock"
+      ],
+      "claims": [
+        {
+          "id": "contribute",
+          "statement": "Transfer one full wipe amount to the Buffer.",
+          "gap": "The contract call needs an independent test.",
+          "evidence": []
+        },
+        {
+          "id": "other_use",
+          "statement": "Spend the balance elsewhere.",
+          "gap": "The contract call needs an independent test.",
+          "evidence": []
+        },
+        {
+          "id": "wipe",
+          "statement": "Use the funds for a full wipe.",
+          "gap": "The contract call needs an independent test.",
+          "evidence": []
+        },
+        {
+          "id": "alone",
+          "statement": "The search asks whether the following event is reachable. Repayment occurs without a contribution.",
+          "evidence": [
+            {
+              "from": "search/alone",
+              "role": "illustrates",
+              "shows": "The search covers only the listed choices."
+            }
+          ],
+          "gap": "The projection still needs contract tests."
+        },
+        {
+          "id": "possible",
+          "statement": "The search asks whether the following event is reachable. The funded vault repays in full.",
+          "evidence": [
+            {
+              "from": "search/possible",
+              "role": "illustrates",
+              "shows": "The search covers only the listed choices."
+            }
+          ],
+          "gap": "The projection still needs contract tests."
+        }
+      ]
+    }
+  ]
+}

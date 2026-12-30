@@ -29,19 +29,27 @@ jobs:
 
       - run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Install Z3 for Spock induction
+      - name: Check the version and Spock specifications
         run: |
-          python3 -m pip install --only-binary=:all: --no-deps --target "$RUNNER_TEMP/z3" z3-solver==4.15.4.0
-          echo "$RUNNER_TEMP/z3/bin" >> "$GITHUB_PATH"
-
-      - name: Check the runtime and Spock specifications
-        run: |
-          z3 --version
-          bin/dossier doctor
+          bin/dossier --version
           node_modules/.bin/spock fmt --check examples tests/fixtures
 
-      - name: Verify types, the Explorer bundle and implementation tests
-        run: npm run verify
+      - name: Check types
+        run: npm run build
 
-      - name: Read the bundled oracle evidence
-        run: bin/dossier --root examples/osm verify osm/quotes/read --text
+      - name: Check the Explorer bundle
+        run: node explorer/build.mjs --check
+
+      - name: Run the implementation tests
+        run: npm test
+
+      - name: Read and rerun the bundled pool evidence
+        run: |
+          bin/dossier --root examples/pool read pool/claims/payment
+          bin/dossier --root examples/pool run pool/calculation/balance pool/run/exercise pool/search/short pool/search/funded
+
+      - name: Build the example site with and without its written parts
+        run: |
+          bin/dossier --root examples/pool build --defaults
+          bin/dossier --root examples/pool build
+          test -s examples/pool/dossiers/.build/site/index.html

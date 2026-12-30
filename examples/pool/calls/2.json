@@ -1,0 +1,11 @@
+{
+  "call": {
+    "from": "pool:cam",
+    "to": "pool:clock",
+    "data": "0x02",
+    "value": "0"
+  },
+  "hour": 48,
+  "threshold": 1,
+  "accepted": true
+}

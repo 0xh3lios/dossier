@@ -1,0 +1,30 @@
+{
+  "kind": "codebase",
+  "title": "The pool limits withdrawals",
+  "summary": "The operator can set a limit. A freezer can take that right away.",
+  "scope": "A teaching chain with a pool, two Safes and a clock.",
+  "revision": "pool-controls",
+  "sections": [
+    "freeze"
+  ],
+  "deployments": [
+    {
+      "id": "pool",
+      "name": "Pool",
+      "network": "pool",
+      "address": "pool",
+      "revision": "pool-controls",
+      "description": "Holds the withdrawal limit.",
+      "contract": "controls/Pool"
+    },
+    {
+      "id": "clock",
+      "name": "Clock",
+      "network": "pool",
+      "address": "clock",
+      "revision": "pool-controls",
+      "description": "Runs a plan after the wait.",
+      "contract": "controls/Clock"
+    }
+  ]
+}

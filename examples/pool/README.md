@@ -1,48 +1,66 @@
-# Full payment with one additional unit
+# What can the saver collect after a refusal?
 
-A pool owes two units and can release one after allowing for other commitments. It refuses a request for two, then pays one. [Follow that withdrawal](../../docs/tutorials/read-a-dossier.md) to see what survives the refusal.
+The pool owes two units and can release one. Ask for both and the payment
+fails. The saver can still take one. The other unit stays due until somebody
+adds funds. The balances and the chain in this example are invented.
 
-To pay in full, the pool needs a contribution. The [funding comparison](dossiers/investigations/funding/investigation.json) shows an order of calls that works if the contributor supplies one more unit. Nobody is required to make those calls.
-
-| Evidence | What it establishes |
-| --- | --- |
-| [Calculation](calculate.mjs) | Subtracting the two raw decimal counts with BigInt leaves one unit. Converting both counts to JavaScript numbers first would lose the difference. |
-| [Lean theorem](lean/Pool.lean) | Any finite sequence preserving the stated accounting leaves debt outstanding while total resources fall short. |
-| [Spock search](dossiers/pool/spock/pool.spock) | The claim cannot be paid in full in the three states with existing funds. Allowing a single contribution adds a path through release, contribution and payment. |
-| [JavaScript execution](exercise.mjs) | Seven calls on two instances of the [implementation](pool.mjs) reproduce a partial payment, two refusals and the funded path. |
-
-The balances are illustrative. Lean counts payments and contributions across calls. Spock tracks whether the one permitted contribution has arrived. The [dossier](dossiers/pool/dossier.json) explains the link. A debit or fee changes the ledger rule and requires a fresh argument.
-
-## Read the behavior
-
-Ask Explore to open **Withdrawal pool**. Under **Claim payment**, compare the [four propositions](dossiers/pool/dossier.json). The third asks whether reordering the existing calls can clear the claim. In **Models & proofs**, compare the state count with the theorem. The search covers three balances. The returned trace shows the starting point only. Select the contribution proposition and open **Code & verification** to see the call that changes the answer.
-
-To compare the two funding choices, open the full example workspace and select **Investigations**. The [tutorial](../../docs/tutorials/capacity.md) also changes the reservation and follows which conclusions need review.
-
-## Inspect and reproduce
-
-Run these commands from the plugin root. The last command exits 1 because the unfunded possibility is refuted.
+Start here. Run these commands from this directory with Dossier on your path.
 
 ```sh
-node examples/pool/calculate.mjs | cmp - examples/pool/balance.json
-node examples/pool/exercise.mjs | cmp - examples/pool/exercise.json
-node examples/pool/exercise.mjs --start | cmp - examples/pool/start.jsonl
-bin/dossier --root examples/pool evidence evidence/pool/capacity --text
-bin/dossier --root examples/pool verify investigations/funding --text
+dossier read pool/claims/payment
+dossier run pool/calculation/balance
+dossier run pool/run/exercise
+dossier run pool/search/short
+dossier run pool/search/funded
 ```
 
-To rerun the theorem and the search, work on a disposable copy with [Lean 4.24.0](lean/lean-toolchain), Lake and Spock available. Use `prove evidence/pool/capacity` and `investigate funding` with that copy as the root. The saved evidence is readable without those tools.
+The [calculation](calculate.mjs) subtracts the reservation before converting
+the result to a small number. Rounding the two inputs first loses one unit.
+The [test](exercise.mjs) checks both return values and balances on the
+[pool](pool.mjs). It covers seven calls across two sequences.
 
-## Model-based tests
+The [searches](dossiers/pool/searches.json) ask whether any order can
+clear the debt. In the first model none of three states clears it. In the
+second, release, contribution and payment suffice. That path describes
+a possibility. Nobody has promised to contribute.
 
-The [test](drive/check.spock) imports the same release and payment operations as the investigation. The [driver](drive/driver.mjs) starts the JavaScript pool from the [recorded inputs](observation.json) and returns the three balances after each call. Inaction leaves the instance alone. The fourth field, `received`, stays false because the schedule excludes contributions.
+The [theorem](lean/Pool.lean) accounts for payments and contributions over
+any finite list of ledger calls. Use `dossier run pool/proof/capacity` with
+the [pinned Lean toolchain](lean/lean-toolchain) and Lake installed. Read
+the type and check that each ledger step describes what the pool actually
+does. The [argument](dossiers/pool/arguments.json) explains the remaining
+shortfall. It awaits review.
 
-Run this from the plugin root after installing the pinned dependencies. The command executes local JavaScript.
+## Who can freeze the operator?
+
+Alex has an operator key and a freezer key. Alex can set the withdrawal
+limit alone. Freezing takes Alex and Bea together. The council can queue
+a change and let someone execute it after 48 hours. The proposed change
+keeps both names and lets either person freeze alone.
 
 ```sh
-(cd examples/pool && ../../node_modules/.bin/spock test --local --root . --json drive/check.spock)
+dossier ask stop pool:operator --reading readings/today
+dossier ask diff readings/today readings/one-key
+dossier ask setup readings/today readings/one-key
 ```
 
-Spock tries eight seeds with up to four steps each. Its coverage report counts actions and fields. These runs sample a small domain. The [explicit cases](exercise.mjs) also exercise refusal and funding.
+Follow the [requirement](dossiers/requirements/two-keys.json) to its
+[test](dossiers/requirements.mjs). It starts from deployed pools, so a
+missing holder list cannot make a pool disappear. The [driver](ask.mjs)
+replays the [plan](plan.json) on the [local model](controls.mjs) and
+checks the resulting readings and transaction receipts. The model takes
+callers as given and collects no signatures.
 
-In a disposable copy, change `this.#due -= amount;` in `pool.mjs` to `this.#due -= amount - 1n;`. The payment now leaves one extra unit due. The test reports a divergence at `Pool::pay`. Repeat the same command with `--seed` and the reported `failed_seed` before the file name to inspect that sequence.
+## How does the site look with and without written parts?
+
+```sh
+dossier build --defaults
+dossier build
+```
+
+Open `dossiers/.build/site/index.html` after each. The first site follows
+the [outline](dossiers/workspace.json) of the project. The second uses the
+[written parts](dossiers/.build/content/outline.json). They are shared here
+as an example, so this folder has a `.gitignore` of its own. In another
+project Git ignores the whole folder. See
+[build](../../docs/reference/build.md).

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Dossier Workspace"
-  short_description: "Organize knowledge around the subjects readers seek"
-  default_prompt: "Use $workspace to organize the dossiers beside their owners and establish a reading order. Keep shared project conventions easy to find."

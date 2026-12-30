@@ -1,0 +1,23 @@
+{
+  "basis": "4c549a5a87-86c2c3453e",
+  "summary": "An operator sets how much can be withdrawn. Two others stand beside it. A freezer can [take that right away](controls/authority/Pool.freezer) at once, and a council can change the limit after a wait of 48 hours.",
+  "map": {
+    "nodes": [
+      { "id": "council", "label": "Council", "role": "One key" },
+      { "id": "clock", "label": "Clock", "role": "Waits 48 hours" },
+      { "id": "operator", "label": "Operator", "role": "One of two" },
+      { "id": "freezer", "label": "Freezer", "role": "Two of two" },
+      { "id": "pool", "label": "Pool", "role": "Holds the limit" }
+    ],
+    "connections": [
+      { "from": "operator", "to": "pool", "title": "sets the withdrawal limit at once." },
+      { "from": "freezer", "to": "pool", "title": "removes the operator at once.", "behavior": "controls/freeze/remove" },
+      { "from": "council", "to": "clock", "title": "schedules a change." },
+      { "from": "clock", "to": "pool", "title": "carries out the change after 48 hours.", "when": "Anybody can start it then." }
+    ]
+  },
+  "facts": [
+    { "label": "Withdrawal limit", "value": "20 units", "network": "pool", "block": 1, "time": "2026-01-01T00:00:00Z" },
+    { "label": "Wait of the council", "value": "48 hours", "network": "pool", "block": 1, "time": "2026-01-01T00:00:00Z" }
+  ]
+}
